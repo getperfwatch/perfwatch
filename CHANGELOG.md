@@ -2,8 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
-## Unreleased
+## [1.5.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.5.0) - 2026-12-18
 
+- make deploy rolls back by itself again: the health check was reading the rest of the script from stdin, so a release that didn't start stayed live and the deploy still reported success; a failed build now rolls back too.
+- The Upgrade page puts the update command for this install first, with the other ways under "Installed another way?": install.sh, setup-server.sh and make deploy record themselves in .env (PERFWATCH_INSTALL), and older installs are worked out from COMPOSE_FILE or Coolify's variables.
+- Every signed-in user sees the PerfWatch version at the foot of the sidebar (a link to Upgrade for admins); update checks and the changelog point at getperfwatch/perfwatch; make up stamps the version from git, and every git describe matches only vX.Y.Z tags so the moving v1 tag no longer turns the version into "1-7-g…"
 - The device filter is a row of buttons (All devices, Mobile, Tablet when there's tablet data, Desktop) instead of a dropdown, so the device in view is always visible and one click away; a radio group for assistive tech, and no separate chip for it
 - Metric charts show soft good, needs-improvement and poor bands behind the line, and their axis always reaches past the poor limit so all three show; Lab score charts use Lighthouse's own bands and the Overview and CrUX "% good" charts tint the pass zone above 75%.
 - The GitHub organisation is getperfwatch, now created: the move plan names it in place of the placeholder and marks that step done
