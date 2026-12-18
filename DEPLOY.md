@@ -22,7 +22,7 @@ Sites served over HTTPS can only load `rum.js` from HTTPS. Without a domain the 
 On the server, download PerfWatch:
 
 ```bash
-git clone https://github.com/benwake1/perfwatch.git /opt/perfwatch
+git clone https://github.com/getperfwatch/perfwatch.git /opt/perfwatch
 ```
 
 Or, from your own machine, copy a checkout to the server, leaving out `node_modules` and your local `.env`:
@@ -43,9 +43,9 @@ The script checks Docker, free ports, memory and that the domain points at the s
 
 1. creates `.env` with generated secrets,
 2. sets `APP_URL`, downloads the images and starts everything,
-3. waits until the app answers, and prints the URL.
+3. waits until the app answers, and prints the URL and a first-visit link, `…/setup?token=…`.
 
-Open the URL and create the admin account. To try it with sample data:
+Open the first-visit link and create the admin account. Without the token, `/setup` won't create one, so nobody who finds the server first can claim it; once the account exists the link stops working. `docker compose exec app php artisan perf:setup-link` prints it again. To try it with sample data:
 
 ```bash
 docker compose exec app php artisan perf:demo
@@ -142,7 +142,7 @@ If nginx, Caddy, Traefik or another proxy already owns ports 80 and 443, `setup-
 ## Checklist after installing
 
 - [ ] `https://your-domain/up` returns 200.
-- [ ] You can create the admin account and sign in.
+- [ ] You can create the admin account from the first-visit link and sign in.
 - [ ] `https://your-domain/rum.js` loads.
 - [ ] Add a site, put the snippet on one of its pages, open that page in a browser, then switch tabs. Within about 20 seconds the site's Install page says **Receiving data**.
 - [ ] Lab tests: click **Run tests now** on the Lab page. A result appears within a few minutes.

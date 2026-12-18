@@ -74,7 +74,10 @@ export default function Conversions(props: Props) {
           )}
         </Section>
       ) : !has ? (
-        <Section title="Waiting for visits" description="Tracking is on. Visits show here once someone lands on the site, within about five minutes. Make sure the converting pages are marked (below)." />
+        <Section
+          title="Waiting for visits"
+          description="Tracking is on. Visits show here once someone lands on the site, within about five minutes. Make sure the converting pages are marked (below)."
+        />
       ) : (
         <Results {...props} />
       )}
@@ -89,13 +92,22 @@ function Results({ summary, byRating, buckets, types, filters, routes }: Props) 
   const good = rate(byRating[`${m}_good_c`], byRating[`${m}_good_n`]);
   const poor = rate(byRating[`${m}_poor_c`], byRating[`${m}_poor_n`]);
   const enough = num(byRating[`${m}_good_n`]) >= MIN && num(byRating[`${m}_poor_n`]) >= MIN;
-  const rows = (buckets[m] ?? []).map((b) => ({ ...b, label: bucketLabel(m, b), rate: rate(b.conversions, b.sessions), thin: b.sessions < MIN }));
+  const rows = (buckets[m] ?? []).map((b) => ({
+    ...b,
+    label: bucketLabel(m, b),
+    rate: rate(b.conversions, b.sessions),
+    thin: b.sessions < MIN,
+  }));
 
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Visits" value={int(summary.sessions)} detail="Starting in this range" />
-        <StatCard label="Converted" value={int(summary.conversions)} detail={summary.names.map((n) => `${n.name} ${int(num(n.n))}`).join(" · ") || "–"} />
+        <StatCard
+          label="Converted"
+          value={int(summary.conversions)}
+          detail={summary.names.map((n) => `${n.name} ${int(num(n.n))}`).join(" · ") || "–"}
+        />
         <StatCard label="Conversion rate" value={rateText(overall)} detail="Visits that converted at least once" />
         <StatCard
           label="Conversion value"
@@ -128,8 +140,8 @@ function Results({ summary, byRating, buckets, types, filters, routes }: Props) 
         <div className="grid gap-4">
           {enough && good !== null && poor !== null && (
             <p className="text-sm">
-              Visits whose first page had a <span className="font-medium">good {LABELS[m]}</span> converted at {rateText(good)}, against {rateText(poor)} when it was{" "}
-              <span className="font-medium">poor</span>
+              Visits whose first page had a <span className="font-medium">good {LABELS[m]}</span> converted at{" "}
+              {rateText(good)}, against {rateText(poor)} when it was <span className="font-medium">poor</span>
               {poor > 0 && good > poor ? (
                 <>
                   : <span className="font-semibold">{(good / poor).toFixed(1)}×</span> as often.
@@ -149,10 +161,19 @@ function Results({ summary, byRating, buckets, types, filters, routes }: Props) 
               { label: "Conversion rate %", get: (r) => (r.rate === null ? null : r.rate.toFixed(2)), num: true },
             ]}
           >
-            <ChartContainer config={{ rate: { label: "Conversion rate", color: "var(--s-lcp)" } }} className="aspect-auto h-60 w-full">
+            <ChartContainer
+              config={{ rate: { label: "Conversion rate", color: "var(--s-lcp)" } }}
+              className="aspect-auto h-60 w-full"
+            >
               <BarChart data={rows} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
                 <defs>
-                  <pattern id="conv-thin" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <pattern
+                    id="conv-thin"
+                    width="6"
+                    height="6"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
                     <rect width="6" height="6" fill="var(--s-lcp)" fillOpacity="0.35" />
                     <line x1="0" y1="0" x2="0" y2="6" stroke="var(--s-lcp)" strokeWidth="2" />
                   </pattern>
@@ -187,7 +208,10 @@ function Results({ summary, byRating, buckets, types, filters, routes }: Props) 
         </div>
       </Section>
 
-      <Section title="By landing page type" description="Where visits start, how often they convert, and how fast that first page was for visits that converted and those that didn't.">
+      <Section
+        title="By landing page type"
+        description="Where visits start, how often they convert, and how fast that first page was for visits that converted and those that didn't."
+      >
         {types.length === 0 ? (
           <Empty>No visits in this range.</Empty>
         ) : (
@@ -211,7 +235,9 @@ function Results({ summary, byRating, buckets, types, filters, routes }: Props) 
                         <RowLink href={href}>{t.type}</RowLink>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{int(num(t.sessions))}</TableCell>
-                      <TableCell className="text-right tabular-nums">{rateText(rate(t.conversions, t.sessions))}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {rateText(rate(t.conversions, t.sessions))}
+                      </TableCell>
                       <TableCell className="text-right whitespace-nowrap tabular-nums">
                         {value("lcp", t.lcp_conv)} / {value("lcp", t.lcp_other)}
                       </TableCell>
@@ -226,8 +252,8 @@ function Results({ summary, byRating, buckets, types, filters, routes }: Props) 
           </div>
         )}
         <Hint className="mt-3">
-          This shows what happens together, not what causes what: fast and slow visits can differ in other ways (device, traffic source). Use it to size the opportunity, and
-          releases to check a speed fix actually moved conversion.
+          This shows what happens together, not what causes what: fast and slow visits can differ in other ways (device,
+          traffic source). Use it to size the opportunity, and releases to check a speed fix actually moved conversion.
         </Hint>
       </Section>
     </>
@@ -259,7 +285,11 @@ function RatingTable({ byRating }: { byRating: Row }) {
                 const n = num(byRating[`${x}_${r}_n`]);
                 return (
                   <TableCell key={x} className="text-right whitespace-nowrap tabular-nums">
-                    {n >= MIN ? rateText(rate(byRating[`${x}_${r}_c`], n)) : <span className="text-muted-foreground">few visits</span>}
+                    {n >= MIN ? (
+                      rateText(rate(byRating[`${x}_${r}_c`], n))
+                    ) : (
+                      <span className="text-muted-foreground">few visits</span>
+                    )}
                     <div className="text-xs text-muted-foreground">{int(n)} visits</div>
                   </TableCell>
                 );
@@ -298,17 +328,24 @@ function StatCard({ label, value: v, detail }: { label: string; value: string; d
 
 function Setup() {
   return (
-    <Section title="Marking conversions" description="On the page a visitor reaches when they convert (order success, sign-up done), use one of these. The value is optional.">
+    <Section
+      title="Marking conversions"
+      description="On the page a visitor reaches when they convert (order success, sign-up done), use one of these. The value is optional."
+    >
       <div className="grid gap-3">
         <Hint>In the page's HTML:</Hint>
         <CopyBlock text={`<meta name="perfwatch-conversion" content="order" data-value="49.99" data-currency="GBP">`} />
         <Hint>Or from JavaScript, for example when a form is sent without a page load:</Hint>
         <CopyBlock text={`window.PerfWatch && PerfWatch.conversion('order', 49.99, 'GBP');`} />
         <Hint>
-          Name conversions however you like (<Code>order</Code>, <Code>signup</Code>, <Code>lead</Code>). A visit counts as converted if any of its pages sends one.
-          Value and currency are optional; values are only ever added up within one currency.
+          Name conversions however you like (<Code>order</Code>, <Code>signup</Code>, <Code>lead</Code>). A visit counts
+          as converted if any of its pages sends one. Value and currency are optional; values are only ever added up
+          within one currency.
         </Hint>
-        <Hint>To filter by currency, say on every page what the visitor is shopping in. A conversion without its own currency uses this one:</Hint>
+        <Hint>
+          To filter by currency, say on every page what the visitor is shopping in. A conversion without its own
+          currency uses this one:
+        </Hint>
         <CopyBlock text={`<meta name="perfwatch-currency" content="EUR">`} />
         <Hint>On Magento, the PerfWatch_Meta module adds both tags.</Hint>
       </div>

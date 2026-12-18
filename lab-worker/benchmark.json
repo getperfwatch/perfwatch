@@ -1,0 +1,1794 @@
+{
+ "source": "https://alphagov.github.io/accessibility-tool-audit/",
+ "licence": "MIT",
+ "tests2018": 142,
+ "tools2018": {
+  "achecker": {
+   "found": 29,
+   "flagged": 49
+  },
+  "aslint": {
+   "found": 36,
+   "flagged": 53
+  },
+  "asqatasun": {
+   "found": 35,
+   "flagged": 67
+  },
+  "axe": {
+   "found": 41,
+   "flagged": 43
+  },
+  "codesniffer": {
+   "found": 30,
+   "flagged": 49
+  },
+  "eiii": {
+   "found": 24,
+   "flagged": 24
+  },
+  "fae": {
+   "found": 36,
+   "flagged": 71
+  },
+  "google": {
+   "found": 23,
+   "flagged": 24
+  },
+  "nu": {
+   "found": 18,
+   "flagged": 23
+  },
+  "siteimprove": {
+   "found": 41,
+   "flagged": 51
+  },
+  "sortsite": {
+   "found": 50,
+   "flagged": 50
+  },
+  "tenon": {
+   "found": 46,
+   "flagged": 48
+  },
+  "wave": {
+   "found": 27,
+   "flagged": 57
+  }
+ },
+ "tests": [
+  {
+   "name": "Content identified by location",
+   "category": "Content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/content-content-identified-by-location.html",
+   "rules": [
+    "pw-sensory"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Plain language is not used",
+   "category": "Content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/content-plain-language-is-not-used.html",
+   "rules": [
+    "pw-reading"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Content is not in correct reading order in source code",
+   "category": "Content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/content-content-is-not-in-correct-reading-order-in-source-code.html",
+   "rules": [
+    "pw-reading-order"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Content is not organised into well-defined groups or chunks, using headings, lists, and other visual mechanisms",
+   "category": "Content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/unorganised_content.html",
+   "rules": [
+    "pw-section-headings",
+    "pw-headings"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "First instance of abbreviation not expanded",
+   "category": "Content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/content-first-instance-of-abbreviation-not-expanded.html",
+   "rules": [
+    "pw-abbreviations"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Wide page forces users to scroll horizontally",
+   "category": "Page Layout",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/page-layout-wide-page-forces-users-to-scroll-horizontally.html",
+   "rules": [
+    "pw-reflow"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Colour alone is used to convey content",
+   "category": "Colour and Contrast",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/colour-and-contrast-colour-alone-is-used-to-convey-content.html",
+   "rules": [
+    "pw-colour-only",
+    "pw-sensory"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Small text does not have a contrast ratio of at least 4.5:1 so does not meet AA",
+   "category": "Colour and Contrast",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/colour-and-contrast-small-text-does-not-have-a-contrast-ratio-of-at-least-45-1-so-does-not-meet-aa.html",
+   "rules": [
+    "color-contrast",
+    "color-contrast-enhanced"
+   ],
+   "found2018": [
+    "asqatasun",
+    "axe",
+    "fae",
+    "google",
+    "siteimprove",
+    "wave"
+   ]
+  },
+  {
+   "name": "Large text does not have a contrast ratio of at least 3:1 so does not meet AA",
+   "category": "Colour and Contrast",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/colour-and-contrast-large-text-does-not-have-a-contrast-ratio-of-at-least-31-so-does-not-meet-aa.html",
+   "rules": [
+    "color-contrast",
+    "color-contrast-enhanced"
+   ],
+   "found2018": [
+    "asqatasun",
+    "axe",
+    "google",
+    "siteimprove",
+    "wave"
+   ]
+  },
+  {
+   "name": "Small text does not have a contrast ratio of at least 7:1 so does not meet AAA",
+   "category": "Colour and Contrast",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/colour-and-contrast-small-text-does-not-have-a-contrast-ratio-of-at-least-71-so-does-not-meet-aaa.html",
+   "rules": [
+    "color-contrast",
+    "color-contrast-enhanced"
+   ],
+   "found2018": [
+    "asqatasun",
+    "axe",
+    "fae",
+    "google",
+    "siteimprove",
+    "wave"
+   ]
+  },
+  {
+   "name": "Large text does not have a contrast ratio of at least 4.5:1 so does not meet AAA",
+   "category": "Colour and Contrast",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/colour-and-contrast-large-text-does-not-have-a-contrast-ratio-of-at-least-45-1-so-does-not-meet-aaa.html",
+   "rules": [
+    "color-contrast",
+    "color-contrast-enhanced"
+   ],
+   "found2018": [
+    "asqatasun",
+    "axe",
+    "google",
+    "siteimprove",
+    "wave"
+   ]
+  },
+  {
+   "name": "Focus not visible",
+   "category": "Colour and Contrast",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/colour-and-contrast-focus-not-visible.html",
+   "rules": [
+    "pw-focus-visible",
+    "pw-focus-appearance"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Inadequate line height used",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-inadequate-line-height-used.html",
+   "rules": [
+    "pw-visual-presentation"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "All caps text found",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-all-caps-text-found.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Blink element found",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-blink-element-found.html",
+   "rules": [
+    "blink"
+   ],
+   "found2018": [
+    "achecker",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "nu",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Italics used on long sections of text",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-italics-used-on-long-sections-of-text.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Marquee element found",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-marquee-element-found.html",
+   "rules": [
+    "marquee"
+   ],
+   "found2018": [
+    "achecker",
+    "asqatasun",
+    "axe",
+    "eiii",
+    "fae",
+    "nu",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Long lines of text",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-long-lines-of-text.html",
+   "rules": [
+    "pw-visual-presentation"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Very small text found",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-very-small-text-found.html",
+   "rules": [],
+   "found2018": [
+    "aslint",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Justified text found",
+   "category": "Typography",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-justified-text-found.html",
+   "rules": [
+    "pw-visual-presentation"
+   ],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "Text language changed without required change in direction",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-text-language-changed-without-required-change-in-direction.html",
+   "rules": [
+    "pw-language-parts"
+   ],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "html element has an empty lang attribute",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/empty.html",
+   "rules": [
+    "html-has-lang"
+   ],
+   "found2018": [
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "lang attribute not used to identify change of language",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-lang-attribute-not-used-to-identify-change-of-language.html",
+   "rules": [
+    "pw-language-parts"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Text language is in the wrong direction",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-text-language-is-in-the-wrong-direction.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "html element has an invalid value in the lang attribute",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/invalid.html",
+   "rules": [
+    "html-lang-valid"
+   ],
+   "found2018": [
+    "achecker",
+    "asqatasun",
+    "axe",
+    "eiii",
+    "fae",
+    "nu",
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "lang attribute used to identify change of language, but with invalid value",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-lang-attribute-used-to-identify-change-of-language-but-with-invalid-value.html",
+   "rules": [
+    "valid-lang"
+   ],
+   "found2018": [
+    "achecker",
+    "asqatasun",
+    "axe",
+    "fae",
+    "nu",
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "html element is missing a lang attribute",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/missing.html",
+   "rules": [
+    "html-has-lang"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "html element has lang attribute set to wrong language",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/inappropriate.html",
+   "rules": [
+    "pw-language",
+    "html-xml-lang-mismatch"
+   ],
+   "found2018": [
+    "asqatasun"
+   ]
+  },
+  {
+   "name": "lang attribute used to identify change of language, but with wrong language",
+   "category": "Language of content",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-lang-attribute-used-to-identify-change-of-language-but-with-wrong-language.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Inappropriate page title",
+   "category": "Page Title",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/inappropriate.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Empty page title",
+   "category": "Page Title",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/empty.html",
+   "rules": [
+    "document-title"
+   ],
+   "found2018": [
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "nu",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Missing page title",
+   "category": "Page Title",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/missing.html",
+   "rules": [
+    "document-title"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "nu",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Empty heading",
+   "category": "Headings",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/headings-empty-heading.html",
+   "rules": [
+    "pw-headings",
+    "empty-heading"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Missing H1",
+   "category": "Headings",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/missing.html",
+   "rules": [
+    "page-has-heading-one"
+   ],
+   "found2018": [
+    "aslint",
+    "asqatasun",
+    "codesniffer",
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Text formatting used instead of an actual heading",
+   "category": "Headings",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/headings-text-formatting-used-instead-of-an-actual-heading.html",
+   "rules": [
+    "pw-headings"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Headings not structured in a hierarchical manner",
+   "category": "Headings",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/headings-headings-not-structured-in-a-hierarchical-manner.html",
+   "rules": [
+    "pw-headings",
+    "heading-order"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "fae",
+    "siteimprove"
+   ]
+  },
+  {
+   "name": "LI element with no parent",
+   "category": "Lists",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/lists-li-element-with-no-parent.html",
+   "rules": [
+    "listitem"
+   ],
+   "found2018": [
+    "achecker",
+    "axe",
+    "nu",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "List not marked up as a list",
+   "category": "Lists",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/lists-list-not-marked-up-as-a-list.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "DT or DD elements that are not contained within a DL element",
+   "category": "Lists",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/lists-dt-or-dd-elements-that-are-not-contained-within-a-dl-element.html",
+   "rules": [
+    "dlitem"
+   ],
+   "found2018": [
+    "achecker",
+    "axe",
+    "nu",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Improperly nested lists",
+   "category": "Lists",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/lists-improperly-nested-lists.html",
+   "rules": [
+    "list"
+   ],
+   "found2018": [
+    "achecker",
+    "axe",
+    "nu",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Table with column headers and double row headers",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-with-column-headers-and-double-row-headers.html",
+   "rules": [],
+   "found2018": [
+    "achecker",
+    "codesniffer",
+    "fae",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Table has no scope attributes",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-has-no-scope-attributes.html",
+   "rules": [],
+   "found2018": [
+    "achecker",
+    "codesniffer"
+   ]
+  },
+  {
+   "name": "Table nested within table header",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-nested-within-table-header.html",
+   "rules": [
+    "pw-table-structure"
+   ],
+   "found2018": [
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Table nested within table",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-nested-within-table.html",
+   "rules": [
+    "pw-table-structure"
+   ],
+   "found2018": [
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Table has no table headings",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-has-no-table-headings.html",
+   "rules": [
+    "pw-table-structure"
+   ],
+   "found2018": [
+    "aslint",
+    "axe",
+    "fae",
+    "google",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Table with inconsistent numbers of columns in rows",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-with-inconsistent-numbers-of-columns-in-rows.html",
+   "rules": [],
+   "found2018": [
+    "nu"
+   ]
+  },
+  {
+   "name": "Table that only has TH elements in it",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-that-only-has-th-elements-in-it.html",
+   "rules": [
+    "th-has-data-cells"
+   ],
+   "found2018": [
+    "axe",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Table is missing a caption",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-is-missing-a-caption.html",
+   "rules": [],
+   "found2018": [
+    "aslint",
+    "siteimprove"
+   ]
+  },
+  {
+   "name": "Table used for layout",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-used-for-layout.html",
+   "rules": [
+    "pw-table-structure"
+   ],
+   "found2018": [
+    "codesniffer",
+    "sortsite",
+    "wave"
+   ]
+  },
+  {
+   "name": "Table has an empty table header",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-has-an-empty-table-header.html",
+   "rules": [
+    "empty-table-header"
+   ],
+   "found2018": [
+    "siteimprove",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Table with some empty cells",
+   "category": "Tables",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/tables-table-with-some-empty-cells.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Image has alt and title that are different",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-has-alt-and-title-that-are-different.html",
+   "rules": [],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "Image with presentation role has non-empty alt",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-with-presentation-role-has-non-empty-alt.html",
+   "rules": [
+    "presentation-role-conflict"
+   ],
+   "found2018": [
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Image with no alt attribute",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-with-no-alt-attribute.html",
+   "rules": [
+    "image-alt"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "nu",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Background image that conveys information does not have a text alternative",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-background-image-that-conveys-information-does-not-have-a-text-alternative.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Image has empty alt and non-empty title",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-has-empty-alt-and-non-empty-title.html",
+   "rules": [],
+   "found2018": [
+    "aslint",
+    "codesniffer",
+    "siteimprove",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "A distraction is present, an animated gif",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-a-distraction-is-present-an-animated-gif.html",
+   "rules": [],
+   "found2018": [
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Image that conveys information has an empty alt attribute",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-that-conveys-information-has-an-empty-alt-attribute.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Image that conveys information has inappropriate alt text",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-that-conveys-information-has-inappropriate-alt-text.html",
+   "rules": [
+    "pw-alt-quality"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Image alt attribute contains image file name",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-alt-attribute-contains-image-file-name.html",
+   "rules": [
+    "pw-alt-quality"
+   ],
+   "found2018": [
+    "fae",
+    "siteimprove",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Image with partial text alternative",
+   "category": "Images",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-with-partial-text-alternative.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Embedded video file is missing text alternative",
+   "category": "Multimedia",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/multimedia-embedded-video-file-is-missing-text-alternative.html",
+   "rules": [
+    "video-caption",
+    "pw-media"
+   ],
+   "found2018": [
+    "aslint"
+   ]
+  },
+  {
+   "name": "Flashing content doesn't have warning",
+   "category": "Multimedia",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/multimedia-flashing-content-doesnt-have-warning.html",
+   "rules": [
+    "pw-flashes"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Embedded audio file is missing text alternative",
+   "category": "Multimedia",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/multimedia-embedded-audio-file-is-missing-text-alternative.html",
+   "rules": [
+    "pw-media"
+   ],
+   "found2018": [
+    "aslint",
+    "fae"
+   ]
+  },
+  {
+   "name": "Image link with no alternative text",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-image-link-with-no-alternative-text.html",
+   "rules": [
+    "link-name"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "fae",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Link to javascript, invalid hypertext reference",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-to-javascript-invalid-hypertext-reference.html",
+   "rules": [],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "Uninformative link text",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-uninformative-link-text.html",
+   "rules": [
+    "pw-link-purpose",
+    "pw-link-purpose-only"
+   ],
+   "found2018": [
+    "siteimprove",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Link launches new window with no warning",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-launches-new-window-with-no-warning.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Links not separated by printable characters",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-links-not-separated-by-printable-characters.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Link text with identical title",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-text-with-identical-title.html",
+   "rules": [],
+   "found2018": [
+    "asqatasun",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Links to a sound file, no transcript",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-links-to-a-sound-file-no-transcript.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Identifying links by colour alone",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-identifying-links-by-colour-alone.html",
+   "rules": [
+    "pw-colour-only",
+    "link-in-text-block"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Link to PDF does not include information on file format and file size",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-to-pdf-does-not-include-information-on-file-format-and-file-size.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Link to #, invalid hypertext reference",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-to-,-invalid-hypertext-reference.html",
+   "rules": [],
+   "found2018": [
+    "axe",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Blank link text",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-blank-link-text.html",
+   "rules": [
+    "link-name"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Links with the same text go to different pages",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-links-with-the-same-text-go-to-different-pages.html",
+   "rules": [
+    "identical-links-same-purpose",
+    "pw-link-purpose-only"
+   ],
+   "found2018": [
+    "siteimprove"
+   ]
+  },
+  {
+   "name": "Link text does not make sense out of context",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-text-does-not-make-sense-out-of-context.html",
+   "rules": [
+    "pw-link-purpose",
+    "pw-link-purpose-only"
+   ],
+   "found2018": [
+    "google"
+   ]
+  },
+  {
+   "name": "Adjacent links going to the same destination",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-adjacent-links-going-to-the-same-destination.html",
+   "rules": [
+    "pw-link-purpose"
+   ],
+   "found2018": [
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Link contains only a full stop",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-contains-only-a-full-stop.html",
+   "rules": [
+    "pw-link-purpose",
+    "link-name"
+   ],
+   "found2018": [
+    "asqatasun",
+    "google"
+   ]
+  },
+  {
+   "name": "Image link alt text repeats text in the link",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-image-link-alt-text-repeats-text-in-the-link.html",
+   "rules": [
+    "pw-alt-quality",
+    "image-redundant-alt"
+   ],
+   "found2018": [
+    "axe",
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Link not clearly identifiable and distinguishable from surrounding text",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-not-clearly-identifiable-and-distinguishable-from-surrounding-text.html",
+   "rules": [
+    "pw-colour-only",
+    "link-in-text-block"
+   ],
+   "found2018": [
+    "siteimprove"
+   ]
+  },
+  {
+   "name": "Link to a multimedia file, no transcript",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-to-a-multimedia-file-no-transcript.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Non-specific link text",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-non-specific-link-text.html",
+   "rules": [
+    "pw-link-purpose",
+    "pw-link-purpose-only"
+   ],
+   "found2018": [
+    "aslint",
+    "asqatasun",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Link to an image, no text alternative",
+   "category": "Links",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/links-link-to-an-image-no-text-alternative.html",
+   "rules": [],
+   "found2018": [
+    "eiii",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Image button has no alt attribute",
+   "category": "Buttons",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/buttons-image-button-has-no-alt-attribute.html",
+   "rules": [
+    "input-image-alt"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "nu",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Empty button",
+   "category": "Buttons",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/buttons-empty-button.html",
+   "rules": [
+    "button-name"
+   ],
+   "found2018": [
+    "aslint",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Uninformative alt attribute value on image button",
+   "category": "Buttons",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/buttons-uninformative-alt-attribute-value-on-image-button.html",
+   "rules": [
+    "pw-alt-quality"
+   ],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "Empty alt attribute on image button",
+   "category": "Buttons",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/buttons-empty-alt-attribute-on-image-button.html",
+   "rules": [
+    "input-image-alt"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "nu",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Errors identified by colour only",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-errors-identified-by-colour-only.html",
+   "rules": [
+    "pw-colour-only"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Labels missing when they would look clumsy for some form controls",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-labels-missing-when-they-would-look-clumsy-for-some-form-controls.html",
+   "rules": [
+    "label"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Error messages - no suggestion for corrections given, e.g. required format",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-error-messages-no-suggestion-for-corrections-given-e.g.-required-format.html",
+   "rules": [
+    "pw-error-suggestion"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Left aligned form labels with too much white space",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-left-aligned-form-labels-with-too-much-white-space.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Group of radio buttons not enclosed in a fieldset",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-group-of-radio-buttons-not-enclosed-in-a-fieldset.html",
+   "rules": [],
+   "found2018": [
+    "aslint",
+    "axe",
+    "fae",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Form element has no label",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-form-element-has-no-label.html",
+   "rules": [
+    "label"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Fieldset without a legend",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-fieldset-without-a-legend.html",
+   "rules": [],
+   "found2018": [
+    "asqatasun",
+    "codesniffer",
+    "eiii",
+    "fae"
+   ]
+  },
+  {
+   "name": "Empty legend",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-empty-legend.html",
+   "rules": [],
+   "found2018": [
+    "aslint",
+    "asqatasun",
+    "codesniffer",
+    "eiii",
+    "fae"
+   ]
+  },
+  {
+   "name": "Label element with for= attribute but not matching id= attribute of form control",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-label-element-with-for-attribute-but-not-matching-id=-attribute-of-form-control.html",
+   "rules": [
+    "label"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Group of check boxes not enclosed in a fieldset",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-group-of-check-boxes-not-enclosed-in-a-fieldset.html",
+   "rules": [],
+   "found2018": [
+    "aslint",
+    "axe"
+   ]
+  },
+  {
+   "name": "Empty label found",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-empty-label-found.html",
+   "rules": [
+    "label"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "axe",
+    "eiii",
+    "fae",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Two unique labels, but identical for= attributes",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-two-unique-labels-but-identical-for=-attributes.html",
+   "rules": [
+    "form-field-multiple-labels"
+   ],
+   "found2018": [
+    "achecker",
+    "axe",
+    "wave"
+   ]
+  },
+  {
+   "name": "Errors identified with a poor colour contrast",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-errors-identified-with-a-poor-colour-contrast.html",
+   "rules": [
+    "color-contrast"
+   ],
+   "found2018": [
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "fae",
+    "siteimprove",
+    "sortsite",
+    "wave"
+   ]
+  },
+  {
+   "name": "Non-unique field label found",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-non-unique-field-label-found.html",
+   "rules": [],
+   "found2018": [
+    "eiii",
+    "fae",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Missing labels in checkboxes",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-missing-labels-in-checkboxes.html",
+   "rules": [
+    "label"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Field hint not associated with input",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-field-hint-not-associated-with-input.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Placeholder no label",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-placeholder-no-label.html",
+   "rules": [
+    "label"
+   ],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "fae",
+    "google",
+    "siteimprove",
+    "sortsite",
+    "tenon",
+    "wave"
+   ]
+  },
+  {
+   "name": "Errors are not identified",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-errors-are-not-identified.html",
+   "rules": [
+    "pw-form-errors"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Form control that changes context without warning",
+   "category": "Forms",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-form-control-that-changes-context-without-warning.html",
+   "rules": [
+    "pw-on-input"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Inadequately-sized clickable targets found",
+   "category": "Navigation",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/navigation-inadequately-sized-clickable-targets-found.html",
+   "rules": [
+    "target-size"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Alert shows for a short time",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-alert-shows-for-a-short-time.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Lightbox - close button doesn't receive focus",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-lightbox-close-button-doesnt-receive-focus.html",
+   "rules": [
+    "pw-clickable-not-focusable",
+    "pw-dialog-focus"
+   ],
+   "found2018": [
+    "fae"
+   ]
+  },
+  {
+   "name": "Focus order in wrong order",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-focus-order-in-wrong-order.html",
+   "rules": [
+    "pw-focus-order"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Tabindex greater than 0",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-tabindex-greater-than-0.html",
+   "rules": [
+    "pw-focus-order",
+    "tabindex"
+   ],
+   "found2018": [
+    "axe",
+    "google",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Keyboard focus is not indicated visually",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-keyboard-focus-is-not-indicated-visually.html",
+   "rules": [
+    "pw-focus-visible",
+    "pw-focus-appearance"
+   ],
+   "found2018": [
+    "aslint",
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Keyboard focus assigned to a non focusable element using tabindex=0",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-keyboard-focus-assigned-to-a-non-focusable-element-using-tabindex0.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Concertina items don't get keyboard focus",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-concertina-items-dont-get-keyboard-focus.html",
+   "rules": [
+    "pw-clickable-not-focusable"
+   ],
+   "found2018": [
+    "fae"
+   ]
+  },
+  {
+   "name": "Keyboard trap",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/example-pages/keyboardtrap.html",
+   "rules": [
+    "pw-keyboard-trap"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Dropdown navigation - only the top level items receive focus",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-dropdown-navigation-only-the-top-level-items-receive-focus.html",
+   "rules": [
+    "pw-hover-content"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Lightbox - ESC key doesn't close the lightbox",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-lightbox-esc-key-doesnt-close-the-lightbox.html",
+   "rules": [
+    "pw-dialog-trap"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Link with a role=button does not work with space bar",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-link-with-a-rolebutton-does-not-work-with-space-bar.html",
+   "rules": [
+    "pw-widget-keys"
+   ],
+   "found2018": [
+    "aslint"
+   ]
+  },
+  {
+   "name": "Tooltips don't receive keyboard focus",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-tooltips-dont-receive-keyboard-focus.html",
+   "rules": [
+    "pw-hover-content"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Accesskey attribute used",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-accesskey-attribute-used.html",
+   "rules": [
+    "accesskeys"
+   ],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "Lightbox - focus is not moved immediately to lightbox",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-lightbox-focus-is-not-moved-immediately-to-lightbox.html",
+   "rules": [
+    "pw-dialog-focus"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Lightbox - focus is not retained within the lightbox",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-lightbox-focus-is-not-retained-within-the-lightbox.html",
+   "rules": [
+    "pw-dialog-trap"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Fake button is not keyboard accessible",
+   "category": "Keyboard Access",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-fake-button-is-not-keyboard-accessible.html",
+   "rules": [
+    "pw-clickable-not-focusable"
+   ],
+   "found2018": [
+    "fae"
+   ]
+  },
+  {
+   "name": "iframe is missing a title attribute",
+   "category": "Frames",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/frames-iframe-is-missing-a-title-attribute.html",
+   "rules": [
+    "frame-title"
+   ],
+   "found2018": [
+    "aslint",
+    "asqatasun",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "fae",
+    "siteimprove",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "iframe title attribute does not describe the content or purpose of the iframe",
+   "category": "Frames",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/frames-iframe-title-attribute-does-not-describe-the-content-or-purpose-of-the-iframe.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Content is not readable and functional when text is increased",
+   "category": "CSS",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/css-content-is-not-readable-and-functional-when-text-is-increased.html",
+   "rules": [
+    "pw-resize-text",
+    "pw-resize-overlap"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Non-decorative content inserted using CSS",
+   "category": "CSS",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/css-non-decorative-content-inserted-using-css.html",
+   "rules": [],
+   "found2018": [
+    "sortsite"
+   ]
+  },
+  {
+   "name": "visibility:hidden used to visually hide content when it should be available to screenreader",
+   "category": "CSS",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/css-visibilityhidden-used-to-visually-hide-content-when-it-should-be-available-to-screenreader.html",
+   "rules": [
+    "pw-link-purpose",
+    "pw-link-purpose-only"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "display:none used to visually hide content when it should be available to screenreader",
+   "category": "CSS",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/css-displaynone-used-to-visually-hide-content-when-it-should-be-available-to-screenreader.html",
+   "rules": [
+    "pw-link-purpose",
+    "pw-link-purpose-only"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Page zoom - boxes that don't expand with the text",
+   "category": "CSS",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/css-page-zoom-boxes-that-dont-expand-with-the-text.html",
+   "rules": [
+    "pw-resize-text",
+    "pw-resize-overlap"
+   ],
+   "found2018": []
+  },
+  {
+   "name": "Duplicate id",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-duplicate-id.html",
+   "rules": [],
+   "found2018": [
+    "achecker",
+    "aslint",
+    "axe",
+    "codesniffer",
+    "eiii",
+    "nu",
+    "siteimprove",
+    "sortsite",
+    "tenon"
+   ]
+  },
+  {
+   "name": "Article element used to mark-up an element that's not an article/blog post etc.",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-article-element-used-to-mark-up-an-element-thats-not-an-article-blog-post-etc..html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Empty paragraph",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-empty-paragraph.html",
+   "rules": [],
+   "found2018": [
+    "aslint"
+   ]
+  },
+  {
+   "name": "Deprecated center element",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-deprecated-center-element.html",
+   "rules": [],
+   "found2018": [
+    "achecker",
+    "asqatasun",
+    "codesniffer",
+    "nu",
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Invalid ARIA role names",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-invalid-aria-role-names.html",
+   "rules": [
+    "aria-roles"
+   ],
+   "found2018": [
+    "aslint",
+    "axe",
+    "fae",
+    "google",
+    "nu",
+    "siteimprove",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "Object not embedded accessibly - wmode parameter not set to window",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-object-not-embedded-accessibly-wmode-parameter-not-set-to-window.html",
+   "rules": [],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "Spacer image found",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-spacer-image-found.html",
+   "rules": [],
+   "found2018": [
+    "wave"
+   ]
+  },
+  {
+   "name": "Inline style adds colour",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-inline-style-adds-colour.html",
+   "rules": [],
+   "found2018": []
+  },
+  {
+   "name": "Start and close tags don't match",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-start-and-close-tags-dont-match.html",
+   "rules": [],
+   "found2018": [
+    "achecker",
+    "nu",
+    "sortsite"
+   ]
+  },
+  {
+   "name": "PRE element without CODE element inside it",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-pre-element-without-code-element-inside-it.html",
+   "rules": [],
+   "found2018": [
+    "tenon"
+   ]
+  },
+  {
+   "name": "Deprecated font element",
+   "category": "HTML",
+   "url": "https://alphagov.github.io/accessibility-tool-audit/tests/html-deprecated-font-element.html",
+   "rules": [],
+   "found2018": [
+    "achecker",
+    "asqatasun",
+    "codesniffer",
+    "nu",
+    "siteimprove",
+    "sortsite"
+   ]
+  }
+ ]
+}

@@ -23,10 +23,24 @@ type Props = ShellProps & {
 };
 
 /** Differences smaller than these are run-to-run noise. */
-const NOISE: Record<string, number> = { score: 3, lcp: 100, fcp: 100, tbt: 50, cls: 0.01, speed_index: 150, page_bytes: 5 * 1024, requests: 1 };
+const NOISE: Record<string, number> = {
+  score: 3,
+  lcp: 100,
+  fcp: 100,
+  tbt: 50,
+  cls: 0.01,
+  speed_index: 150,
+  page_bytes: 5 * 1024,
+  requests: 1,
+};
 
 function verdict(m: string, c: Change): "better" | "worse" | "same" {
-  if (c.diff === null || Math.abs(c.diff) < (NOISE[m] ?? 0) || (c.change !== null && Math.abs(c.change) < 0.03 && m !== "score")) return "same";
+  if (
+    c.diff === null ||
+    Math.abs(c.diff) < (NOISE[m] ?? 0) ||
+    (c.change !== null && Math.abs(c.change) < 0.03 && m !== "score")
+  )
+    return "same";
   const good = higherIsBetter(m) ? c.diff > 0 : c.diff < 0;
   return good ? "better" : "worse";
 }
@@ -61,7 +75,8 @@ export default function Experiment(props: Props) {
       {running ? (
         <Section>
           <Empty>
-            <StatusPill status="running" className="mr-2" /> Testing both versions, taking turns. This page updates on its own.
+            <StatusPill status="running" className="mr-2" /> Testing both versions, taking turns. This page updates on
+            its own.
           </Empty>
         </Section>
       ) : !changes || (before?.error && after?.error) ? (
@@ -73,8 +88,15 @@ export default function Experiment(props: Props) {
           {lcp && lcp.diff !== null && (
             <Card className="grid gap-1 px-6 py-5">
               <div className="text-sm text-muted-foreground">With this change, LCP would be</div>
-              <div className={cn("text-3xl font-semibold tabular-nums", { better: "text-good", worse: "text-poor", same: "" }[verdict("lcp", lcp)])}>
-                {verdict("lcp", lcp) === "same" ? "about the same" : `${labValue("lcp", Math.abs(lcp.diff))} ${lcp.diff < 0 ? "faster" : "slower"}`}
+              <div
+                className={cn(
+                  "text-3xl font-semibold tabular-nums",
+                  { better: "text-good", worse: "text-poor", same: "" }[verdict("lcp", lcp)],
+                )}
+              >
+                {verdict("lcp", lcp) === "same"
+                  ? "about the same"
+                  : `${labValue("lcp", Math.abs(lcp.diff))} ${lcp.diff < 0 ? "faster" : "slower"}`}
                 <span className="ml-3 text-base font-normal text-muted-foreground">
                   {labValue("lcp", lcp.before)} → {labValue("lcp", lcp.after)}
                 </span>
@@ -100,9 +122,18 @@ export default function Experiment(props: Props) {
                         <TableCell className="font-medium">{LAB_LABELS[m] ?? m}</TableCell>
                         <TableCell className="text-right tabular-nums">{labValue(m, c.before)}</TableCell>
                         <TableCell className="text-right tabular-nums">{labValue(m, c.after)}</TableCell>
-                        <TableCell className={cn("text-right tabular-nums", v === "better" && "text-good", v === "worse" && "text-poor", v === "same" && "text-muted-foreground")}>
+                        <TableCell
+                          className={cn(
+                            "text-right tabular-nums",
+                            v === "better" && "text-good",
+                            v === "worse" && "text-poor",
+                            v === "same" && "text-muted-foreground",
+                          )}
+                        >
                           {labDiff(m, c.diff)}
-                          {c.change !== null && m !== "score" && v !== "same" && <span className="ml-1 text-xs">({Math.round(c.change * 100)}%)</span>}
+                          {c.change !== null && m !== "score" && v !== "same" && (
+                            <span className="ml-1 text-xs">({Math.round(c.change * 100)}%)</span>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
@@ -123,7 +154,10 @@ export default function Experiment(props: Props) {
               )}
             </div>
             {before?.lcp_element && after?.lcp_element && before.lcp_element !== after.lcp_element && (
-              <Hint className="mt-3">The LCP element changed: it was {before.lcp_element.slice(0, 120)}, now {after.lcp_element.slice(0, 120)}.</Hint>
+              <Hint className="mt-3">
+                The LCP element changed: it was {before.lcp_element.slice(0, 120)}, now{" "}
+                {after.lcp_element.slice(0, 120)}.
+              </Hint>
             )}
           </Section>
         </>
@@ -144,7 +178,9 @@ export default function Experiment(props: Props) {
           {x.html.head && (
             <div>
               <div className="mb-1 font-medium">Added to &lt;head&gt;</div>
-              <pre className="overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap">{x.html.head}</pre>
+              <pre className="overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap">
+                {x.html.head}
+              </pre>
             </div>
           )}
           {(x.html.replace ?? []).map((r, i) => (

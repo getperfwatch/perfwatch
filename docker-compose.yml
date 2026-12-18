@@ -58,8 +58,8 @@ services:
       RUN_MIGRATIONS: "1"
     ports:
       - "${APP_PORT:-8080}:8080"
-    # The FrankenPHP base image checks Caddy's admin port 2019, which
-    # php-server mode doesn't open, so check Laravel's health route instead.
+    # Check Laravel's own health route, which goes through a PHP worker,
+    # rather than the FrankenPHP base image's check of Caddy's admin port.
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/up || exit 1"]
       interval: 30s

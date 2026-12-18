@@ -13,7 +13,14 @@ import { cn } from "@/lib/utils";
 
 type Dimension = { key: string; views: number; values: { value: string; views: number }[] };
 type Point = { t: string; views: number | string; p75?: number | null; median?: number | null };
-type Props = ShellProps & { timings: Row[]; dimensions: Dimension[]; timing: string; by: string; trend: Point[]; breakdown: Row[] };
+type Props = ShellProps & {
+  timings: Row[];
+  dimensions: Dimension[];
+  timing: string;
+  by: string;
+  trend: Point[];
+  breakdown: Row[];
+};
 
 const ms = (v: unknown) => value("ttfb", v);
 
@@ -49,12 +56,18 @@ export default function Custom(props: Props) {
       intro="Your own numbers: timings your pages send with PerfWatch.timing() or performance.measure('pw:…'), and the labels (dimensions) you put on page views, which any dashboard can be filtered by."
     >
       {timings.length === 0 && dimensions.length === 0 ? (
-        <Section title="Nothing sent yet" description="No page view in this range carried a custom timing or dimension. Add a few lines to your pages and they show here within minutes.">
+        <Section
+          title="Nothing sent yet"
+          description="No page view in this range carried a custom timing or dimension. Add a few lines to your pages and they show here within minutes."
+        >
           <Setup />
         </Section>
       ) : (
         <>
-          <Section title="Timings" description="Each custom timing in this range, busiest first. Click one to see its trend and split it by a dimension.">
+          <Section
+            title="Timings"
+            description="Each custom timing in this range, busiest first. Click one to see its trend and split it by a dimension."
+          >
             {timings.length === 0 ? (
               <Empty>No custom timings in this range.</Empty>
             ) : (
@@ -103,7 +116,16 @@ export default function Custom(props: Props) {
                 dimensions.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {dimensions.map((d) => (
-                      <AppLink key={d.key} href={link(timing, d.key)} className={cn("rounded-full border px-2.5 py-0.5 text-xs", d.key === by ? "border-primary/50 bg-secondary font-medium" : "text-muted-foreground hover:text-foreground")}>
+                      <AppLink
+                        key={d.key}
+                        href={link(timing, d.key)}
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-xs",
+                          d.key === by
+                            ? "border-primary/50 bg-secondary font-medium"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
                         {d.key}
                       </AppLink>
                     ))}
@@ -147,7 +169,10 @@ export default function Custom(props: Props) {
             </Section>
           )}
 
-          <Section title="Dimensions" description="The labels your pages send. Filter the whole dashboard by one from the filter bar, or click a value.">
+          <Section
+            title="Dimensions"
+            description="The labels your pages send. Filter the whole dashboard by one from the filter bar, or click a value."
+          >
             {dimensions.length === 0 ? (
               <Empty>No custom dimensions in this range.</Empty>
             ) : (
@@ -155,11 +180,16 @@ export default function Custom(props: Props) {
                 {dimensions.map((d) => (
                   <div key={d.key} className="grid gap-1.5">
                     <div className="text-sm font-medium">
-                      <Code>{d.key}</Code> <span className="text-xs font-normal text-muted-foreground">{int(d.views)} page views</span>
+                      <Code>{d.key}</Code>{" "}
+                      <span className="text-xs font-normal text-muted-foreground">{int(d.views)} page views</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {d.values.slice(0, 12).map((v) => (
-                        <AppLink key={v.value} href={withDim(routes.overview, filters, d.key, v.value)} className="hover:opacity-80">
+                        <AppLink
+                          key={v.value}
+                          href={withDim(routes.overview, filters, d.key, v.value)}
+                          className="hover:opacity-80"
+                        >
                           <Tag>
                             {v.value} · {int(v.views)}
                           </Tag>
@@ -188,10 +218,13 @@ function withDim(path: string, f: Props["filters"], key: string, v: string) {
 function Setup() {
   return (
     <div className="grid gap-3">
-      <ScrollPre className="overflow-x-auto rounded-md border bg-muted/40 p-3 text-xs leading-relaxed">{SNIPPET}</ScrollPre>
+      <ScrollPre className="overflow-x-auto rounded-md border bg-muted/40 p-3 text-xs leading-relaxed">
+        {SNIPPET}
+      </ScrollPre>
       <Hint>
-        Names are lower-cased to <Code>a-z 0-9 _ . -</Code> (dimension names without the dot) and cut at 40 characters; dimension values at 100. Don't put anything personal in a value:
-        use plan names, test variants and the like, not emails or ids.
+        Names are lower-cased to <Code>a-z 0-9 _ . -</Code> (dimension names without the dot) and cut at 40 characters;
+        dimension values at 100. Don't put anything personal in a value: use plan names, test variants and the like, not
+        emails or ids.
       </Hint>
     </div>
   );
@@ -223,8 +256,23 @@ function Trend({ name, trend, deploys }: { name: string; trend: Point[]; deploys
               <XAxis dataKey="t" tickLine={false} axisLine={false} minTickGap={32} tickFormatter={shortLabel} />
               <YAxis width={56} tickLine={false} axisLine={false} tickFormatter={(v) => ms(v)} />
               {markerLines(deploys, times)}
-              <Line dataKey="p75" stroke="var(--color-p75)" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-              <Line dataKey="median" stroke="var(--color-median)" strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls isAnimationActive={false} />
+              <Line
+                dataKey="p75"
+                stroke="var(--color-p75)"
+                strokeWidth={2}
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
+              <Line
+                dataKey="median"
+                stroke="var(--color-median)"
+                strokeWidth={2}
+                strokeDasharray="6 4"
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
               <Tooltip
                 cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
                 content={({ active, payload }) => {

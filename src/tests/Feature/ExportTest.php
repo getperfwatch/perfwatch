@@ -7,7 +7,7 @@ use App\Models\Site;
 use App\Models\User;
 use Tests\TestCase;
 
-/** CSV downloads of Pages and Lab tests, and the ready-made GitHub workflow. */
+/** CSV downloads of Pages and Lab tests, and the ready-made CI configs. */
 class ExportTest extends TestCase
 {
     private function rows(string $csv): array
@@ -78,15 +78,52 @@ class ExportTest extends TestCase
         $this->actingAs($this->admin());
         $props = fn () => $this->get(route('site.settings', $site))->assertOk()->viewData('page')['props'];
 
-        $wf = $props()['workflow'];
-        $this->assertStringContainsString('/api/deploys', $wf);
-        $this->assertStringContainsString('${{ secrets.PERFWATCH_TOKEN }}', $wf);
-        $this->assertStringNotContainsString($site->deploy_token, $wf);
-        $this->assertStringNotContainsString('staging check', $wf);
+        $ci = $props()['ci'];
+        foreach (['github', 'bitbucket'] as $provider) {
+            $this->assertStringContainsString(rtrim(config('app.url'), '/'), $ci[$provider]);
+            $this->assertStringNotContainsString($site->deploy_token, $ci[$provider]);
+            $this->assertIsArray(\Symfony\Component\Yaml\Yaml::parse($ci[$provider]));
+            // The staging check is there before a staging host is set, with a placeholder address.
+            $this->assertStringContainsString('https://staging.example.com   # your staging address', $ci[$provider]);
+        }
+        $this->assertStringContainsString('${{ secrets.PERFWATCH_TOKEN }}', $ci['github']);
 
         $site->update(['staging_hosts' => ['staging.shop.example']]);
-        $wf = $props()['workflow'];
-        $this->assertStringContainsString('base_url=https://staging.shop.example', $wf);
-        $this->assertStringContainsString('= passed ]', $wf);
+        $ci = $props()['ci'];
+        $this->assertStringNotContainsString('staging.example.com', $ci['github'].$ci['bitbucket']);
+
+        // GitHub: each PerfWatch step comes right after the deploy it depends on.
+        $gh = \Symfony\Component\Yaml\Yaml::parse($ci['github']);
+        $this->assertArrayHasKey('pull_request', $gh['on']);
+        $staging = $gh['jobs']['staging'];
+        $this->assertSame('write', $staging['permissions']['pull-requests']);
+        $this->assertEquals(['group' => 'staging', 'cancel-in-progress' => false], $staging['concurrency']);
+        $this->assertStringContainsString('head.repo.full_name == github.repository', $staging['if']);
+        $this->assertGreaterThan(20, $staging['timeout-minutes']);
+        $this->assertSame(['Deploy to staging', 'PerfWatch staging check'], array_slice(array_column($staging['steps'], 'name'), 0, 2));
+        $this->assertSame('check', $staging['steps'][2]['with']['mode']);
+        $this->assertSame('https://staging.shop.example', $staging['steps'][2]['with']['base-url']);
+        $live = $gh['jobs']['live'];
+        $this->assertSame(['Deploy to live', 'Mark the release in PerfWatch'], array_slice(array_column($live['steps'], 'name'), 0, 2));
+        $this->assertArrayNotHasKey('mode', $live['steps'][2]['with']);
+        $this->assertEquals(['group' => 'production', 'cancel-in-progress' => false], $live['concurrency']);
+
+        // Bitbucket: the same order, as steps of one pipeline.
+        $bb = \Symfony\Component\Yaml\Yaml::parse($ci['bitbucket']);
+        $this->assertCount(1, $bb['pipelines']['pull-requests']['**']);
+        $stage = $bb['pipelines']['pull-requests']['**'][0]['stage'];
+        $this->assertSame('staging', $stage['deployment']);
+        $pr = array_column($stage['steps'], 'step');
+        $this->assertSame(['Deploy to staging', 'PerfWatch staging check'], array_column($pr, 'name'));
+        foreach ($pr as $step) {
+            // Bitbucket rejects these on a step inside a stage.
+            $this->assertEmpty(array_intersect_key($step, array_flip(['deployment', 'trigger', 'condition'])));
+            $this->assertArrayHasKey('max-time', $step);
+        }
+        $this->assertContains('export PERFWATCH_BASE_URL=https://staging.shop.example', $pr[1]['script']);
+        $this->assertContains('perfwatch check', $pr[1]['script']);
+        $main = array_column($bb['pipelines']['branches']['main'], 'step');
+        $this->assertSame(['Deploy to live', 'Mark the release in PerfWatch'], array_column($main, 'name'));
+        $this->assertContains('perfwatch deploy', $main[1]['script']);
     }
 }

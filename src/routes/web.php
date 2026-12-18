@@ -48,6 +48,15 @@ Route::get('/health', function () {
 })->middleware('throttle:60,1')->name('health');
 
 // Read-only share links: opening one lets the browser view that one site's dashboard.
+// The CI script (integrations/ci/perfwatch.sh), so a pipeline can fetch the copy that matches this server.
+// No secrets in it, so no sign-in.
+Route::get('/ci/perfwatch.sh', function () {
+    $file = resource_path('ci/perfwatch.sh');
+    abort_unless(is_file($file), 404);
+
+    return response()->file($file, ['Content-Type' => 'text/x-shellscript; charset=utf-8', 'Cache-Control' => 'public, max-age=300']);
+})->middleware('throttle:60,1')->name('ci.script');
+
 Route::get('/share/{token}', [ShareController::class, 'open'])->middleware('throttle:30,1')->name('share.open');
 
 // Opt-in public status page per site. Not under /status: that's the admin system status.

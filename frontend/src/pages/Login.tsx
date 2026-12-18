@@ -42,7 +42,15 @@ export default function Login({ providers, canReset }: Props) {
           <Flash status={flash?.status} />
           <ErrorBox errors={[errors.email, errors.password]} />
           <Field label="Email" htmlFor="email">
-            <Input id="email" type="email" required autoFocus autoComplete="username" value={form.data.email} onChange={(e) => form.setData("email", e.target.value)} />
+            <Input
+              id="email"
+              type="email"
+              required
+              autoFocus
+              autoComplete="username"
+              value={form.data.email}
+              onChange={(e) => form.setData("email", e.target.value)}
+            />
           </Field>
           <Field
             label={
@@ -57,7 +65,14 @@ export default function Login({ providers, canReset }: Props) {
             }
             htmlFor="password"
           >
-            <Input id="password" type="password" required autoComplete="current-password" value={form.data.password} onChange={(e) => form.setData("password", e.target.value)} />
+            <Input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={form.data.password}
+              onChange={(e) => form.setData("password", e.target.value)}
+            />
           </Field>
           <CheckField id="remember" checked={form.data.remember} onChange={(v) => form.setData("remember", v)}>
             Keep me signed in

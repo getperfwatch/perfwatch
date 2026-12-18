@@ -7,7 +7,17 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MetricChange, REVIEW_HINT, ReviewButton, ReviewedLine, VerdictBadge, windowText, type Review, type Reviewed, type VerdictWord } from "@/components/verdict";
+import {
+  MetricChange,
+  REVIEW_HINT,
+  ReviewButton,
+  ReviewedLine,
+  VerdictBadge,
+  windowText,
+  type Review,
+  type Reviewed,
+  type VerdictWord,
+} from "@/components/verdict";
 import { LABELS } from "@/lib/fmt";
 import type { ShellProps } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -26,7 +36,13 @@ export type MarkerRow = {
   destroyUrl: string | null;
 };
 
-type Props = ShellProps & { markers: MarkerRow[]; noteUrl: string | null; now: string; reviewHours: number; minSamples: number };
+type Props = ShellProps & {
+  markers: MarkerRow[];
+  noteUrl: string | null;
+  now: string;
+  reviewHours: number;
+  minSamples: number;
+};
 
 const ORDER: Record<VerdictWord, number> = { worse: 0, better: 1, same: 2, collecting: 3 };
 
@@ -36,7 +52,9 @@ export function KindTag({ kind }: { kind: string }) {
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2 py-0.5 text-[0.7rem] font-medium whitespace-nowrap",
-        note ? "border border-dashed border-muted-foreground/60 text-muted-foreground" : "bg-foreground text-background",
+        note
+          ? "border border-dashed border-muted-foreground/60 text-muted-foreground"
+          : "bg-foreground text-background",
       )}
     >
       {note ? "✎ note" : "release"}
@@ -47,7 +65,9 @@ export function KindTag({ kind }: { kind: string }) {
 export default function Releases(props: Props) {
   const { markers, noteUrl, routes, reviewHours, minSamples } = props;
   // Newest first within each verdict, worst verdicts on top.
-  const queue = markers.filter((d) => d.review && !d.reviewed).sort((a, b) => ORDER[a.review!.verdict] - ORDER[b.review!.verdict]);
+  const queue = markers
+    .filter((d) => d.review && !d.reviewed)
+    .sort((a, b) => ORDER[a.review!.verdict] - ORDER[b.review!.verdict]);
   const reviewedCount = markers.filter((d) => d.reviewed).length;
 
   return (
@@ -58,10 +78,18 @@ export default function Releases(props: Props) {
     >
       <Section
         title="Waiting for review"
-        description={queue.length ? `${queue.length} marker${queue.length === 1 ? "" : "s"} not yet signed off, worst first.` : undefined}
+        description={
+          queue.length
+            ? `${queue.length} marker${queue.length === 1 ? "" : "s"} not yet signed off, worst first.`
+            : undefined
+        }
       >
         {queue.length === 0 ? (
-          <Empty>{markers.length === 0 ? "No releases or notes yet." : `Nothing waiting. ${reviewedCount} reviewed in the last 90 days.`}</Empty>
+          <Empty>
+            {markers.length === 0
+              ? "No releases or notes yet."
+              : `Nothing waiting. ${reviewedCount} reviewed in the last 90 days.`}
+          </Empty>
         ) : (
           <div className="grid gap-3">
             {queue.map((d) => (
@@ -140,9 +168,15 @@ export default function Releases(props: Props) {
                     )}
                     <TableCell>
                       <div className="flex justify-end gap-1">
-                        {d.reviewUrl && d.review && <ReviewButton url={d.reviewUrl} reviewed={d.reviewed} release={d.release} />}
+                        {d.reviewUrl && d.review && (
+                          <ReviewButton url={d.reviewUrl} reviewed={d.reviewed} release={d.release} />
+                        )}
                         {d.destroyUrl && (
-                          <ConfirmAction url={d.destroyUrl} title={`Remove this ${d.kind === "note" ? "note" : "release marker"}?`} description={`“${d.release}” disappears from every chart.`}>
+                          <ConfirmAction
+                            url={d.destroyUrl}
+                            title={`Remove this ${d.kind === "note" ? "note" : "release marker"}?`}
+                            description={`“${d.release}” disappears from every chart.`}
+                          >
                             Remove
                           </ConfirmAction>
                         )}
@@ -193,10 +227,13 @@ function QueueCard({ d, minSamples }: { d: MarkerRow; minSamples: number }) {
         <ul className="grid gap-0.5 text-sm">
           {r.flags.slice(0, 4).map((f, i) => (
             <li key={i} className={f.verdict === "worse" ? "text-poor" : "text-good"}>
-              <span aria-hidden>{f.verdict === "worse" ? "▲" : "▼"}</span> {f.type}: {LABELS[f.metric]} {f.verdict} by {Math.abs(f.change)}%
+              <span aria-hidden>{f.verdict === "worse" ? "▲" : "▼"}</span> {f.type}: {LABELS[f.metric]} {f.verdict} by{" "}
+              {Math.abs(f.change)}%
             </li>
           ))}
-          {r.flags.length > 4 && <li className="text-xs text-muted-foreground">and {r.flags.length - 4} more on the details page</li>}
+          {r.flags.length > 4 && (
+            <li className="text-xs text-muted-foreground">and {r.flags.length - 4} more on the details page</li>
+          )}
         </ul>
       )}
     </Card>
@@ -206,7 +243,10 @@ function QueueCard({ d, minSamples }: { d: MarkerRow; minSamples: number }) {
 function NoteForm({ url, now }: { url: string; now: string }) {
   const form = useForm({ release: "", note: "", at: now });
   return (
-    <Section title="Add a note" description="Mark something that isn't a code release, like a CDN change, a marketing campaign or a third-party outage. Notes show on every time chart and get reviewed like releases.">
+    <Section
+      title="Add a note"
+      description="Mark something that isn't a code release, like a CDN change, a marketing campaign or a third-party outage. Notes show on every time chart and get reviewed like releases."
+    >
       <form
         className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.5fr_auto_auto]"
         onSubmit={(e) => {
@@ -215,13 +255,31 @@ function NoteForm({ url, now }: { url: string; now: string }) {
         }}
       >
         <Field label="Note" htmlFor="n-release" error={form.errors.release}>
-          <Input id="n-release" required maxLength={100} placeholder="Switched CDN" value={form.data.release} onChange={(e) => form.setData("release", e.target.value)} />
+          <Input
+            id="n-release"
+            required
+            maxLength={100}
+            placeholder="Switched CDN"
+            value={form.data.release}
+            onChange={(e) => form.setData("release", e.target.value)}
+          />
         </Field>
         <Field label="Details" htmlFor="n-note" error={form.errors.note}>
-          <Input id="n-note" maxLength={255} placeholder="Optional" value={form.data.note} onChange={(e) => form.setData("note", e.target.value)} />
+          <Input
+            id="n-note"
+            maxLength={255}
+            placeholder="Optional"
+            value={form.data.note}
+            onChange={(e) => form.setData("note", e.target.value)}
+          />
         </Field>
         <Field label="When (UTC)" htmlFor="n-at" error={form.errors.at}>
-          <Input id="n-at" type="datetime-local" value={form.data.at} onChange={(e) => form.setData("at", e.target.value)} />
+          <Input
+            id="n-at"
+            type="datetime-local"
+            value={form.data.at}
+            onChange={(e) => form.setData("at", e.target.value)}
+          />
         </Field>
         <Button type="submit" disabled={form.processing}>
           Add note

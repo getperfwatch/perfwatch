@@ -125,10 +125,18 @@ export async function intercept(page, { auth, html, url, guard }) {
   });
 }
 
-export async function withPage(fn, { guard } = {}) {
+/**
+ * Headless Chrome tells pages it has no pointer and no hover ((hover: none), (pointer: none)), and
+ * Emulation.setEmulatedMedia can't change that. Sites put hover menus, tooltips and hover underlines behind
+ * (hover: hover), so a desktop scan would see a device with no mouse. These make it a mouse; a viewport with
+ * hasTouch still reports (pointer: coarse) and no hover.
+ */
+export const MOUSE_FLAGS = ['--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2'];
+
+export async function withPage(fn, { guard, flags = [] } = {}) {
   const chrome = await chromeLauncher.launch({
     chromePath: process.env.CHROME_PATH || undefined,
-    chromeFlags: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+    chromeFlags: ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', ...flags],
   });
   let browser;
   try {

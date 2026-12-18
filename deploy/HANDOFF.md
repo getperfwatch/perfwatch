@@ -34,7 +34,7 @@ You're in a local Claude Code session on Ben's Mac, in `~/Sites/perfwatch`, with
      - `curl -sI https://<domain>/up` gives 200, and the certificate is valid (no `-k` needed).
      - `curl -s https://<domain>/rum.js | head -c 100` returns JavaScript.
    - Without a domain: the same two checks against `http://<server-ip>`. Tell Ben that real HTTPS sites can't load `rum.js` from an HTTP address, so step 9's RUM check only works on a plain-HTTP test page.
-8. **Hand over:** tell Ben to open the URL and create the admin account themselves. Don't create it for them: it's their password.
+8. **Hand over:** give Ben the first-visit link the script printed (`…/setup?token=…`) to create the admin account themselves. Don't create it for them: it's their password.
 9. **End-to-end check, after Ben has signed in:** Ben adds a real site and puts its snippet on a test page. Open that page in a browser, then switch tabs. Within about 20 seconds that site's Install page should show "Receiving data". Then click "Run tests now" on the Lab page and confirm a result appears within a few minutes.
    Don't use `perf:demo` for this check. Its synthetic data covers the last 28 days, so the demo site shows "Receiving data" even if real beacons never arrive. It's fine to run it separately for something to look at.
 10. **Backups:** offer to add the nightly cron line from `DEPLOY.md`.

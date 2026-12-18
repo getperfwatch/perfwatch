@@ -32,7 +32,7 @@ Postgres, Redis and ClickHouse are reachable only inside the project's own Docke
 
 ```bash
 sudo mkdir -p /opt/perfwatch && sudo chown "$USER" /opt/perfwatch
-git clone https://github.com/benwake1/perfwatch.git /opt/perfwatch
+git clone https://github.com/getperfwatch/perfwatch.git /opt/perfwatch
 cd /opt/perfwatch
 ```
 
@@ -56,7 +56,7 @@ It:
 2. picks the first free port from 8080 up and binds it to **127.0.0.1 only**, e.g. `APP_PORT=127.0.0.1:8081`,
 3. sets `APP_URL` to your address and turns on secure cookies,
 4. writes `COMPOSE_FILE` to `.env`, so plain `docker compose ...` commands use the prebuilt images (and your `docker-compose.override.yml`, if there is one when you run it),
-5. downloads the prebuilt images from `ghcr.io/benwake1` and starts everything,
+5. downloads the prebuilt images from `ghcr.io/getperfwatch` and starts everything,
 6. waits for the app to answer, and prints the port for your proxy.
 
 Note the port it prints. The rest of this guide uses `8081`.
@@ -198,7 +198,7 @@ docker compose ps                                            # every service is 
 
 Then in a browser:
 
-1. Open `https://perf.example.com`. The first visit asks you to create the **admin account**.
+1. Open the first-visit link that `./install.sh` printed, `https://perf.example.com/setup?token=…`, and create the **admin account**. `docker compose exec app php artisan perf:setup-link` prints it again.
 2. Click **Add site**, enter its name and address, and copy the one-line snippet from the Install page into the site's `<head>`. Guides cover HTML, Google Tag Manager, WordPress, Shopify, Magento and Next.js.
 3. Open a page of that site, then switch tabs. Within about 20 seconds, the Install page says **Receiving data**.
 4. On the site's **Lab tests** page, click **Run tests now**. A result shows within a few minutes.
@@ -250,6 +250,7 @@ Four variables are required. Generate them once and keep a copy: the databases k
 | `DB_PASSWORD` | `openssl rand -hex 24` |
 | `CLICKHOUSE_PASSWORD` | `openssl rand -hex 24` |
 | `APP_URL` | The public address, e.g. `https://perf.example.com`. With `https://`, secure cookies turn on by themselves. |
+| `SETUP_TOKEN` | `openssl rand -hex 16`. Creating the first account needs it: open `APP_URL/setup?token=<it>`. Without it, create the admin with `php artisan perf:user you@example.com --admin` in the app container. |
 
 If one is missing, the app's log says which, and the container stops.
 
@@ -272,7 +273,7 @@ Portainer can't build images from a Git stack, and it doesn't get the repository
    - **Repository**: the repository URL, reference `refs/heads/main`, compose path `docker-compose.images.yml`, or
    - **Web editor**: paste in `docker-compose.images.yml`.
 2. Under **Environment variables**, add the four required ones, plus `APP_PORT` and `BACKUP_PATH` if you want them. Without `BACKUP_PATH`, backups go in a volume called `perfwatch_backups`.
-3. **Deploy the stack.** The first start takes a minute or two while the databases are created. Then open `APP_URL` and create the first admin account.
+3. **Deploy the stack.** The first start takes a minute or two while the databases are created. Then open `APP_URL/setup?token=<your SETUP_TOKEN>` and create the first admin account.
 
 To update, open the stack and use **Pull and redeploy** with **Re-pull image** turned on. A Repository stack can also do it by itself with **GitOps updates**, but that only follows the compose file; the images change under `latest` without a commit, so Re-pull is still what picks up a new release. Pin a version with `PERFWATCH_VERSION` to update only when you choose.
 

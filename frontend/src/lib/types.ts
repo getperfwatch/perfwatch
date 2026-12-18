@@ -43,7 +43,16 @@ export type Routes = {
   settings: string;
 };
 
-export type Nav = { sites: string; account: string; users: string; appSettings: string; audit: string; upgrade: string; newSite: string; logout: string };
+export type Nav = {
+  sites: string;
+  account: string;
+  users: string;
+  appSettings: string;
+  audit: string;
+  upgrade: string;
+  newSite: string;
+  logout: string;
+};
 
 /** Props every page inside the site shell gets. */
 export type ShellProps = {
@@ -63,9 +72,24 @@ export type ShellProps = {
 };
 
 /** A "have a look at this" item on a site's overview: a page that got slower or heavier. */
-export type Notice = { id: number; kind: string; level: "ni" | "poor"; title: string; detail: string; href: string | null; since: string; dismissUrl: string };
+export type Notice = {
+  id: number;
+  kind: string;
+  level: "ni" | "poor";
+  title: string;
+  detail: string;
+  href: string | null;
+  since: string;
+  dismissUrl: string;
+};
 
-export type Ingest = { ok: boolean; problem: string | null; lastFlush: number | null; secondsSince: number | null; queued: number | null };
+export type Ingest = {
+  ok: boolean;
+  problem: string | null;
+  lastFlush: number | null;
+  secondsSince: number | null;
+  queued: number | null;
+};
 export type HealthLevel = "off" | "ok" | "warn" | "down";
 export type Silence = { lastSeen: string; hours: number; expected: number };
 

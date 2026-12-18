@@ -297,12 +297,66 @@ class Scans
         }
         $pages = $ch->select("
             SELECT uniqExactIf(page_type, error = '') AS types, uniqExactIf(url, error = '') AS pages, countIf(error != '') AS errors, count() AS scans,
-                any(axe_version) AS axe, uniqExactIf(url, device = 'desktop' AND error = '' AND JSONHas(signals, 'notChecked', 'pw-sensory')) AS not_english
+                any(axe_version) AS axe, uniqExactIf(url, device = 'desktop' AND error = '' AND JSONHas(signals, 'notChecked', 'pw-sensory')) AS not_english,
+                countIf(error = '' AND JSONLength(signals, 'unfinished') > 0) AS unfinished
             FROM a11y_scans WHERE site_id = {site:UInt32} AND task_id = {task:String}", $p)[0] ?? [];
 
+        $absent = self::absentOnPages($task, $ch, (int) ($pages['pages'] ?? 0));
+        foreach ($absent as $c => $why) {
+            // Only where the scan decided nothing else: a hint it flagged still goes to a person.
+            if (! array_diff($outcomes[$c] ?? [], ['looked', 'na'])) {
+                $outcomes[$c] = [...($outcomes[$c] ?? []), 'absent'];
+            } else {
+                unset($absent[$c]);
+            }
+        }
+
         return ['outcomes' => $outcomes, 'failures' => $failures, 'types' => (int) ($pages['types'] ?? 0), 'pages' => (int) ($pages['pages'] ?? 0),
+            'absent' => $absent,
             'errors' => (int) ($pages['errors'] ?? 0), 'scans' => (int) ($pages['scans'] ?? 0), 'axe' => (string) ($pages['axe'] ?? ''), 'excluded' => $excluded, 'notEnglish' => (int) ($pages['not_english'] ?? 0),
+            'unfinished' => (int) ($pages['unfinished'] ?? 0),
             'manual' => ManualChecks::forTask($task, $skip)];
+    }
+
+    /** Presence counts from the worker (signals.present) → the criteria about them, and what wasn't there. */
+    public const ABSENT = [
+        'fields' => [['1.3.5', '3.3.2'], 'No form fields'],
+        'formFields' => [['3.3.1', '3.3.3', '3.3.4', '3.3.5', '3.3.6', '3.3.7'], 'No forms (other than search or filters)'],
+        'drag' => [['2.5.1', '2.5.7'], 'Nothing to drag or swipe (no sliders, carousels or draggable elements)'],
+        'motion' => [['2.5.4'], 'Nothing listens for the device being shaken or tilted'],
+        'keys' => [['2.1.4'], 'No page-wide keyboard shortcuts (no key listeners on the page itself)'],
+    ];
+
+    /**
+     * What the scan counted on every page and found none of: form fields,
+     * things to drag, motion and page-wide key listeners. The criteria about
+     * them are "not on the pages scanned", never a pass, and a person's
+     * result overrides it. A page that wasn't measured (an older worker, or a
+     * check that didn't finish) means nothing is decided.
+     *
+     * @return array<string, string> criterion → why
+     */
+    public static function absentOnPages(LabTask $task, ClickHouse $ch, int $pages): array
+    {
+        if ($pages < 1) {
+            return [];
+        }
+        $out = [];
+        foreach ($ch->select("
+            SELECT k, uniqExact(url) AS pages, min(v) AS lo, max(v) AS hi FROM (
+                SELECT url, k, JSONExtractInt(signals, 'present', k) AS v
+                FROM a11y_scans ARRAY JOIN JSONExtractKeys(signals, 'present') AS k
+                WHERE site_id = {site:UInt32} AND task_id = {task:String} AND error = ''
+            ) GROUP BY k", ['site' => $task->site_id, 'task' => $task->id]) as $r) {
+            [$criteria, $what] = self::ABSENT[$r['k']] ?? [[], ''];
+            if ($criteria && (int) $r['pages'] >= $pages && (int) $r['lo'] === 0 && (int) $r['hi'] === 0) {
+                foreach ($criteria as $c) {
+                    $out[$c] = "$what on the $pages ".($pages === 1 ? 'page' : 'pages').' scanned.';
+                }
+            }
+        }
+
+        return $out;
     }
 
     /** Grades for every WCAG version and level, and for each law the site is checked against. */
@@ -558,11 +612,13 @@ class Scans
         return $r && str_starts_with($r['image'], 'data:image/jpeg;base64,') ? $r : null;
     }
 
-    /** Pages scanned, with their counts or the error that stopped them. */
+    /** Pages scanned, with their counts or the error that stopped them, the checks that didn't finish, and whether the page was scanned twice. */
     public static function pageRows(LabTask $task, ClickHouse $ch): array
     {
         return $ch->select("
-            SELECT url, path, page_type, device, violations, incomplete, error, formatDateTime(run_at, '%Y-%m-%d %H:%i') AS at
+            SELECT url, path, page_type, device, violations, incomplete, error, formatDateTime(run_at, '%Y-%m-%d %H:%i') AS at,
+                JSONExtractKeys(signals, 'unfinished') AS unfinished, toUInt32(length(JSONExtractKeys(signals, 'steps'))) AS checks,
+                JSONHas(signals, 'retried') AS retried, JSONExtract(signals, 'retried', 'changed', 'Array(String)') AS changed
             FROM a11y_scans WHERE site_id = {site:UInt32} AND task_id = {task:String}
             ORDER BY error != '' DESC, violations DESC, url, device LIMIT 2000", ['site' => $task->site_id, 'task' => $task->id]);
     }

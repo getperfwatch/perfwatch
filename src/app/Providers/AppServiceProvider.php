@@ -33,6 +33,15 @@ class AppServiceProvider extends ServiceProvider
 
         // SMTP settings saved from the Settings page win over MAIL_* in .env.
         \App\Support\MailSettings::apply();
+        // In worker mode the app boots once per worker, and each request gets a copy of
+        // the config made at boot. Apply the saved settings again per request, so a change
+        // on the Settings page reaches every worker. Beacons and rum.js never send mail,
+        // so they skip the extra cache read.
+        \Illuminate\Support\Facades\Event::listen(\Laravel\Octane\Events\RequestReceived::class, function ($event) {
+            if (! $event->request->is('api/beacon', 'rum.js')) {
+                \App\Support\MailSettings::apply();
+            }
+        });
 
         // Admins manage sites and users; testers also record accessibility results; viewers see dashboards and can run lab tests.
         Gate::define('admin', fn (User $user) => $user->isAdmin());

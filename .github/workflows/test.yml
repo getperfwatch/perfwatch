@@ -42,7 +42,20 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm run format:check
       - run: npm run build
+
+  ci-script:
+    name: CI script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -s sh integrations/ci/perfwatch.sh integrations/ci/test/run.sh
+      - run: integrations/ci/test/run.sh
+      - run: TEST_SH=dash integrations/ci/test/run.sh
+      - name: Under busybox, as in the CI image
+        run: docker run --rm -v "$PWD:/w" -w /w alpine:3.25 sh -c 'apk add -q --no-cache curl jq php83 && ln -sf /usr/bin/php83 /usr/bin/php && integrations/ci/test/run.sh'
 
   rum:
     name: rum.js browser tests

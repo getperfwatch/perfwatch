@@ -42,6 +42,7 @@ export const CUSTOM_RULES = {
   'pw-focus-order': { kind: 'hint', tags: ['wcag2a', 'wcag243'], impact: 'moderate', help: 'Keyboard focus should move in an order that makes sense (PerfWatch check: jumps back up the page, positive tabindex, focus on hidden elements)', url: 'focus-order' },
   'pw-contrast-pixels': { kind: 'judge', tags: ['wcag2aa', 'wcag143'], impact: 'serious', help: 'Text needs a contrast of at least 4.5:1 with what\u2019s behind it, 3:1 when large (PerfWatch check: text over images or gradients, measured from the page\u2019s pixels)', url: 'contrast-minimum' },
   'pw-contrast-pixels-enhanced': { kind: 'judge', tags: ['wcag2aaa', 'wcag146'], impact: 'serious', help: 'Text needs a contrast of at least 7:1 with what\u2019s behind it, 4.5:1 when large (PerfWatch check: text over images or gradients, measured from the page\u2019s pixels)', url: 'contrast-enhanced' },
+  'pw-focus-appearance': { kind: 'judge', tags: ['wcag22aaa', 'wcag2413'], impact: 'moderate', help: 'The focus indicator should be at least 2 CSS pixels thick around the element and have a contrast of at least 3:1 with how it looked before (PerfWatch check: outlines and borders measured on each element Tab reaches; the browser\u2019s own focus ring is exempt)', url: 'focus-appearance' },
   'pw-non-text-contrast': { kind: 'judge', tags: ['wcag21aa', 'wcag1411'], impact: 'serious', help: 'Form field edges, icons and focus indicators need a contrast of at least 3:1 with what\u2019s next to them (PerfWatch check)', url: 'non-text-contrast' },
   'pw-sensory': { kind: 'hint', tags: ['wcag2a', 'wcag133'], impact: 'moderate', help: 'Instructions must not rely only on shape, colour, size, position or sound (PerfWatch check: phrases like \u201cthe green button\u201d or \u201con the right\u201d; English pages only)', url: 'sensory-characteristics' },
   'pw-headings': { kind: 'hint', tags: ['wcag2aa', 'wcag246'], impact: 'moderate', help: 'Headings and labels should say what their section or field is about (PerfWatch check: empty, generic or repeated headings, and fields in one form with the same label)', url: 'headings-and-labels' },
@@ -57,6 +58,14 @@ export const CUSTOM_RULES = {
   'pw-widget-state': { kind: 'judge', tags: ['wcag2a', 'wcag412'], impact: 'serious', help: 'When a disclosure or tab opens, its aria-expanded or aria-selected must change too (PerfWatch check: content changed but the state a screen reader announces didn\u2019t)', url: 'name-role-value' },
   'pw-dialog-focus': { kind: 'judge', tags: ['wcag2a', 'wcag243'], impact: 'serious', help: 'When a dialog opens, focus must move into it, stay inside while it\u2019s modal, and go back to the button that opened it when it closes (PerfWatch check: opened with Enter, closed with Escape)', url: 'focus-order' },
   'pw-dialog-trap': { kind: 'judge', tags: ['wcag2a', 'wcag212'], impact: 'critical', help: 'A modal dialog must close from the keyboard, with Escape or a close button (PerfWatch check)', url: 'no-keyboard-trap' },
+  'pw-resize-text': { kind: 'judge', tags: ['wcag2aa', 'wcag144'], impact: 'serious', help: 'Text must still show in full when the page is zoomed to 200% (PerfWatch check: the desktop page zoomed to 200%, looking for text that’s newly cut off)', url: 'resize-text' },
+  'pw-resize-overlap': { kind: 'hint', tags: ['wcag2aa', 'wcag144'], impact: 'moderate', help: 'Text should not overlap other text when the page is zoomed to 200% (PerfWatch check: text that overlaps only when zoomed)', url: 'resize-text' },
+  'pw-language': { kind: 'judge', tags: ['wcag2a', 'wcag311'], impact: 'serious', help: 'The page’s lang attribute must match the language its text is written in, so screen readers pronounce it right (PerfWatch check: the main text’s language detected from its words)', url: 'language-of-page' },
+  'pw-language-parts': { kind: 'hint', tags: ['wcag2aa', 'wcag312'], impact: 'moderate', help: 'Passages in another language should have their own lang attribute (PerfWatch check: paragraphs whose words look like a different language from the page)', url: 'language-of-parts' },
+  'pw-autocomplete-purpose': { kind: 'judge', tags: ['wcag21aa', 'wcag135'], impact: 'serious', help: 'Fields that ask for the person’s own details need the right autocomplete value, so browsers can fill them in (PerfWatch check: what a field asks for, from its type, name and label)', url: 'identify-input-purpose' },
+  'pw-colour-only': { kind: 'hint', tags: ['wcag2a', 'wcag141'], impact: 'moderate', help: 'Colour must not be the only way something is shown (PerfWatch check: links in text told apart only by colour, and form fields marked wrong only by turning red)', url: 'use-of-color' },
+  'pw-table-structure': { kind: 'hint', tags: ['wcag2a', 'wcag131'], impact: 'moderate', help: 'Data tables need header cells, and tables shouldn’t be used for layout (PerfWatch check: tables with rows and columns but no th, tables holding headings, lists or forms, and tables inside tables)', url: 'info-and-relationships' },
+  'pw-reading-order': { kind: 'hint', tags: ['wcag2a', 'wcag132'], impact: 'moderate', help: 'Content should be read in an order that makes sense (PerfWatch check: content CSS shows in a different order from the code, which screen readers follow)', url: 'meaningful-sequence' },
   'pw-images-of-text': { kind: 'hint', tags: ['wcag2aa', 'wcag145', 'wcag2aaa', 'wcag149'], impact: 'moderate', help: 'Use real text rather than pictures of text (PerfWatch check: large images and banners whose text alternative reads like copy)', url: 'images-of-text' },
   'pw-visual-presentation': { kind: 'judge', tags: ['wcag2aaa', 'wcag148'], impact: 'minor', help: 'Paragraphs should not be justified, should have line spacing of at least 1.5, and lines of no more than 80 characters (PerfWatch check)', url: 'visual-presentation' },
   'pw-flashes': { kind: 'judge', tags: ['wcag2a', 'wcag231', 'wcag2aaa', 'wcag232'], impact: 'critical', help: 'Nothing should flash more than three times a second (PerfWatch check: five seconds of the page recorded and compared frame by frame)', url: 'three-flashes-or-below-threshold' },
@@ -376,16 +385,19 @@ function focusExtra() {
   const was = pw.beforeStyle.get(el);
   let indicator = null;
   const shadows = pw.shadowColours(s.boxShadow);
+  let browser = false;
   if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1) {
-    indicator = s.outlineStyle === 'auto' ? null : { how: 'outline', ratio: pw.contrast(pw.rgba(s.outlineColor), around) };
+    browser = s.outlineStyle === 'auto';
+    indicator = browser ? null : { how: 'outline', ratio: pw.contrast(pw.rgba(s.outlineColor), around), width: parseFloat(s.outlineWidth) };
   } else if (shadows.length) {
     indicator = { how: 'shadow', ratio: Math.max(...shadows.map((c) => pw.contrast(c, around) ?? 0)) };
   } else if (was) {
     const bg = pw.bgOf(el);
     if (was.bg && bg && was.bg.join() !== bg.join()) indicator = { how: 'background', ratio: pw.contrast(bg, was.bg) };
-    else if (was.border !== s.borderTopColor && parseFloat(s.borderTopWidth) >= 1) indicator = { how: 'border', ratio: pw.contrast(pw.rgba(s.borderTopColor), pw.rgba(was.border)) };
+    else if (was.border !== s.borderTopColor && parseFloat(s.borderTopWidth) >= 1) indicator = { how: 'border', ratio: pw.contrast(pw.rgba(s.borderTopColor), pw.rgba(was.border)), width: Math.min(...[s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat)) };
   }
-  return { y: r.top + scrollY, h: r.height, vh: innerHeight, fixed, hidden, indicator: indicator && indicator.ratio !== null ? { how: indicator.how, ratio: Math.round(indicator.ratio * 100) / 100 } : null };
+  return { y: r.top + scrollY, h: r.height, vh: innerHeight, fixed, hidden, browser,
+    indicator: indicator && indicator.ratio !== null ? { how: indicator.how, ratio: Math.round(indicator.ratio * 100) / 100, width: indicator.width ?? null } : null };
 }
 
 /** Elements with a positive tabindex: they come first in the Tab order, whatever their place on the page. */
@@ -432,6 +444,118 @@ function spacingOn(on) {
   st.id = '__pw_spacing';
   st.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
   document.head.appendChild(st);
+}
+
+/**
+ * Resize text (1.4.4). With `mark`, notes the page as it is: boxes that already
+ * cut their text off, and text that already overlaps other text. Without, after
+ * zooming: boxes that now cut their text off (a failure, or a check when they
+ * end it with an ellipsis or a line clamp, which shows text is missing) and text
+ * that now overlaps other text (a check). Fixed and sticky bars, and text hidden
+ * on purpose, are left out.
+ */
+function resizeState(mark) {
+  const pw = window.__pw;
+  window.scrollTo(0, 0);
+  const shown = (el) => el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true;
+  const pinned = (el) => {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      const p = getComputedStyle(e).position;
+      if (p === 'fixed' || p === 'sticky') return true;
+    }
+    return false;
+  };
+  const texts = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.nodeValue.trim().length > 2 ? 1 : 3) });
+  for (let t = walker.nextNode(); t && texts.length < 1500; t = walker.nextNode()) {
+    const el = t.parentElement;
+    if (!el || el.closest('script, style, noscript, svg, [aria-hidden=true], option')) continue;
+    texts.push(t);
+  }
+  // Boxes that hide what overflows them, holding text.
+  const boxes = new Set();
+  for (const t of texts) {
+    let e = t.parentElement;
+    for (let d = 0; e && d < 5 && e !== document.body; d++, e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (/hidden|clip/.test(`${s.overflowX} ${s.overflowY}`)) { boxes.add(e); break; }
+    }
+  }
+  const cut = new Map();
+  for (const b of boxes) {
+    const r = b.getBoundingClientRect();
+    if (r.width <= 2 || r.height <= 2 || r.height > innerHeight * 3 || !shown(b)) continue;
+    const s = getComputedStyle(b);
+    if (Math.abs(parseFloat(s.textIndent)) >= r.width || parseFloat(s.fontSize) === 0 || pw.rgba(s.color)[3] === 0) continue;
+    // Text for screen readers only.
+    if (/rect\(0(px)?,? ?0(px)?/.test(s.clip) || /inset\(50%/.test(s.clipPath)) continue;
+    const y = /hidden|clip/.test(s.overflowY) && b.scrollHeight > b.clientHeight + 2;
+    const x = /hidden|clip/.test(s.overflowX) && b.scrollWidth > b.clientWidth + 2 && s.whiteSpace !== 'normal';
+    if (!x && !y) continue;
+    // Slides and tabs scrolled out of a carousel's box aren't text that got cut off.
+    if (b.matches('[class*=carousel i], [class*=slider i], [class*=swiper i], [class*=slick i], [class*=marquee i], [class*=ticker i], [role=tablist], [aria-roledescription=carousel]')) continue;
+    cut.set(b, s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none') ? 'ellipsis' : 'cut');
+  }
+  // Text for screen readers only (an sr-only span, a skip link until it's focused), here or up to 3 levels up.
+  const hiddenText = (el) => {
+    for (let e = el, d = 0; e && d < 4 && e !== document.body; d++, e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (/rect\(0(px)?,? ?0(px)?/.test(s.clip) || /inset\(50%/.test(s.clipPath)) return true;
+      const r = e.getBoundingClientRect();
+      if (r.width <= 1 && r.height <= 1 && /hidden|clip/.test(s.overflow)) return true;
+    }
+    return false;
+  };
+  // Each line of each text (not its element's box, nor one box round a link that wraps), for overlaps.
+  const rects = [];
+  for (const t of texts) {
+    const el = t.parentElement;
+    // Text in a box that cuts it off is reported as cut off; its hidden lines overlap nothing anyone sees.
+    if (pinned(el) || !shown(el) || hiddenText(el) || [...cut.keys()].some((b) => b.contains(el))) continue;
+    const range = document.createRange();
+    range.selectNodeContents(t);
+    for (const r of range.getClientRects()) {
+      if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.right < 0 || r.left > innerWidth) continue;
+      rects.push({ el, r });
+    }
+    if (rects.length >= 900) break;
+  }
+  pw.textId ??= new WeakMap();
+  let next = pw.textNext ?? 0;
+  const id = (el) => { if (!pw.textId.has(el)) pw.textId.set(el, next++); return pw.textId.get(el); };
+  const overlaps = new Map();
+  for (let i = 0; i < rects.length; i++) {
+    for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i];
+      const b = rects[j];
+      if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w <= 0 || h <= 0) continue;
+      const small = Math.min(a.r.width * a.r.height, b.r.width * b.r.height);
+      if (w * h < small * 0.3) continue;
+      overlaps.set(`${id(a.el)}|${id(b.el)}`, [a.el, b.el]);
+    }
+  }
+  pw.textNext = next;
+  if (mark) {
+    pw.resizeBefore = { cut: new Set(cut.keys()), overlaps: new Set(overlaps.keys()), shown: new WeakSet(rects.map((x) => x.el)) };
+    return null;
+  }
+  const before = pw.resizeBefore ?? { cut: new Set(), overlaps: new Set(), shown: new WeakSet() };
+  const out = { fail: [], review: [], overlap: [] };
+  for (const [b, how] of cut) {
+    if (before.cut.has(b) || out.fail.length + out.review.length >= 25) continue;
+    if (how === 'ellipsis') out.review.push(pw.describe(b, 'Zoomed to 200%, this box shortens its text with “…”, so some of it no longer shows. Check the full text can still be read, or let the box grow.'));
+    else out.fail.push(pw.describe(b, 'Zoomed to 200%, this box cuts off text that showed in full before. Let it grow with its text: avoid fixed heights and overflow: hidden on boxes that hold text.'));
+  }
+  for (const [k, [a, b]] of overlaps) {
+    if (before.overlaps.has(k) || !before.shown.has(a) || !before.shown.has(b) || out.overlap.length >= 15) continue;
+    const said = (b.innerText || b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+    out.overlap.push(pw.describe(a, `Zoomed to 200%, this text overlaps “${said}”, which it didn’t before. Check both can still be read.`));
+  }
+  pw.resizeBefore = null;
+  return out;
 }
 
 /** At 320 px: does the page scroll sideways, and which elements stick out (not counting ones inside a scrolling box). */
@@ -588,7 +712,7 @@ export async function settle(page, ms) {
 export async function keyboardWalk(page, results, ctx = {}) {
   await page.evaluate(installHelpers);
   const count = await page.evaluate(snapshotFocusables);
-  const ids = ['pw-focus-visible', 'pw-focus-obscured', 'pw-focus-obscured-enhanced', 'pw-keyboard-trap', 'pw-on-focus', 'pw-focus-order'];
+  const ids = ['pw-focus-visible', 'pw-focus-appearance', 'pw-focus-obscured', 'pw-focus-obscured-enhanced', 'pw-keyboard-trap', 'pw-on-focus', 'pw-focus-order'];
   ctx.weakFocus = [];
   if (!count) {
     for (const id of ids) place(results, id, { tested: false });
@@ -601,6 +725,7 @@ export async function keyboardWalk(page, results, ctx = {}) {
   const partly = [];
   const trapped = [];
   const onFocus = [];
+  const appearance = { fail: [], review: [], judged: 0, ok: 0 };
   const seen = new Set();
   const { watch } = await guarded(page, async (w) => {
     await page.evaluate(focusLog, true);
@@ -651,6 +776,16 @@ export async function keyboardWalk(page, results, ctx = {}) {
       }
       if (!s.visible) continue; // skip links and the like are off screen until focused; covered elsewhere
       if (!s.changed) invisible.push({ ...s.node, why: 'Nothing about this element (or its parent) looked different with keyboard focus on it.' });
+      // Focus appearance (2.4.13): a ring at least 2 px thick with 3:1 against how it looked; the browser's own is exempt.
+      else if (x && !x.hidden) {
+        const ind = x.indicator;
+        appearance.judged++;
+        if (x.browser) appearance.ok++;
+        else if (ind && ind.width !== null) {
+          if (ind.width >= 2 && ind.ratio >= 3) appearance.ok++;
+          else appearance.fail.push({ ...s.node, why: `The focus indicator is ${ind.width < 2 ? `a ${ind.width} px ${ind.how}` : `${/^[aeiou]/.test(ind.how) ? 'an' : 'a'} ${ind.how}`}${ind.ratio < 3 ? ` with a contrast of ${ind.ratio}:1` : ''}. 2.4.13 asks for at least 2 CSS pixels all round, with 3:1 against how it looked before.` });
+        } else appearance.review.push({ ...s.node, why: ind ? `The focus indicator is a change of ${ind.how} (contrast ${ind.ratio}:1). Check it’s at least as big as a 2 px line round the element, with 3:1 against how it looked before.` : 'Something changed with focus, but not an outline, border, shadow or background. Check the change is at least as big as a 2 px line round the element, with 3:1 against how it looked before.' });
+      }
       if (s.covered) covered.push({ ...s.node, why: `With focus on it, this element was completely behind a fixed or sticky element${s.by ? ` (${s.by})` : ''}.` });
       else if (s.partly) partly.push({ ...s.node, why: `With focus on it, part of this element was behind a fixed or sticky element${s.by ? ` (${s.by})` : ''}.` });
     }
@@ -658,6 +793,8 @@ export async function keyboardWalk(page, results, ctx = {}) {
   });
   const tested = seen.size > 0;
   place(results, 'pw-focus-visible', { fail: invisible, tested });
+  // Elements with no visible focus fail 2.4.7, and so 2.4.13 too.
+  place(results, 'pw-focus-appearance', { fail: dedupe([...appearance.fail, ...invisible]).slice(0, 20), review: dedupe(appearance.review).slice(0, 10), tested: tested && appearance.judged + invisible.length > 0 });
   place(results, 'pw-focus-obscured', { fail: covered, tested });
   // Fully hidden is partly hidden too.
   place(results, 'pw-focus-obscured-enhanced', { fail: [...covered, ...partly], tested });
@@ -772,9 +909,10 @@ export async function listeners(page, selector = null, { max = 300 } = {}) {
   const cdp = await page.createCDPSession();
   try {
     const types = async (objectId) => [...new Set((await cdp.send('DOMDebugger.getEventListeners', { objectId, depth: 0 })).listeners.map((l) => l.type))].sort();
-    if (!selector) {
-      const { result } = await cdp.send('Runtime.evaluate', { expression: 'window' });
-      return [{ path: 'window', types: await types(result.objectId) }];
+    if (!selector || selector === 'document') {
+      const what = selector ?? 'window';
+      const { result } = await cdp.send('Runtime.evaluate', { expression: what });
+      return [{ path: what, types: await types(result.objectId) }];
     }
     const { result } = await cdp.send('Runtime.evaluate', { expression: `Array.from(document.querySelectorAll(${JSON.stringify(selector)})).slice(0, ${Number(max)})` });
     const { result: props } = await cdp.send('Runtime.getProperties', { objectId: result.objectId, ownProperties: true });
@@ -801,6 +939,33 @@ export async function textSpacing(page, results) {
   const cut = await page.evaluate(clippedText, false);
   await page.evaluate(spacingOn, false);
   place(results, 'pw-text-spacing', { fail: cut });
+}
+
+/** Browser zoom at 200% on the 1366 × 768 desktop: what 1366 × 768 looks like with each CSS pixel drawn twice as big. */
+export const ZOOMED = { width: 683, height: 384, deviceScaleFactor: 2, isMobile: false, hasTouch: false };
+
+/**
+ * Resize text (1.4.4), desktop: the page zoomed to 200% the way a browser does
+ * it (half the CSS pixels across, each drawn twice the size, so media queries
+ * respond as they would), compared with the page as it was. Text newly cut off
+ * fails; text shortened with an ellipsis, or newly overlapping other text,
+ * needs a check. The viewport is put back afterwards.
+ */
+export async function resizeText(page, results, { wait = 600 } = {}) {
+  const was = page.viewport();
+  await page.evaluate(installHelpers);
+  await page.evaluate(resizeState, true);
+  let r;
+  try {
+    await page.setViewport(ZOOMED);
+    await settle(page, wait);
+    r = await page.evaluate(resizeState, false);
+  } finally {
+    if (was) await page.setViewport(was);
+    await settle(page, 300);
+  }
+  place(results, 'pw-resize-text', { fail: dedupe(r.fail), review: dedupe(r.review) });
+  place(results, 'pw-resize-overlap', { review: dedupe(r.overlap) });
 }
 
 /** Reflow (1.4.10) at 320 CSS pixels wide. Changes the viewport, so it runs last. */

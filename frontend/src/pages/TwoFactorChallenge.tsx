@@ -11,7 +11,11 @@ export default function TwoFactorChallenge() {
   return (
     <AuthLayout
       title="Two-factor code"
-      description={recovery ? "Enter one of your recovery codes. Each works once." : "Enter the 6-digit code from your authenticator app."}
+      description={
+        recovery
+          ? "Enter one of your recovery codes. Each works once."
+          : "Enter the 6-digit code from your authenticator app."
+      }
     >
       <form
         className="grid gap-4"
@@ -35,7 +39,15 @@ export default function TwoFactorChallenge() {
         <Button type="submit" className="w-full" disabled={form.processing}>
           Sign in
         </Button>
-        <button type="button" className="text-center text-sm text-primary hover:underline" onClick={() => { setRecovery(!recovery); form.reset("code"); form.clearErrors(); }}>
+        <button
+          type="button"
+          className="text-center text-sm text-primary hover:underline"
+          onClick={() => {
+            setRecovery(!recovery);
+            form.reset("code");
+            form.clearErrors();
+          }}
+        >
           {recovery ? "Use an authenticator code" : "Use a recovery code"}
         </button>
         <a href="/login" className="text-center text-sm text-muted-foreground hover:underline">

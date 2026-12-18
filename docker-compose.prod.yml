@@ -14,7 +14,7 @@
 
 services:
   app:
-    # The image's own Caddyfile, with one site block for both addresses.
+    # The image's Caddyfile (docker/app/Caddyfile, worker mode), with one site block for both addresses.
     command:
       - sh
       - -c

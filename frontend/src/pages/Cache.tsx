@@ -40,7 +40,10 @@ export default function Cache(props: Props) {
       intro="How often pages come straight from a cache (your CDN, Varnish or the app's full-page cache) instead of being built by the server, and how much slower visitors get them when they aren't."
     >
       {reported === 0 ? (
-        <Section title="No cache status yet" description="Pages haven't reported whether they came from a cache in this range. Add a Server-Timing header to your page responses (setup below) and hit rates show here within minutes.">
+        <Section
+          title="No cache status yet"
+          description="Pages haven't reported whether they came from a cache in this range. Add a Server-Timing header to your page responses (setup below) and hit rates show here within minutes."
+        >
           {num(s.views) > 0 && (
             <div className="grid gap-4 sm:grid-cols-2">
               <Stat label="Restored from the browser's back/forward cache">{pctText(pct(s.bfcache, s.views))}</Stat>
@@ -51,17 +54,38 @@ export default function Cache(props: Props) {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Served from a cache" value={pctText(pct(s.cached, s.reported))} detail={`${int(num(s.cached))} of ${int(reported)} page views that reported`} />
-            <StatCard label="CDN hit rate" value={hasCdn ? pctText(pct(s.cdn_hit, s.cdn_n)) : "–"} detail={hasCdn ? `${int(num(s.cdn_n))} page views` : "Not reported"} />
-            <StatCard label="Server cache hit rate" value={hasServer ? pctText(pct(s.server_hit, s.server_n)) : "–"} detail={hasServer ? `${int(num(s.server_n))} page views` : "Not reported"} />
-            <StatCard label="Back/forward cache" value={pctText(pct(s.bfcache, s.views))} detail="Instant back and forward navigations" />
+            <StatCard
+              label="Served from a cache"
+              value={pctText(pct(s.cached, s.reported))}
+              detail={`${int(num(s.cached))} of ${int(reported)} page views that reported`}
+            />
+            <StatCard
+              label="CDN hit rate"
+              value={hasCdn ? pctText(pct(s.cdn_hit, s.cdn_n)) : "–"}
+              detail={hasCdn ? `${int(num(s.cdn_n))} page views` : "Not reported"}
+            />
+            <StatCard
+              label="Server cache hit rate"
+              value={hasServer ? pctText(pct(s.server_hit, s.server_n)) : "–"}
+              detail={hasServer ? `${int(num(s.server_n))} page views` : "Not reported"}
+            />
+            <StatCard
+              label="Back/forward cache"
+              value={pctText(pct(s.bfcache, s.views))}
+              detail="Instant back and forward navigations"
+            />
           </div>
 
-          <Section title="What a miss costs" description="75th percentile for page views served from a cache against those the server had to build.">
+          <Section
+            title="What a miss costs"
+            description="75th percentile for page views served from a cache against those the server had to build."
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               {(["ttfb", "lcp"] as const).map((m) => (
                 <div key={m} className="grid gap-2">
-                  <div className="text-sm font-medium">{m === "ttfb" ? "Time to First Byte" : "Largest Contentful Paint"}</div>
+                  <div className="text-sm font-medium">
+                    {m === "ttfb" ? "Time to First Byte" : "Largest Contentful Paint"}
+                  </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                     <span className="inline-flex items-center gap-2">
                       <span className="text-muted-foreground">From cache</span>
@@ -80,7 +104,10 @@ export default function Cache(props: Props) {
 
           <HitTrend trend={trend} hasCdn={hasCdn} hasServer={hasServer} deploys={deploys} />
 
-          <Section title="Cache results" description="Every status the CDN and the server cache reported. Stale means an expired copy was served while a fresh one was fetched, which visitors experience as a hit.">
+          <Section
+            title="Cache results"
+            description="Every status the CDN and the server cache reported. Stale means an expired copy was served while a fresh one was fetched, which visitors experience as a hit."
+          >
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -109,7 +136,8 @@ export default function Cache(props: Props) {
                           <TableCell className="font-medium">{label}</TableCell>
                           {[hit, s[`${k}_stale`], s[`${k}_miss`], s[`${k}_bypass`]].map((v, i) => (
                             <TableCell key={i} className="text-right tabular-nums">
-                              {pctText(pct(v, n))} <span className="text-xs text-muted-foreground">({int(num(v))})</span>
+                              {pctText(pct(v, n))}{" "}
+                              <span className="text-xs text-muted-foreground">({int(num(v))})</span>
                             </TableCell>
                           ))}
                         </TableRow>
@@ -190,15 +218,20 @@ export default function Cache(props: Props) {
                               <RowLink href={href}>
                                 <Code className="break-all">{String(p.path)}</Code>
                               </RowLink>
-                              {num(p.should_cache) === 1 && <Tag className="border-poor/50 text-poor">▲ should be cached</Tag>}
+                              {num(p.should_cache) === 1 && (
+                                <Tag className="border-poor/50 text-poor">▲ should be cached</Tag>
+                              )}
                             </div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{p.type}</TableCell>
                           <TableCell className="text-right whitespace-nowrap tabular-nums">
-                            {int(num(p.misses))} <span className="text-xs text-muted-foreground">of {int(num(p.reported))}</span>
+                            {int(num(p.misses))}{" "}
+                            <span className="text-xs text-muted-foreground">of {int(num(p.reported))}</span>
                           </TableCell>
                           <TableCell className="text-right">
-                            <RatingPill rating={rating(thresholds, "ttfb", p.ttfb_miss)}>{value("ttfb", p.ttfb_miss)}</RatingPill>
+                            <RatingPill rating={rating(thresholds, "ttfb", p.ttfb_miss)}>
+                              {value("ttfb", p.ttfb_miss)}
+                            </RatingPill>
                           </TableCell>
                         </LinkRow>
                       );
@@ -250,7 +283,17 @@ function HitBar({ value: p }: { value: number | null }) {
   );
 }
 
-function HitTrend({ trend, hasCdn, hasServer, deploys }: { trend: Point[]; hasCdn: boolean; hasServer: boolean; deploys: Props["deploys"] }) {
+function HitTrend({
+  trend,
+  hasCdn,
+  hasServer,
+  deploys,
+}: {
+  trend: Point[];
+  hasCdn: boolean;
+  hasServer: boolean;
+  deploys: Props["deploys"];
+}) {
   const series = [
     { key: "any", label: "Any cache", color: "var(--s-lcp)", dash: undefined, show: true },
     { key: "cdn", label: "CDN", color: "var(--s-inp)", dash: "6 4", show: hasCdn },
@@ -260,7 +303,10 @@ function HitTrend({ trend, hasCdn, hasServer, deploys }: { trend: Point[]; hasCd
   const times = trend.map((r) => r.t);
 
   return (
-    <Section title="Hit rate over time" description="Share of page views served from a cache, out of those that reported a status.">
+    <Section
+      title="Hit rate over time"
+      description="Share of page views served from a cache, out of those that reported a status."
+    >
       {trend.filter((r) => num(r.reported) > 0).length < 2 ? (
         <Empty>Not enough data for a trend yet.</Empty>
       ) : (
@@ -277,10 +323,26 @@ function HitTrend({ trend, hasCdn, hasServer, deploys }: { trend: Point[]; hasCd
             <LineChart data={trend} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} />
               <XAxis dataKey="t" tickLine={false} axisLine={false} minTickGap={32} tickFormatter={shortLabel} />
-              <YAxis width={40} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} />
+              <YAxis
+                width={40}
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                tickFormatter={(v) => `${v}%`}
+                tickLine={false}
+                axisLine={false}
+              />
               {markerLines(deploys, times)}
               {series.map((x) => (
-                <Line key={x.key} dataKey={x.key} stroke={`var(--color-${x.key})`} strokeWidth={2} strokeDasharray={x.dash} dot={false} connectNulls isAnimationActive={false} />
+                <Line
+                  key={x.key}
+                  dataKey={x.key}
+                  stroke={`var(--color-${x.key})`}
+                  strokeWidth={2}
+                  strokeDasharray={x.dash}
+                  dot={false}
+                  connectNulls
+                  isAnimationActive={false}
+                />
               ))}
               <Tooltip
                 cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
@@ -290,7 +352,13 @@ function HitTrend({ trend, hasCdn, hasServer, deploys }: { trend: Point[]; hasCd
                   return (
                     <TipBox title={d.t}>
                       {series.map((x) => (
-                        <TipRow key={x.key} swatch={x.color} dashed={!!x.dash} label={x.label} value={d[x.key as "any"] == null ? "–" : `${d[x.key as "any"]}%`} />
+                        <TipRow
+                          key={x.key}
+                          swatch={x.color}
+                          dashed={!!x.dash}
+                          label={x.label}
+                          value={d[x.key as "any"] == null ? "–" : `${d[x.key as "any"]}%`}
+                        />
                       ))}
                       <TipRow label="Page views" value={int(num(d.reported))} />
                     </TipBox>
@@ -312,27 +380,33 @@ function Setup() {
       title="How cache status is collected"
       description={
         <>
-          Browsers can't read headers like <Code>cf-cache-status</Code> or <Code>X-Cache</Code>, but the tracking script can read the page's{" "}
-          <Code>Server-Timing</Code> header. Add an entry with the cache result as its description and PerfWatch picks it up.
+          Browsers can't read headers like <Code>cf-cache-status</Code> or <Code>X-Cache</Code>, but the tracking script
+          can read the page's <Code>Server-Timing</Code> header. Add an entry with the cache result as its description
+          and PerfWatch picks it up.
         </>
       }
     >
       <div className="grid gap-4">
         <div className="grid gap-2">
           <div className="text-sm font-medium">Varnish (Magento and others)</div>
-          <Hint>Add this to your VCL. Varnish joins it with the existing vcl_deliver, so Magento's own VCL keeps working. If your app already sends a Server-Timing header, append to it instead of replacing it.</Hint>
+          <Hint>
+            Add this to your VCL. Varnish joins it with the existing vcl_deliver, so Magento's own VCL keeps working. If
+            your app already sends a Server-Timing header, append to it instead of replacing it.
+          </Hint>
           <CopyBlock text={VARNISH} />
         </div>
         <div className="grid gap-2">
           <div className="text-sm font-medium">CDN (Cloudflare, Fastly, Akamai…)</div>
           <Hint>
-            Send an entry such as <Code>cdn-cache;desc=HIT</Code> on HTML responses. Fastly and Akamai can add one from their config; on Cloudflare use a Worker or a response header
-            Transform Rule. Check it on a test page first: open DevTools, Network, the page request, Timing, and look for the entry under Server Timing.
+            Send an entry such as <Code>cdn-cache;desc=HIT</Code> on HTML responses. Fastly and Akamai can add one from
+            their config; on Cloudflare use a Worker or a response header Transform Rule. Check it on a test page first:
+            open DevTools, Network, the page request, Timing, and look for the entry under Server Timing.
           </Hint>
         </div>
         <Hint>
-          Names recognised: <Code>cdn-cache</Code>, <Code>cfCacheStatus</Code>, <Code>cdn</Code> for the CDN; <Code>varnish</Code>, <Code>cache</Code>, <Code>fpc</Code>,{" "}
-          <Code>page-cache</Code> for the server. Descriptions: HIT, MISS, STALE / EXPIRED / REVALIDATED, BYPASS / DYNAMIC / PASS.
+          Names recognised: <Code>cdn-cache</Code>, <Code>cfCacheStatus</Code>, <Code>cdn</Code> for the CDN;{" "}
+          <Code>varnish</Code>, <Code>cache</Code>, <Code>fpc</Code>, <Code>page-cache</Code> for the server.
+          Descriptions: HIT, MISS, STALE / EXPIRED / REVALIDATED, BYPASS / DYNAMIC / PASS.
         </Hint>
       </div>
     </Section>

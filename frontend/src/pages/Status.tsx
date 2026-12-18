@@ -97,9 +97,15 @@ export default function Status({ status, urls, noisy, a11yTimings }: Props) {
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
-                <th scope="col" className="py-1.5 pr-3 font-medium">Rule</th>
-                <th scope="col" className="py-1.5 pr-3 text-right font-medium">Marked not a problem</th>
-                <th scope="col" className="py-1.5 text-right font-medium">Failing in the latest scans</th>
+                <th scope="col" className="py-1.5 pr-3 font-medium">
+                  Rule
+                </th>
+                <th scope="col" className="py-1.5 pr-3 text-right font-medium">
+                  Marked not a problem
+                </th>
+                <th scope="col" className="py-1.5 text-right font-medium">
+                  Failing in the latest scans
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -134,12 +140,24 @@ function A11yTimings({ t }: { t: Props["a11yTimings"] }) {
         <caption className="sr-only">Time per page</caption>
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
-            <th scope="col" className={TH}>Device</th>
-            <th scope="col" className={TH}>Checks</th>
-            <th scope="col" className={cn(TH, "text-right")}>Pages</th>
-            <th scope="col" className={cn(TH, "text-right")}>Median</th>
-            <th scope="col" className={cn(TH, "text-right")}>Slowest 10%</th>
-            <th scope="col" className="py-1.5 text-right font-medium">Errors</th>
+            <th scope="col" className={TH}>
+              Device
+            </th>
+            <th scope="col" className={TH}>
+              Checks
+            </th>
+            <th scope="col" className={cn(TH, "text-right")}>
+              Pages
+            </th>
+            <th scope="col" className={cn(TH, "text-right")}>
+              Median
+            </th>
+            <th scope="col" className={cn(TH, "text-right")}>
+              Slowest 10%
+            </th>
+            <th scope="col" className="py-1.5 text-right font-medium">
+              Errors
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -157,26 +175,40 @@ function A11yTimings({ t }: { t: Props["a11yTimings"] }) {
       </table>
       {devices.map((d) => (
         <table key={d} className="mt-4 w-full text-sm">
-          <caption className="pb-1 text-left text-xs font-medium capitalize text-muted-foreground">{d} checks, slowest first</caption>
+          <caption className="pb-1 text-left text-xs font-medium capitalize text-muted-foreground">
+            {d} checks, slowest first
+          </caption>
           <thead className="text-left text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className={TH}>Check</th>
-              <th scope="col" className={cn(TH, "text-right")}>Pages</th>
-              <th scope="col" className={cn(TH, "text-right")}>Average</th>
-              <th scope="col" className={cn(TH, "text-right")}>Slowest 10%</th>
-              <th scope="col" className="py-1.5 text-right font-medium">Ran out of time</th>
+              <th scope="col" className={TH}>
+                Check
+              </th>
+              <th scope="col" className={cn(TH, "text-right")}>
+                Pages
+              </th>
+              <th scope="col" className={cn(TH, "text-right")}>
+                Average
+              </th>
+              <th scope="col" className={cn(TH, "text-right")}>
+                Slowest 10%
+              </th>
+              <th scope="col" className="py-1.5 text-right font-medium">
+                Ran out of time
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y">
-            {t.steps.filter((s) => s.device === d).map((r) => (
-              <tr key={r.step}>
-                <td className="py-1.5 pr-3">{r.step}</td>
-                <td className={TD}>{r.runs}</td>
-                <td className={TD}>{r.avg} s</td>
-                <td className={TD}>{r.p90} s</td>
-                <td className={cn("py-1.5 text-right tabular-nums", r.timedOut > 0 && "text-poor")}>{r.timedOut}</td>
-              </tr>
-            ))}
+            {t.steps
+              .filter((s) => s.device === d)
+              .map((r) => (
+                <tr key={r.step}>
+                  <td className="py-1.5 pr-3">{r.step}</td>
+                  <td className={TD}>{r.runs}</td>
+                  <td className={TD}>{r.avg} s</td>
+                  <td className={TD}>{r.p90} s</td>
+                  <td className={cn("py-1.5 text-right tabular-nums", r.timedOut > 0 && "text-poor")}>{r.timedOut}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
       ))}
@@ -193,7 +225,11 @@ function CheckRow({ c, urls }: { c: Check; urls: Props["urls"] }) {
         <span className="sr-only">: {LEVEL_WORD[c.level]}</span>
       </div>
       <div className="min-w-0 text-sm">
-        <div className={cn("break-words", c.level === "down" && "text-poor", c.level === "off" && "text-muted-foreground")}>{c.summary}</div>
+        <div
+          className={cn("break-words", c.level === "down" && "text-poor", c.level === "off" && "text-muted-foreground")}
+        >
+          {c.summary}
+        </div>
         {c.help && <div className="mt-0.5 text-xs text-muted-foreground">{c.help}</div>}
         {c.spark && c.spark.length > 0 && <Spark data={c.spark} />}
       </div>

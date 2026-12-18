@@ -2,7 +2,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } 
 import { router, usePage } from "@inertiajs/react";
 import { AppShell } from "@/layouts/AppShell";
 import { AppLink } from "@/components/app-link";
-import { ChartFrame, TipBox, TipRow } from "@/components/chart-kit";
+import { ChartFrame, TipBox, TipRow, passBand } from "@/components/chart-kit";
 import { Code, Empty, Hint, PostButton, Section, Tag } from "@/components/kit";
 import { RatingPill } from "@/components/rating";
 import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
@@ -35,7 +35,15 @@ export default function Crux(props: Props) {
       intro="Google's own field data from Chrome users: a rolling 28-day window, updated weekly. This is what Google Search uses for Core Web Vitals."
       actions={
         crux.length > 0 && (
-          <Tabs switcher value={device} onValueChange={(d) => router.get(routes.crux, filterQuery(filters, { device: d === "mobile" ? null : d }), { preserveScroll: true })}>
+          <Tabs
+            switcher
+            value={device}
+            onValueChange={(d) =>
+              router.get(routes.crux, filterQuery(filters, { device: d === "mobile" ? null : d }), {
+                preserveScroll: true,
+              })
+            }
+          >
             <TabsList>
               <TabsTrigger value="mobile">Mobile</TabsTrigger>
               <TabsTrigger value="desktop">Desktop</TabsTrigger>
@@ -104,7 +112,10 @@ function NoData({ hasKey, lastPull, pullUrl, routes, site }: Props) {
 function Latest({ crux, device, origin, thresholds }: Props) {
   const rows = crux.filter((c) => c.device === device);
   return (
-    <Section title="Your origin and competitors" description={`${device === "desktop" ? "Desktop" : "Mobile"} visitors, p75 over the last 28 days.`}>
+    <Section
+      title="Your origin and competitors"
+      description={`${device === "desktop" ? "Desktop" : "Mobile"} visitors, p75 over the last 28 days.`}
+    >
       {rows.length === 0 ? (
         <Empty>Google has no {device} data for these sites.</Empty>
       ) : (
@@ -191,14 +202,37 @@ function OriginHistory({ history, device }: { history: History[]; device: string
             ]),
           ]}
         >
-          <ChartContainer config={config} className="aspect-auto h-60 w-full">
+          <ChartContainer config={config} className="aspect-auto h-72 w-full">
             <LineChart data={rows} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="t" tickLine={false} axisLine={false} minTickGap={32} tickFormatter={(t: string) => t.slice(5)} />
-              <YAxis width={40} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} />
+              <XAxis
+                dataKey="t"
+                tickLine={false}
+                axisLine={false}
+                minTickGap={32}
+                tickFormatter={(t: string) => t.slice(5)}
+              />
+              <YAxis
+                width={40}
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                tickFormatter={(v) => `${v}%`}
+                tickLine={false}
+                axisLine={false}
+              />
+              {passBand(75)}
               <ReferenceLine y={75} stroke="var(--good)" strokeDasharray="4 3" strokeOpacity={0.8} />
               {CORE.map((m) => (
-                <Line key={m} dataKey={m} stroke={`var(--color-${m})`} strokeWidth={2} strokeDasharray={dash[m]} dot={false} connectNulls isAnimationActive={false} />
+                <Line
+                  key={m}
+                  dataKey={m}
+                  stroke={`var(--color-${m})`}
+                  strokeWidth={2}
+                  strokeDasharray={dash[m]}
+                  dot={false}
+                  connectNulls
+                  isAnimationActive={false}
+                />
               ))}
               <Tooltip
                 cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}

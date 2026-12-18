@@ -31,7 +31,14 @@ export type MetricReview = {
   change: number | null;
 };
 
-export type Flag = { type: string; metric: Metric; verdict: "worse" | "better"; change: number; before: number | null; after: number | null };
+export type Flag = {
+  type: string;
+  metric: Metric;
+  verdict: "worse" | "better";
+  change: number;
+  before: number | null;
+  after: number | null;
+};
 
 export type Review = {
   verdict: VerdictWord;
@@ -62,7 +69,13 @@ const STYLE: Record<VerdictWord, { mark: string; word: string; cls: string }> = 
 export function VerdictBadge({ verdict, className }: { verdict: VerdictWord; className?: string }) {
   const s = STYLE[verdict];
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", s.cls, className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+        s.cls,
+        className,
+      )}
+    >
       <span aria-hidden>{s.mark}</span>
       {s.word}
     </span>
@@ -70,7 +83,17 @@ export function VerdictBadge({ verdict, className }: { verdict: VerdictWord; cla
 }
 
 /** "LCP 2.10 s → 2.60 s ▲ +24%" for one metric. */
-export function MetricChange({ m, r, minSamples, compact }: { m: string; r: MetricReview; minSamples: number; compact?: boolean }) {
+export function MetricChange({
+  m,
+  r,
+  minSamples,
+  compact,
+}: {
+  m: string;
+  r: MetricReview;
+  minSamples: number;
+  compact?: boolean;
+}) {
   const s = STYLE[r.verdict];
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-1.5 text-sm whitespace-nowrap tabular-nums">
@@ -83,7 +106,12 @@ export function MetricChange({ m, r, minSamples, compact }: { m: string; r: Metr
           {int(Math.min(r.n_before, r.n_after))}/{minSamples}
         </span>
       ) : (
-        <span className={cn("text-xs font-medium", r.verdict === "same" ? "text-muted-foreground" : s.cls.split(" ").find((c) => c.startsWith("text-")))}>
+        <span
+          className={cn(
+            "text-xs font-medium",
+            r.verdict === "same" ? "text-muted-foreground" : s.cls.split(" ").find((c) => c.startsWith("text-")),
+          )}
+        >
           {s.mark} {r.change !== null && r.change > 0 ? "+" : ""}
           {r.change}%
         </span>
@@ -98,7 +126,17 @@ export function windowText(w: Review["window"], closed: boolean) {
 }
 
 /** Mark reviewed (with an optional note), or put it back in the queue. */
-export function ReviewButton({ url, reviewed, release, size = "sm" }: { url: string; reviewed: Reviewed; release: string; size?: "sm" | "default" }) {
+export function ReviewButton({
+  url,
+  reviewed,
+  release,
+  size = "sm",
+}: {
+  url: string;
+  reviewed: Reviewed;
+  release: string;
+  size?: "sm" | "default";
+}) {
   const [note, setNote] = useState("");
   const [open, setOpen] = useState(false);
   if (reviewed) {
@@ -118,11 +156,20 @@ export function ReviewButton({ url, reviewed, release, size = "sm" }: { url: str
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Mark “{release}” as reviewed?</AlertDialogTitle>
-          <AlertDialogDescription>It leaves the review queue. Add a note so others know what you found.</AlertDialogDescription>
+          <AlertDialogDescription>
+            It leaves the review queue. Add a note so others know what you found.
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="grid gap-1.5">
           <Label htmlFor="review-note">Note (optional)</Label>
-          <Textarea id="review-note" rows={3} maxLength={255} placeholder="LCP dip is the new hero image; fix going out in 2.4" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Textarea
+            id="review-note"
+            rows={3}
+            maxLength={255}
+            placeholder="LCP dip is the new hero image; fix going out in 2.4"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

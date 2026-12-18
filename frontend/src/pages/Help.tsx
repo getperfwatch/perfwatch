@@ -41,8 +41,7 @@ function content(t: Thresholds): Group[] {
         {
           id: "how",
           title: "How PerfWatch works",
-          summary:
-            "Three sources of data, each answering a different question.",
+          summary: "Three sources of data, each answering a different question.",
           body: [
             "PerfWatch puts three kinds of performance data side by side:",
             {
@@ -58,8 +57,7 @@ function content(t: Thresholds): Group[] {
         {
           id: "install",
           title: "Install & status",
-          summary:
-            "Add one script tag to every page, then check data is arriving.",
+          summary: "Add one script tag to every page, then check data is arriving.",
           link: (r) => r.install,
           linkLabel: "Install & status",
           body: [
@@ -74,8 +72,7 @@ function content(t: Thresholds): Group[] {
         {
           id: "reading",
           title: "Reading the dashboard",
-          summary:
-            "The filter bar, the 75th percentile, ratings and the change arrows.",
+          summary: "The filter bar, the 75th percentile, ratings and the change arrows.",
           body: [
             "Most pages have a filter bar: date range, device, page type, browser, country, connection, navigation type, release and a single page. Filters apply across every page until you clear them.",
             "Figures are the 75th percentile (p75): three in four page views were at least this fast. Google judges sites the same way, so one slow outlier can’t skew it, but a slow quarter of visits can.",
@@ -87,8 +84,7 @@ function content(t: Thresholds): Group[] {
         {
           id: "overview",
           title: "Overview",
-          summary:
-            "Core Web Vitals pass or fail, a card per metric, and what needs attention.",
+          summary: "Core Web Vitals pass or fail, a card per metric, and what needs attention.",
           link: (r) => r.overview,
           linkLabel: "Overview",
           body: [
@@ -188,8 +184,7 @@ function content(t: Thresholds): Group[] {
         {
           id: "third",
           title: "Scripts & third parties",
-          summary:
-            "Which scripts run when people interact, and whose they are.",
+          summary: "Which scripts run when people interact, and whose they are.",
           link: (r) => r.third,
           linkLabel: "Scripts & third parties",
           body: [
@@ -277,8 +272,7 @@ function content(t: Thresholds): Group[] {
         },
         {
           id: "throttling",
-          title:
-            "Lab throttling, and why scores differ from PageSpeed Insights",
+          title: "Lab throttling, and why scores differ from PageSpeed Insights",
           summary: "Simulated or applied: how the test browser is slowed down.",
           body: [
             "Lab tests are slowed down to a mid-range phone on 4G. An admin chooses how under Settings → Lab test throttling, for every site at once:",
@@ -310,8 +304,7 @@ function content(t: Thresholds): Group[] {
         {
           id: "flows",
           title: "User flows",
-          summary:
-            "Test a journey step by step, like search → product → basket.",
+          summary: "Test a journey step by step, like search → product → basket.",
           link: (r) => r.flows,
           linkLabel: "User flows",
           body: [
@@ -344,14 +337,15 @@ function content(t: Thresholds): Group[] {
         {
           id: "checks",
           title: "Staging checks",
-          summary:
-            "Test a release on staging against production before it goes live.",
+          summary: "Test a release on staging against production before it goes live.",
           link: (r) => r.checks,
           linkLabel: "Staging checks",
           body: [
             "A check runs the site’s lab pages on another host, usually staging, and compares each with production’s recent lab tests of the same page. A page fails when it’s clearly slower than production (the same rules as lab alerts) or over a budget.",
-            "Start one from the Staging checks page, or from your CI pipeline: the page has a ready-made shell step that starts a check, waits, and fails the build if the check fails. It uses the site’s deploy token.",
-            "There's also a GitHub Action in PerfWatch's `integrations/github-action` folder, and Site settings shows a ready-made GitHub workflow that marks each release and, once a staging host is set, checks staging first.",
+            "Start one from the Staging checks page, or from your CI pipeline: the page has a ready-made shell step that starts a check, waits, and fails the build if the check fails. It uses the site’s deploy token. That step doesn’t lock staging; the configs under Site settings → Install do.",
+            "In CI it's two steps. On a pull request, deploy the change to staging, then run the check: it tests whatever staging serves at that moment, so it must come after the staging deploy. It runs when the pull request is opened and on each push to it, and the configs lock staging from deploy to check so another pull request can't deploy over it mid-check. On GitHub one run waits and a newer one replaces it, so that pull request's next push checks it; on Bitbucket any later pipeline halts, even the same pull request's next push, until someone presses Resume. When the change is merged and deployed to live, mark the release; its release verdict then shows what the change did for real visitors.",
+            "Site settings → Install has ready-made configs for GitHub and Bitbucket that mark each release and check staging on each pull request (add the staging host under Staging checks first). On GitHub the result is a pull request comment, updated on each push, plus the job summary. On Bitbucket it's a Code Insights report and a test report on the pull request, and a comment too if you add PERFWATCH_BITBUCKET_TOKEN.",
+            "Any other CI system can run the same script: fetch it from your PerfWatch at /ci/perfwatch.sh, or use the ghcr.io/getperfwatch/perfwatch-ci image. It writes a JUnit file your CI can show and fails the job when the check fails.",
             "Staging hosts and their login are set by an admin on the same page. If staging is behind HTTP basic auth, add the username and password there; the test browser only ever sends them to the staging hosts listed, never to production or third parties. The password is stored encrypted and never shown again.",
           ],
         },
@@ -457,8 +451,7 @@ function content(t: Thresholds): Group[] {
         {
           id: "install-settings",
           title: "Settings for the whole install",
-          summary:
-            "CrUX key, email, alerts webhook, backups and lab throttling.",
+          summary: "CrUX key, email, alerts webhook, backups and lab throttling.",
           body: [
             "Admins find these under Settings in the main sidebar, and they apply to every site:",
             {
@@ -521,10 +514,7 @@ function content(t: Thresholds): Group[] {
 }
 
 const GLOSSARY: [string, string][] = [
-  [
-    "p75 (75th percentile)",
-    "The value three in four page views were at least as fast as. Google rates sites at p75.",
-  ],
+  ["p75 (75th percentile)", "The value three in four page views were at least as fast as. Google rates sites at p75."],
   [
     "Field data / RUM",
     "Real user monitoring: measurements from real visitors’ browsers. What people actually experienced.",
@@ -533,10 +523,7 @@ const GLOSSARY: [string, string][] = [
     "Lab data",
     "Measurements from a controlled test browser with a fixed device and network. Steady and detailed, but one device.",
   ],
-  [
-    "Core Web Vitals",
-    "Google’s three key metrics: LCP (loading), INP (responsiveness) and CLS (visual stability).",
-  ],
+  ["Core Web Vitals", "Google’s three key metrics: LCP (loading), INP (responsiveness) and CLS (visual stability)."],
   [
     "Core Web Vitals assessment",
     "Passed when LCP, INP and CLS are all good at p75. PerfWatch shows it for mobile, usually the slowest.",
@@ -561,10 +548,7 @@ const GLOSSARY: [string, string][] = [
     "Page type / template",
     "A group of similar URLs, such as all product pages. Results per page type show which kind of page needs work and which team owns it.",
   ],
-  [
-    "Owning team",
-    "The team set against a page template, so results can be split by who would fix them.",
-  ],
+  ["Owning team", "The team set against a page template, so results can be split by who would fix them."],
   [
     "MCP (Model Context Protocol)",
     "An open standard for connecting AI assistants such as Claude to other tools. PerfWatch's MCP server lets an assistant read the dashboard's numbers, and run lab tests if its token allows.",
@@ -577,10 +561,7 @@ const GLOSSARY: [string, string][] = [
     "TBT (Total Blocking Time)",
     "Lab only. Time the main thread was blocked by long tasks between first paint and the page becoming interactive. The lab stand-in for INP: good is 200 ms or less.",
   ],
-  [
-    "Speed Index",
-    "Lab only. How quickly the visible page filled in overall, from the filmstrip.",
-  ],
+  ["Speed Index", "Lab only. How quickly the visible page filled in overall, from the filmstrip."],
   [
     "Lighthouse score",
     "Google Lighthouse’s 0–100 performance score from a lab test, weighted from LCP, TBT, CLS, FCP and Speed Index. 90+ is good. It isn’t what visitors felt.",
@@ -597,58 +578,34 @@ const GLOSSARY: [string, string][] = [
     "Applied throttling (devtools)",
     "The test browser’s network and CPU are really slowed down while the page loads. Slower to run, usually lower scores, but every timing in the timeline is what really happened.",
   ],
-  [
-    "Opportunity",
-    "A Lighthouse suggestion with an estimated time saving, like “Reduce unused JavaScript”.",
-  ],
+  ["Opportunity", "A Lighthouse suggestion with an estimated time saving, like “Reduce unused JavaScript”."],
   [
     "Page weight",
     "Total bytes downloaded to load a page, split by file type: JavaScript, images, CSS, fonts, HTML and other.",
   ],
-  [
-    "Filmstrip",
-    "Screenshots of the page as it loaded in a lab test, with times.",
-  ],
-  [
-    "Waterfall",
-    "Every request the page made, in order, with when each started and finished.",
-  ],
-  [
-    "Render-blocking",
-    "A file (usually CSS or a script in <head>) the browser must load before it can show anything.",
-  ],
+  ["Filmstrip", "Screenshots of the page as it loaded in a lab test, with times."],
+  ["Waterfall", "Every request the page made, in order, with when each started and finished."],
+  ["Render-blocking", "A file (usually CSS or a script in <head>) the browser must load before it can show anything."],
   [
     "Budget",
     "A limit on a lab metric for a page or the whole site. Passing or failing shows on the Lab page and in staging checks.",
   ],
-  [
-    "Target",
-    "Your own goal for a real-visitor p75, which can be stricter than Google’s limit.",
-  ],
+  ["Target", "Your own goal for a real-visitor p75, which can be stricter than Google’s limit."],
   [
     "Notice",
     "Something PerfWatch flagged by itself in “What needs attention”: a slowdown, a missed target or budget, or a bad release.",
   ],
-  [
-    "Regression",
-    "A metric getting clearly worse than its recent normal, beyond day-to-day noise.",
-  ],
+  ["Regression", "A metric getting clearly worse than its recent normal, beyond day-to-day noise."],
   [
     "Release marker",
     "A line on charts at the moment a deploy went out, sent by your pipeline. Releases can be filtered and reviewed.",
   ],
-  [
-    "Note",
-    "A marker added by hand for something that isn’t a code release, like a campaign or a CDN change.",
-  ],
+  ["Note", "A marker added by hand for something that isn’t a code release, like a campaign or a CDN change."],
   [
     "Release review",
     "Real-visitor numbers before and after a release, with a verdict, and a sign-off once someone has looked.",
   ],
-  [
-    "Deploy token",
-    "The secret your CI uses to send release markers and start staging checks for one site.",
-  ],
+  ["Deploy token", "The secret your CI uses to send release markers and start staging checks for one site."],
   [
     "Staging host",
     "Another address for the same site, such as staging.example.com, that staging checks and experiments may test.",
@@ -657,26 +614,14 @@ const GLOSSARY: [string, string][] = [
     "HTTP basic auth",
     "A browser login prompt protecting a site, common on staging. PerfWatch answers it only for the site’s staging hosts.",
   ],
-  [
-    "Experiment",
-    "A lab comparison of a page as it is and with a change made in the test browser, three runs each.",
-  ],
-  [
-    "User flow",
-    "A scripted journey (open, click, type, wait) measured step by step in the lab.",
-  ],
+  ["Experiment", "A lab comparison of a page as it is and with a change made in the test browser, three runs each."],
+  ["User flow", "A scripted journey (open, click, type, wait) measured step by step in the lab."],
   [
     "Navigation step / interaction step",
     "In a flow, a step that loads a page is measured like a lab test; the steps in between are measured together as one interaction.",
   ],
-  [
-    "CrUX",
-    "Chrome UX Report: Google’s public field data from Chrome users, over a rolling 28 days.",
-  ],
-  [
-    "Competitor",
-    "Another site whose CrUX figures are shown next to yours for comparison.",
-  ],
+  ["CrUX", "Chrome UX Report: Google’s public field data from Chrome users, over a rolling 28 days."],
+  ["Competitor", "Another site whose CrUX figures are shown next to yours for comparison."],
   [
     "Navigation type",
     "How the page was reached: a normal navigation, a reload, back/forward (often instant from cache), prerendered, or single-page navigation (a single-page-app route change, when that's turned on).",
@@ -685,49 +630,22 @@ const GLOSSARY: [string, string][] = [
     "Sample rate",
     "The share of page views collected on busy sites. Counts are scaled up to estimate the total, shown with ~.",
   ],
-  [
-    "Server-Timing",
-    "A response header your server or CDN can send; PerfWatch reads cache results from it.",
-  ],
-  [
-    "Conversion",
-    "A visit that reached a success page (an order, a sign-up) marked with the conversion tag.",
-  ],
-  [
-    "Share link",
-    "A read-only link to one site’s dashboard, for someone without an account.",
-  ],
+  ["Server-Timing", "A response header your server or CDN can send; PerfWatch reads cache results from it."],
+  ["Conversion", "A visit that reached a success page (an order, a sign-up) marked with the conversion tag."],
+  ["Share link", "A read-only link to one site’s dashboard, for someone without an account."],
   [
     "Long animation frame (LoAF)",
     "A browser report of a frame that took over 50 ms, naming the scripts that ran. Behind the INP script details.",
   ],
-  [
-    "Custom timing",
-    "A duration your own site measures and sends with its page views, shown as p75 and median.",
-  ],
-  [
-    "Custom dimension",
-    "A label your site puts on a page view (plan, experiment, logged in), usable as a filter.",
-  ],
-  [
-    "Two-factor (TOTP)",
-    "A 6-digit code from an authenticator app, asked for after the password.",
-  ],
-  [
-    "Status page",
-    "A public page at a secret address showing a site's uptime and incidents.",
-  ],
+  ["Custom timing", "A duration your own site measures and sends with its page views, shown as p75 and median."],
+  ["Custom dimension", "A label your site puts on a page view (plan, experiment, logged in), usable as a filter."],
+  ["Two-factor (TOTP)", "A 6-digit code from an authenticator app, asked for after the password."],
+  ["Status page", "A public page at a secret address showing a site's uptime and incidents."],
 ];
 
 function Rich({ text }: { text: string }) {
   const parts = text.split("`");
-  return (
-    <>
-      {parts.map((p, i) =>
-        i % 2 ? <Code key={i}>{p}</Code> : <Fragment key={i}>{p}</Fragment>,
-      )}
-    </>
-  );
+  return <>{parts.map((p, i) => (i % 2 ? <Code key={i}>{p}</Code> : <Fragment key={i}>{p}</Fragment>))}</>;
 }
 
 function blockText(b: Block): string {
@@ -751,10 +669,7 @@ function Body({ blocks }: { blocks: Block[] }) {
             ))}
           </ul>
         ) : (
-          <p
-            key={i}
-            className="rounded-md border-l-2 border-primary/60 bg-muted/60 px-3 py-2 text-muted-foreground"
-          >
+          <p key={i} className="rounded-md border-l-2 border-primary/60 bg-muted/60 px-3 py-2 text-muted-foreground">
             <Rich text={b.tip} />
           </p>
         ),
@@ -763,8 +678,7 @@ function Body({ blocks }: { blocks: Block[] }) {
   );
 }
 
-const matches = (q: string, ...texts: string[]) =>
-  !q || texts.some((t) => t.toLowerCase().includes(q));
+const matches = (q: string, ...texts: string[]) => !q || texts.some((t) => t.toLowerCase().includes(q));
 
 export default function Help(props: Props) {
   const groups = useMemo(() => content(props.thresholds), [props.thresholds]);
@@ -774,9 +688,7 @@ export default function Help(props: Props) {
   const shown = groups
     .map((g) => ({
       ...g,
-      articles: g.articles.filter((a) =>
-        matches(q, a.title, a.summary, ...a.body.map(blockText)),
-      ),
+      articles: g.articles.filter((a) => matches(q, a.title, a.summary, ...a.body.map(blockText))),
     }))
     .filter((g) => g.articles.length);
   const terms = GLOSSARY.filter(([term, def]) => matches(q, term, def));
@@ -809,9 +721,7 @@ export default function Help(props: Props) {
           <div className="sticky top-4 grid gap-4 text-sm">
             {shown.map((g) => (
               <div key={g.id} className="grid gap-1">
-                <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {g.title}
-                </div>
+                <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.title}</div>
                 {g.articles.map((a) => (
                   <a
                     key={a.id}
@@ -836,42 +746,26 @@ export default function Help(props: Props) {
 
         <div className="grid min-w-0 gap-10">
           {!shown.length && !terms.length && (
-            <p className="text-sm text-muted-foreground">
-              Nothing matches “{query}”.
-            </p>
+            <p className="text-sm text-muted-foreground">Nothing matches “{query}”.</p>
           )}
           {shown.map((g) => (
-            <section
-              key={g.id}
-              aria-labelledby={`g-${g.id}`}
-              className="grid gap-4"
-            >
-              <h2
-                id={`g-${g.id}`}
-                className="text-lg font-semibold tracking-tight"
-              >
+            <section key={g.id} aria-labelledby={`g-${g.id}`} className="grid gap-4">
+              <h2 id={`g-${g.id}`} className="text-lg font-semibold tracking-tight">
                 {g.title}
               </h2>
               {g.articles.map((a) => (
-                <Card
-                  key={a.id}
-                  id={a.id}
-                  className="scroll-mt-4 gap-3 px-6 py-5"
-                >
+                <Card key={a.id} id={a.id} className="scroll-mt-4 gap-3 px-6 py-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h3 className="font-semibold">{a.title}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {a.summary}
-                      </p>
+                      <p className="text-sm text-muted-foreground">{a.summary}</p>
                     </div>
                     {a.link && (
                       <AppLink
                         href={a.link(props.routes)}
                         className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
                       >
-                        Open {a.linkLabel ?? a.title}{" "}
-                        <ArrowRight className="size-3.5" />
+                        Open {a.linkLabel ?? a.title} <ArrowRight className="size-3.5" />
                       </AppLink>
                     )}
                   </div>
@@ -882,26 +776,14 @@ export default function Help(props: Props) {
           ))}
 
           {terms.length > 0 && (
-            <section
-              id="glossary"
-              aria-labelledby="g-glossary"
-              className="grid scroll-mt-4 gap-4"
-            >
-              <h2
-                id="g-glossary"
-                className="text-lg font-semibold tracking-tight"
-              >
+            <section id="glossary" aria-labelledby="g-glossary" className="grid scroll-mt-4 gap-4">
+              <h2 id="g-glossary" className="text-lg font-semibold tracking-tight">
                 Glossary
               </h2>
               <Card className="px-6 py-2">
                 <dl className="divide-y">
                   {terms.map(([term, def]) => (
-                    <div
-                      key={term}
-                      className={cn(
-                        "grid gap-1 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4",
-                      )}
-                    >
+                    <div key={term} className={cn("grid gap-1 py-3 sm:grid-cols-[14rem_1fr] sm:gap-4")}>
                       <dt className="text-sm font-medium">{term}</dt>
                       <dd className="text-sm text-muted-foreground">{def}</dd>
                     </div>

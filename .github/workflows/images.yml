@@ -1,10 +1,10 @@
 name: Images
 
-# Builds the app and lab-worker images and pushes them to GitHub's container
+# Builds the app, lab-worker and CI images and pushes them to GitHub's container
 # registry, for installs that pull images instead of building them
 # (docker-compose.images.yml: Portainer and the like).
 #   main     -> :latest and :main
-#   v1.2.3   -> :1.2.3, :1.2 and :latest
+#   v1.2.3   -> :1.2.3, :1.2 and :latest (and :1 for perfwatch-ci, which CI configs pin)
 # The packages are public, so anyone can pull them without signing in.
 
 on:
@@ -36,6 +36,9 @@ jobs:
           - image: perfwatch-lab-worker
             context: lab-worker
             file: lab-worker/Dockerfile
+          - image: perfwatch-ci
+            context: integrations/ci
+            file: integrations/ci/Dockerfile
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,6 +61,7 @@ jobs:
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ matrix.image == 'perfwatch-ci' }}
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}

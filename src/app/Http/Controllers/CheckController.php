@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LabTask;
 use App\Models\Site;
+use App\Support\CheckReport;
 use App\Support\LabTasks;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,9 @@ use Illuminate\Http\Request;
  *   POST /api/checks  base_url=https://staging.example.com release=$GIT_SHA [a11y=1 | a11y=warn]
  *   GET  /api/checks/{id}         JSON: status, verdict and each page
  *   GET  /api/checks/{id}?wait=1  holds up to 25 s for it to finish
- * Add format=text for "running", "passed" or "failed" and a line per page.
+ *   DELETE /api/checks/{id}       stop waiting: finish it with what's in (CI gave up or was cancelled)
+ * Add format=text for "running", "passed" or "failed" and a line per page,
+ * format=markdown for a pull request comment, or format=junit for a CI test report.
  */
 class CheckController extends Controller
 {
@@ -39,7 +42,7 @@ class CheckController extends Controller
             return response()->json(['error' => 'That is a private or local address, which the lab can\'t test. Use a public host name.'], 422);
         }
         if (! LabTasks::allowed($site, $data['base_url'])) {
-            return response()->json(['error' => 'That host isn’t allowed. Add it under Staging checks in the site’s settings.',
+            return response()->json(['error' => 'That host isn’t allowed. Add it on the site’s Staging checks page.',
                 'allowed' => LabTasks::allowedHosts($site)], 422);
         }
         $task = LabTasks::queueCheck($site, $data['base_url'], $data['release'] ?? null, $data['paths'] ?? null, isset($data['devices']) ? array_values(array_unique($data['devices'])) : null, a11y: $request->input('a11y') === 'warn' ? 'warn' : $request->boolean('a11y'));
@@ -60,26 +63,33 @@ class CheckController extends Controller
             sleep(3);
             $task->refresh();
         }
+
+        $format = $request->query('format');
+        if (in_array($format, ['text', 'markdown', 'junit'], true)) {
+            return response(match ($format) {
+                'text' => CheckReport::text($site, $task),
+                'markdown' => CheckReport::markdown($site, $task),
+                'junit' => CheckReport::junit($site, $task),
+            }, 200, ['Content-Type' => match ($format) {
+                'text' => 'text/plain', 'markdown' => 'text/markdown', 'junit' => 'application/xml',
+            }.'; charset=utf-8']);
+        }
+
+        return $this->json($site, $task);
+    }
+
+    public function destroy(Request $request, string $id)
+    {
+        $site = $this->site($request) ?? abort(response()->json(['error' => 'Unknown deploy token'], 401));
+        $task = LabTask::where('site_id', $site->id)->where('kind', 'check')->find($id) ?? abort(response()->json(['error' => 'No such check'], 404));
+
+        return $this->json($site, LabTasks::refresh($task, stop: true));
+    }
+
+    private function json(Site $site, LabTask $task)
+    {
         $status = $task->status === 'running' ? 'running' : $task->verdict;
         $pages = $task->result['pages'] ?? [];
-
-        if ($request->query('format') === 'text') {
-            $lines = [$status, LabTasks::summaryLine($task)];
-            foreach ($pages as $p) {
-                $lines[] = ($p['passed'] ? 'PASS ' : 'FAIL ')."{$p['path']} ({$p['device']})".($p['problems'] ? ': '.implode('; ', $p['problems']) : '');
-            }
-            if ($g = $task->result['a11y'] ?? null) {
-                foreach ($g['new'] as $i) {
-                    $lines[] = 'NEW '.strtoupper($i['impact'])." {$i['path']}: {$i['help']} (".implode(', ', $i['criteria']).", {$i['elements']} ".($i['elements'] === 1 ? 'element' : 'elements').") {$i['selector']}";
-                }
-                foreach (array_filter($g['errors'], fn ($e) => $e['side'] === 'staging') as $e) {
-                    $lines[] = "FAIL {$e['path']} ({$e['device']}): the accessibility scan failed: {$e['error']}";
-                }
-            }
-            $lines[] = 'Report: '.route('site.check', [$site, $task]);
-
-            return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
-        }
 
         return response()->json([
             'id' => $task->id, 'status' => $status, 'summary' => LabTasks::summaryLine($task), 'release' => $task->release,

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More checks</title>
+<style>
+  body { font: 16px/20px sans-serif; color: #000; background: #fff; margin: 8px; }
+  a { color: #0066cc; text-decoration: none; }
+  a.under { text-decoration: underline; }
+  a.hov:hover, a.hov:focus { text-decoration: underline; }
+  label { display: block; margin-top: 8px; }
+  .half { width: 50%; }
+  #rs-clip { height: 22px; overflow: hidden; }
+  #rs-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rs-card { position: relative; height: 80px; }
+  #rs-card h3 { margin: 0; font-size: 16px; line-height: 20px; }
+  #rs-b { position: absolute; top: 24px; left: 0; margin: 0; }
+  input { border: 1px solid #767676; }
+  .bad { border: 1px solid #c00 !important; }
+  #ro-spacer { height: 1600px; }
+  #ro-abs { position: absolute; top: 40px; right: 8px; width: 200px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>More checks</h1>
+  <p>We deliver to most addresses in the United Kingdom within three working days. If you are not happy with your order, you can return it within thirty days for a full refund, as long as the items are unused and in their original packaging.</p>
+  <p>Our customer service team is available Monday to Friday from nine until five. You can call us, send an email, or use the chat on this page. We aim to answer every message within one working day, and we will always tell you what happens next.</p>
+  <p>Every chair and table we sell is made in our workshop in Yorkshire from timber grown in forests that are managed for the long term. We check each piece by hand before it leaves, and we will repair anything that breaks in normal use for ten years.</p>
+  <p>When your order is ready we will send you a message with a delivery date. If the date does not suit you, reply to the message and we will find a better one. Large items are carried into the room of your choice and the packaging is taken away.</p>
+  <p>Gift cards can be bought in any amount from ten pounds and never expire. They are sent by post in a card with your message, or by email on the day you choose, and they can be spent in our shops as well as on this website.</p>
+
+  <h2>Language</h2>
+  <p id="lang-fr">Nous livrons à la plupart des adresses en France sous trois jours ouvrés. Si vous n’êtes pas satisfait de votre commande, vous pouvez la retourner sous trente jours pour un remboursement complet.</p>
+  <p id="lang-fr-ok" lang="fr">Nos meubles sont fabriqués à la main dans notre atelier, avec du bois issu de forêts gérées durablement. Chaque pièce est vérifiée avant de quitter l’atelier, et nous la réparons pendant dix ans.</p>
+
+  <h2>Links</h2>
+  <p>Read our delivery terms before you order: the <a id="co-link" href="/terms">delivery terms</a> explain what happens if a parcel is late.</p>
+  <p>You can also see how returns work on the <a id="co-hover" class="hov" href="/returns">returns page</a> with every step written out.</p>
+  <p>Questions about sizes are answered in the <a id="co-under" class="under" href="/sizes">size guide</a> for each kind of chair.</p>
+
+  <h2>Forms</h2>
+  <form id="ac-form" action="/contact" onsubmit="return false">
+    <label for="ac-email">Email</label><input id="ac-email" type="email" name="email">
+    <label for="ac-fname">First name</label><input id="ac-fname" name="first_name" autocomplete="given-name">
+    <label for="ac-lname">Last name</label><input id="ac-lname" name="last_name" autocomplete="off">
+    <label for="ac-tel">Phone</label><input id="ac-tel" type="tel" name="phone" autocomplete="email">
+    <label for="ac-post">Postcode</label><input id="ac-post" name="postcode" autocomplete="address-line1">
+    <label for="fld-g">Town or city</label><input id="fld-g" name="f7">
+    <label for="ac-friend">Your friend’s email</label><input id="ac-friend" type="email" name="friend_email">
+    <label for="ac-coupon">Coupon code</label><input id="ac-coupon" name="coupon">
+  </form>
+  <form role="search" action="/search"><label for="q">Search</label><input id="q" name="q"></form>
+
+  <!-- Region pickers set up the shop, not an address: no outcome. -->
+  <form action="/localization"><label for="region-pick">Country</label><select id="region-pick" name="country_code"><option>United Kingdom</option></select></form>
+  <form action="/region"><label for="ship-to">Ship to</label><select id="ship-to" name="country"><option>United Kingdom</option></select></form>
+
+  <form id="co-form" action="/subscribe" novalidate>
+    <div><label for="co-field">Your name</label><input id="co-field" name="fullname" autocomplete="name" required></div>
+    <div><label for="co-field2">Your email</label><input id="co-field2" type="email" name="email2" autocomplete="email" required><span id="co-msg"></span></div>
+    <button>Subscribe</button>
+  </form>
+
+  <h2>Zoom</h2>
+  <div id="rs-clip" class="half">Each chair is finished by hand with natural oil and wax.</div>
+  <div id="rs-ellipsis" class="half">Oak dining chair with a woven seat, in three colours.</div>
+  <!-- Text for screen readers only, and a link wrapping onto two lines: not overlaps. -->
+  <p class="half">See our <a href="#care" style="text-decoration: underline">care guide for oiled and waxed hardwood furniture and the finishes we use</a> before you start.<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Opens the care guide</span></p>
+  <div id="rs-card" class="half"><h3>Ash bench for two, made to order in our workshop</h3><p id="rs-b">From £240</p></div>
+
+  <h2>Order</h2>
+  <div style="display: flex; flex-direction: row-reverse; gap: 16px"><p id="ro-a">Step one: choose the wood</p><p id="ro-b">Step two: choose the size</p></div>
+  <div style="display: flex; gap: 16px"><p id="ro-c">Read the summary first</p><p id="ro-order" style="order: -1">Then the full details here</p></div>
+  <!-- A grid showing a short date above its heading: not flagged. -->
+  <article style="display: grid; grid-template-areas: 'd' 't'"><h3 style="grid-area: t">Our new workshop opens in the spring</h3><time style="grid-area: d">2 days ago</time></article>
+  <div style="display: flex; gap: 16px"><p>Left as it is</p><p>Right as it is</p></div>
+  <div id="ro-spacer"></div>
+  <p>The last paragraph, read at the very end of the page.</p>
+  <div id="ro-abs"><p>Opening offer: ten per cent off this week</p></div>
+</main>
+<script>
+  document.getElementById('co-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    document.getElementById('co-field').classList.add('bad');
+    document.getElementById('co-field2').classList.add('bad');
+    document.getElementById('co-msg').textContent = 'Enter an email address like name@example.com';
+  });
+</script>
+</body>
+</html>

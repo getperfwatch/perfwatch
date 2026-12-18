@@ -117,9 +117,7 @@ function useBrushDrag({
   const toIndexDelta = useCallback(
     (px: number) => {
       if (!containerRef.current || totalPoints <= 1) return 0;
-      return Math.round(
-        (px / containerRef.current.getBoundingClientRect().width) * (totalPoints - 1),
-      );
+      return Math.round((px / containerRef.current.getBoundingClientRect().width) * (totalPoints - 1));
     },
     [totalPoints, containerRef],
   );
@@ -510,8 +508,7 @@ function MiniChart({
     [chartConfig, keys],
   );
 
-  const dashArray =
-    strokeVariant === "dashed" || strokeVariant === "animated-dashed" ? "4 4" : undefined;
+  const dashArray = strokeVariant === "dashed" || strokeVariant === "animated-dashed" ? "4 4" : undefined;
 
   const defsContent = (
     <>
@@ -552,12 +549,7 @@ function MiniChart({
                 <mask id={`${chartId}-zm-fill-mask-${dataKey}`}>
                   <rect width="100%" height="100%" fill={`url(#${chartId}-zm-vertical-fade)`} />
                 </mask>
-                <pattern
-                  id={`${chartId}-zm-fill-${dataKey}`}
-                  patternUnits="userSpaceOnUse"
-                  width="100%"
-                  height="100%"
-                >
+                <pattern id={`${chartId}-zm-fill-${dataKey}`} patternUnits="userSpaceOnUse" width="100%" height="100%">
                   <rect
                     width="100%"
                     height="100%"
@@ -602,12 +594,7 @@ function MiniChart({
     const r = barRadius ?? 3;
     return (
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={data}
-          margin={{ top: 2, right: 0, bottom: 0, left: 0 }}
-          barGap={2}
-          barSize={14}
-        >
+        <BarChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }} barGap={2} barSize={14}>
           <defs>{defsContent}</defs>
           {keys.map((dk) => (
             <Bar

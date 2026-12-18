@@ -45,10 +45,7 @@ function ChartTooltipContent({
     selected?: string | null;
     roundness?: TooltipRoundness;
     variant?: TooltipVariant;
-  } & Omit<
-    RechartsPrimitive.DefaultTooltipContentProps<ValueType, NameType>,
-    "accessibilityLayer"
-  >) {
+  } & Omit<RechartsPrimitive.DefaultTooltipContentProps<ValueType, NameType>, "accessibilityLayer">) {
   const { config } = useChart();
 
   const tooltipLabel = React.useMemo(() => {
@@ -59,13 +56,10 @@ function ChartTooltipContent({
     const [item] = payload;
     const key = `${labelKey ?? item?.dataKey ?? item?.name ?? "value"}`;
     const itemConfig = getPayloadConfigFromPayload(config, item, key);
-    const value =
-      !labelKey && typeof label === "string" ? (config[label]?.label ?? label) : itemConfig?.label;
+    const value = !labelKey && typeof label === "string" ? (config[label]?.label ?? label) : itemConfig?.label;
 
     if (labelFormatter) {
-      return (
-        <div className={cn("font-medium", labelClassName)}>{labelFormatter(value, payload)}</div>
-      );
+      return <div className={cn("font-medium", labelClassName)}>{labelFormatter(value, payload)}</div>;
     }
 
     if (!value) {
@@ -100,9 +94,7 @@ function ChartTooltipContent({
             // For radial charts, the name is in item.payload[nameKey]
             // For other charts, item.name or item.dataKey contains the series name
             const payloadName =
-              nameKey && item.payload
-                ? (item.payload as Record<string, unknown>)[nameKey]
-                : undefined;
+              nameKey && item.payload ? (item.payload as Record<string, unknown>)[nameKey] : undefined;
             const key = `${payloadName ?? item.name ?? item.dataKey ?? "value"}`;
             const itemConfig = getPayloadConfigFromPayload(config, item, key);
 
@@ -130,8 +122,7 @@ function ChartTooltipContent({
                           className={cn("shrink-0 rounded-[2px]", {
                             "h-2.5 w-2.5": indicator === "dot",
                             "w-1": indicator === "line",
-                            "w-0 border-[1.5px] border-dashed bg-transparent!":
-                              indicator === "dashed",
+                            "w-0 border-[1.5px] border-dashed bg-transparent!": indicator === "dashed",
                             "my-0.5": nestLabel && indicator === "dashed",
                           })}
                           style={getIndicatorColorStyle(key, colorsCount)}
@@ -146,15 +137,11 @@ function ChartTooltipContent({
                     >
                       <div className="grid gap-1.5">
                         {nestLabel ? tooltipLabel : null}
-                        <span className="text-muted-foreground">
-                          {itemConfig?.label ?? item.name}
-                        </span>
+                        <span className="text-muted-foreground">{itemConfig?.label ?? item.name}</span>
                       </div>
                       {item.value != null && (
                         <span className="text-foreground font-mono font-medium tabular-nums">
-                          {typeof item.value === "number"
-                            ? item.value.toLocaleString()
-                            : String(item.value)}
+                          {typeof item.value === "number" ? item.value.toLocaleString() : String(item.value)}
                         </span>
                       )}
                     </div>

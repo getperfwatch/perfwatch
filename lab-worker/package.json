@@ -10,6 +10,7 @@
     "@guidepup/virtual-screen-reader": "0.33.0",
     "axe-core": "4.14.0",
     "chrome-launcher": "^1.2.3",
+    "franc": "6.2.0",
     "lighthouse": "^13.6.0",
     "puppeteer-core": "^25.16.0",
     "redis": "^6.3.1"

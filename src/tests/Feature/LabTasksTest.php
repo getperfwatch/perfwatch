@@ -21,6 +21,9 @@ class LabTasksTest extends TestCase
     /** @var list<array> */
     private array $queued = [];
 
+    /** @var array<string, int> Redis keys set with a time to live, and the time */
+    private array $expiring = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -31,6 +34,12 @@ class LabTasksTest extends TestCase
 
             return count($this->queued);
         });
+        $this->expiring = [];
+        Redis::shouldReceive('setex')->andReturnUsing(function ($key, $ttl) {
+            $this->expiring[$key] = $ttl;
+
+            return true;
+        })->byDefault();
     }
 
     private function site(): Site
@@ -112,6 +121,24 @@ class LabTasksTest extends TestCase
         // Another site's token can't see it.
         $other = Site::create(['name' => 'Other', 'origin' => 'https://other.example']);
         $this->withToken($other->deploy_token)->getJson("/api/checks/{$task->id}")->assertNotFound();
+    }
+
+    public function test_ci_giving_up_stops_the_check_and_its_queued_tests(): void
+    {
+        $site = $this->site();
+        $this->prodRuns($site, '/', 2000);
+        $res = $this->withToken($site->deploy_token)->postJson('/api/checks', ['base_url' => 'https://staging.shop.example'])->assertStatus(202);
+        $task = LabTask::findOrFail($res->json('id'));
+        $this->taskRun($task, $site, '/', ['lcp' => 2050]);
+
+        $other = Site::create(['name' => 'Other', 'origin' => 'https://other.example']);
+        $this->withToken($other->deploy_token)->deleteJson("/api/checks/{$task->id}")->assertNotFound();
+        $this->assertSame('running', $task->fresh()->status);
+
+        // One of two pages in: it finishes now, failed, and the other page's queued test skips itself.
+        $this->withToken($site->deploy_token)->deleteJson("/api/checks/{$task->id}")->assertOk()->assertJsonPath('status', 'failed');
+        $this->assertSame('timed_out', $task->fresh()->status);
+        $this->assertArrayHasKey(LabTasks::STOPPED_PREFIX.$task->id, $this->expiring);
     }
 
     public function test_checks_compare_with_production_runs_throttled_the_same_way(): void

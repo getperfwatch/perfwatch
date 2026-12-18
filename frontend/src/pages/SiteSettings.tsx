@@ -1,3 +1,4 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ReactNode } from "react";
 import { useForm, usePage } from "@inertiajs/react";
 import { AppShell } from "@/layouts/AppShell";
@@ -20,14 +21,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ALL, LABELS, NAMES, value } from "@/lib/fmt";
 import type { SharedProps, ShellProps } from "@/lib/types";
 
@@ -71,7 +65,8 @@ type Edit = Common &
     exists: true;
     snippet: string;
     deployCmd: string;
-    workflow: string;
+    ci: { github: string; bitbucket: string };
+    ciScript: string;
     pageTypes: string[];
     templates: {
       id: number;
@@ -192,32 +187,68 @@ export default function SiteSettings(props: Create | Edit) {
         title="Install"
         description={
           <>
-            Paste this just before <Code>&lt;/head&gt;</Code> on every page, or
-            add it once to your site's layout template or tag manager.
+            Paste this just before <Code>&lt;/head&gt;</Code> on every page, or add it once to your site's layout
+            template or tag manager.
           </>
         }
       >
         <div className="grid gap-3">
           <CopyBlock text={p.snippet} />
-          <Hint>
-            Optional: mark releases on the charts by calling this from your
-            deploy pipeline.
-          </Hint>
+          <Hint>Optional: mark releases on the charts by calling this from your deploy pipeline.</Hint>
           <CopyBlock text={p.deployCmd} />
           <details className="group">
             <summary className="cursor-pointer text-sm text-primary hover:underline">
-              Or use a ready-made GitHub Actions workflow
+              Or use a ready-made CI config
             </summary>
             <div className="mt-2 grid gap-2">
               <Hint>
-                Marks each release pushed to <Code>main</Code>
-                {p.workflow.includes("staging check")
-                  ? ", after lab-testing your staging site and failing the run if it misses your budgets"
-                  : ". Add a staging host under Staging checks to have it lab-test staging first"}
-                . Save the deploy token as a repository secret named{" "}
-                <Code>PERFWATCH_TOKEN</Code>.
+                A deploy pipeline with PerfWatch added. Keep your own deploy steps (the &ldquo;Deploy to&rdquo;
+                placeholders) and add PerfWatch&rsquo;s step after each one. When a pull request is opened and on each
+                push, after the staging deploy, it lab-tests what staging now serves, reports on the pull request and
+                fails the run if a page misses your budgets. Staging is locked from deploy to check, so another pull
+                request can&rsquo;t deploy over it mid-check. On <Code>main</Code>, after the live deploy, it marks the
+                release.
+                {p.ci.github.includes("staging.example.com") &&
+                  " Add your staging host under Staging checks to fill in its address."}
               </Hint>
-              <CopyBlock text={p.workflow} />
+              <Tabs defaultValue="github" className="min-w-0 gap-3">
+                <TabsList>
+                  <TabsTrigger value="github">GitHub</TabsTrigger>
+                  <TabsTrigger value="bitbucket">Bitbucket</TabsTrigger>
+                  <TabsTrigger value="other">Other CI</TabsTrigger>
+                </TabsList>
+                <TabsContent value="github" className="grid gap-2">
+                  <Hint>
+                    Save the deploy token as a repository secret named <Code>PERFWATCH_TOKEN</Code>. The result is
+                    commented on the pull request with the workflow's own token. One run waits while staging is in use,
+                    and a newer one replaces it: that pull request&rsquo;s next push or a re-run checks it.
+                  </Hint>
+                  <CopyBlock text={p.ci.github} />
+                </TabsContent>
+                <TabsContent value="bitbucket" className="grid gap-2">
+                  <Hint>
+                    Add the deploy token as a secured repository variable named <Code>PERFWATCH_TOKEN</Code>. The result
+                    shows in the pull request's Reports panel and Tests tab. Bitbucket doesn't queue deployments: if
+                    staging is in use, any later pipeline halts, even the same pull request&rsquo;s next push, until
+                    someone presses Resume (on the newest push). For a comment too, add{" "}
+                    <Code>PERFWATCH_BITBUCKET_TOKEN</Code>: an access token with pull request write access, or an
+                    Atlassian API token with <Code>PERFWATCH_BITBUCKET_USER</Code> set to its account's email.
+                  </Hint>
+                  <CopyBlock text={p.ci.bitbucket} />
+                </TabsContent>
+                <TabsContent value="other" className="grid gap-2">
+                  <Hint>
+                    Any CI system that can run a shell script: set <Code>PERFWATCH_URL</Code>,{" "}
+                    <Code>PERFWATCH_TOKEN</Code> and, to check staging, <Code>PERFWATCH_BASE_URL</Code>, then run the
+                    script. Or use the image <Code>ghcr.io/getperfwatch/perfwatch-ci:1</Code>, which has it as{" "}
+                    <Code>perfwatch</Code>. It writes <Code>perfwatch-report/junit.xml</Code> for your CI's test report
+                    and exits 1 when the check fails.
+                  </Hint>
+                  <CopyBlock
+                    text={`curl -fsS ${p.ciScript} -o perfwatch.sh\nsh perfwatch.sh check   # or: sh perfwatch.sh deploy`}
+                  />
+                </TabsContent>
+              </Tabs>
             </div>
           </details>
         </div>
@@ -280,10 +311,7 @@ function SettingsForm({
       form.setData(k, e.target.value);
   const settings = (text: string): ReactNode =>
     nav ? (
-      <AppLink
-        className="text-primary hover:underline"
-        href={`${nav.appSettings}#crux`}
-      >
+      <AppLink className="text-primary hover:underline" href={`${nav.appSettings}#crux`}>
         {text}
       </AppLink>
     ) : (
@@ -304,472 +332,425 @@ function SettingsForm({
           else form.post(action, opts);
         }}
       >
-        <ErrorBox
-          errors={
-            Object.keys(form.errors).length > 1
-              ? ["Some fields need fixing, marked below."]
-              : []
-          }
-        />
+        <ErrorBox errors={Object.keys(form.errors).length > 1 ? ["Some fields need fixing, marked below."] : []} />
         <FormGroup title="The site">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Name" htmlFor="s-name" error={form.errors.name}>
-            <Input
-              id="s-name"
-              required
-              maxLength={100}
-              placeholder="Main store"
-              value={form.data.name}
-              onChange={set("name")}
-            />
-          </Field>
-          <Field
-            label="Site address"
-            htmlFor="s-origin"
-            hint="Page views from other domains are ignored. Subdomains of this address count."
-            error={form.errors.origin}
-          >
-            <Input
-              id="s-origin"
-              type="url"
-              required
-              placeholder="https://www.example.com"
-              value={form.data.origin}
-              onChange={set("origin")}
-            />
-          </Field>
-        </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Name" htmlFor="s-name" error={form.errors.name}>
+              <Input
+                id="s-name"
+                required
+                maxLength={100}
+                placeholder="Main store"
+                value={form.data.name}
+                onChange={set("name")}
+              />
+            </Field>
+            <Field
+              label="Site address"
+              htmlFor="s-origin"
+              hint="Page views from other domains are ignored. Subdomains of this address count."
+              error={form.errors.origin}
+            >
+              <Input
+                id="s-origin"
+                type="url"
+                required
+                placeholder="https://www.example.com"
+                value={form.data.origin}
+                onChange={set("origin")}
+              />
+            </Field>
+          </div>
         </FormGroup>
         <MoreOptions open={exists}>
-        <FormGroup title="What's collected" description="Privacy and what the snippet records. Changes here apply from now on.">
-        <Field
-          label="Collect from this share of page views"
-          htmlFor="s-sample"
-          hint="100% is fine for most sites. Lower it on very busy sites to save storage."
-          error={form.errors.sample_rate}
-        >
-          <div className="flex items-center gap-2">
-            <Input
-              id="s-sample"
-              type="number"
-              min={1}
-              max={100}
-              step={1}
-              required
-              className="w-24"
-              value={form.data.sample_rate}
-              onChange={(e) =>
-                form.setData("sample_rate", Number(e.target.value))
-              }
-            />
-            <span className="text-sm text-muted-foreground">%</span>
-          </div>
-        </Field>
-        <Field
-          label="Query parameters to keep"
-          htmlFor="s-params"
-          error={form.errors.query_params}
-          hint={
-            <>
-              Every other parameter is removed from page URLs before they're
-              stored, so things like email addresses, reset tokens and order
-              numbers in links never reach the database. Separate names with
-              commas; <Code>*</Code> is a wildcard, so <Code>utm_*</Code> keeps
-              all campaign tags. Leave empty to keep none.
-              {form.data.query_params !== defaultQueryParams && (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    className="text-primary hover:underline"
-                    onClick={() =>
-                      form.setData("query_params", defaultQueryParams)
-                    }
-                  >
-                    Use the default ({defaultQueryParams})
-                  </button>
-                </>
-              )}
-            </>
-          }
-        >
-          <Input
-            id="s-params"
-            maxLength={1000}
-            spellCheck={false}
-            placeholder="utm_*, page"
-            value={form.data.query_params}
-            onChange={set("query_params")}
-          />
-        </Field>
-        <Field
-          label="Leave out traffic from"
-          htmlFor="s-exclude"
-          error={form.errors.exclude}
-          hint={
-            <>
-              One per line. An IP address or range (like{" "}
-              <Code>203.0.113.0/24</Code>) leaves out visits from that address;
-              anything else leaves out browsers whose user agent contains that
-              text, like <Code>Pingdom</Code>. Use it for your own office or
-              team and for monitoring tools, so testing doesn't move the
-              numbers. Lab tools such as Lighthouse are left out already.
-              Applies from now on, not to data already collected.
-              {yourAddress &&
-                !form.data.exclude
-                  .split(/\r?\n/)
-                  .some((l) => l.trim() === yourAddress) && (
-                  <>
-                    {" "}
-                    <button
-                      type="button"
-                      className="text-primary hover:underline"
-                      onClick={() =>
-                        form.setData(
-                          "exclude",
-                          [form.data.exclude.trimEnd(), yourAddress]
-                            .filter(Boolean)
-                            .join("\n"),
-                        )
-                      }
-                    >
-                      Add your current address ({yourAddress})
-                    </button>
-                  </>
-                )}
-            </>
-          }
-        >
-          <Textarea
-            id="s-exclude"
-            rows={3}
-            spellCheck={false}
-            className="font-mono text-sm"
-            placeholder={"203.0.113.7\nUptimeRobot"}
-            value={form.data.exclude}
-            onChange={set("exclude")}
-          />
-        </Field>
-        <Field
-          label="Count page views from"
-          htmlFor="s-live-hosts"
-          error={form.errors.live_hosts}
-          hint={
-            <>
-              Page views are counted from the site's own address and its
-              subdomains, except subdomains named like a staging copy (
-              <Code>staging.</Code>, <Code>dev.</Code>, <Code>uat.</Code>,{" "}
-              <Code>test.</Code>, <Code>preview.</Code>, <Code>demo.</Code>)
-              and the staging hosts set for staging checks, so a copy of the
-              live database doesn't add to the live numbers. List hosts here
-              to count them anyway, one per line, or{" "}
-              <Code>*.example.com</Code> for all of a domain's subdomains.
-              Another domain can go here too. Applies within a minute, not to
-              page views already left out.
-              {leftOutHosts
-                .filter(
-                  (h) =>
-                    !form.data.live_hosts
-                      .split(/[\s,]+/)
-                      .includes(h.host),
-                )
-                .slice(0, 5)
-                .map((h) => (
-                  <span key={h.host} className="block">
-                    Left out this week: {h.host} (
-                    {h.views.toLocaleString()} page{" "}
-                    {h.views === 1 ? "view" : "views"}).{" "}
-                    <button
-                      type="button"
-                      className="text-primary hover:underline"
-                      onClick={() =>
-                        form.setData(
-                          "live_hosts",
-                          [form.data.live_hosts.trimEnd(), h.host]
-                            .filter(Boolean)
-                            .join("\n"),
-                        )
-                      }
-                    >
-                      Count {h.host}
-                    </button>
-                  </span>
-                ))}
-            </>
-          }
-        >
-          <Textarea
-            id="s-live-hosts"
-            rows={2}
-            spellCheck={false}
-            className="font-mono text-sm"
-            placeholder="demo.example.com"
-            value={form.data.live_hosts}
-            onChange={set("live_hosts")}
-          />
-        </Field>
-        <CheckField
-          id="s-conv"
-          checked={form.data.conversions_enabled}
-          onChange={(v) => form.setData("conversions_enabled", v)}
-          hint="Links each visit's pages together so the Conversions page can compare how fast pages were for visitors who bought or signed up with those who didn't. It uses a random ID kept in the browser tab's session storage, deleted when the tab closes. No cookies, and nothing that identifies a person. The snippet stays the same: sites pick this up within about five minutes."
-        >
-          Track conversions
-        </CheckField>
-        <CheckField
-          id="s-console"
-          checked={form.data.capture_console}
-          onChange={(v) => form.setData("capture_console", v)}
-          hint="Also records console.error and console.warn calls on the Errors page, not just uncaught errors. Messages are cleaned of emails, long numbers and tokens before they're stored, but check your own logging doesn't print personal data. The snippet stays the same: sites pick this up within about five minutes."
-        >
-          Capture console errors and warnings
-        </CheckField>
-        <CheckField
-          id="s-spa"
-          checked={form.data.spa_enabled}
-          onChange={(v) => form.setData("spa_enabled", v)}
-          hint="For sites that change pages without a full reload (Hyvä checkout, PWA Studio, Next.js, Vue or React storefronts). Each route change becomes a page view of its own, marked “soft-navigation” in the Navigation filter, with its own LCP, INP and CLS and no TTFB. Chrome 151 and later report these; other browsers keep counting only full page loads. The first page's CLS and INP stop at the first route change instead of when the tab closes. The snippet stays the same: sites pick this up within about five minutes."
-        >
-          Track single-page-app navigations
-        </CheckField>
-        </FormGroup>
-        <FormGroup title="Lab tests" description="Scheduled Lighthouse runs in a test browser.">
-        <Field
-          label="Pages to lab-test"
-          htmlFor="s-lab"
-          hint="One full URL per line. Pick one page per important template. Leave empty to test the home page."
-          error={form.errors.lab_urls}
-        >
-          <Textarea
-            id="s-lab"
-            rows={4}
-            placeholder={
-              "https://www.example.com/\nhttps://www.example.com/products/example"
-            }
-            value={form.data.lab_urls}
-            onChange={set("lab_urls")}
-          />
-        </Field>
-        <Field
-          label="Also lab-test pages picked from real traffic"
-          htmlFor="s-lab-auto"
-          className="max-w-md"
-          hint={
-            <>
-              The most-visited URL of each of the busiest page types over the
-              last 7 days, refreshed once a day, tested along with the pages
-              above.
-              {labPicks && labPicks.length > 0 && (
-                <span className="mt-1 block">
-                  Picked now:{" "}
-                  {labPicks.map((p, i) => (
-                    <span key={p.url}>
-                      {i > 0 && ", "}
-                      <Code>
-                        {p.url.replace(/^https?:\/\/[^/]+/, "") || "/"}
-                      </Code>{" "}
-                      ({p.type})
-                    </span>
-                  ))}
-                  .
-                </span>
-              )}
-              {labPicks && labPicks.length === 0 && form.data.lab_auto > 0 && (
-                <span className="mt-1 block">
-                  No pages picked yet: there are no page views in the last 7
-                  days.
-                </span>
-              )}
-            </>
-          }
-          error={form.errors.lab_auto}
-        >
-          <NativeSelect
-            id="s-lab-auto"
-            value={form.data.lab_auto}
-            onChange={(e) => form.setData("lab_auto", Number(e.target.value))}
+          <FormGroup
+            title="What's collected"
+            description="Privacy and what the snippet records. Changes here apply from now on."
           >
-            <option value={0}>Off</option>
-            {[3, 5, 10].map((n) => (
-              <option key={n} value={n}>
-                Top {n} page types
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-        <Field
-          label="Lab test every"
-          htmlFor="s-interval"
-          error={form.errors.lab_interval_minutes}
-          className="max-w-48"
-        >
-          <NativeSelect
-            id="s-interval"
-            value={form.data.lab_interval_minutes}
-            onChange={(e) =>
-              form.setData("lab_interval_minutes", Number(e.target.value))
-            }
-          >
-            {INTERVALS.map(([m, l]) => (
-              <option key={m} value={m}>
-                {l}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-        </FormGroup>
-        <FormGroup title="Google data and competitors" description="CrUX field data from Chrome users, PageSpeed Insights, and how you compare.">
-        <Field
-          label="Competitors to benchmark in CrUX"
-          htmlFor="s-comp"
-          hint="One address per line. Each one adds two CrUX requests a day (mobile and desktop)."
-          error={form.errors.competitors}
-        >
-          <Textarea
-            id="s-comp"
-            rows={3}
-            placeholder="https://www.competitor.com"
-            value={form.data.competitors}
-            onChange={set("competitors")}
-          />
-        </Field>
-        <Field
-          label="CrUX API key for this site"
-          htmlFor="s-crux"
-          error={form.errors.crux_key}
-          hint={
-            <>
-              {cruxOwn ? (
-                "This site uses its own key."
-              ) : cruxGlobal ? (
-                <>
-                  Leave empty to use the default key from {settings("Settings")}
-                  . Add one to keep this site's CrUX usage in its own Google
-                  Cloud project.
-                </>
-              ) : (
-                <>
-                  There's no default key in {settings("Settings")}, so this site
-                  gets no CrUX data without one.
-                </>
-              )}{" "}
-              It's checked with Google before saving.
-            </>
-          }
-        >
-          <Input
-            id="s-crux"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={200}
-            placeholder={
-              cruxOwn
-                ? `Saved (${cruxOwn}), leave empty to keep it`
-                : cruxGlobal
-                  ? "Optional: leave empty to use the default key"
-                  : "AIza…"
-            }
-            value={form.data.crux_key}
-            onChange={set("crux_key")}
-          />
-        </Field>
-        {cruxOwn && (
-          <CheckField
-            id="s-crux-remove"
-            checked={form.data.crux_remove}
-            onChange={(v) => form.setData("crux_remove", v)}
-          >
-            Remove this site's key{cruxGlobal ? " and use the default" : ""}
-          </CheckField>
-        )}
-        <CheckField
-          id="s-psi"
-          checked={form.data.psi_enabled}
-          onChange={(v) => form.setData("psi_enabled", v)}
-          hint="Once a day, and with “Run tests now”. A second opinion from Google's own servers, shown next to the lab results. It uses the CrUX key above, which also needs the PageSpeed Insights API allowed in Google Cloud. Each page costs one request per device per day."
-        >
-          Also run Google PageSpeed Insights on the lab pages
-        </CheckField>
-        <CheckField
-          id="s-lab-comp"
-          checked={form.data.lab_competitors}
-          onChange={(v) => form.setData("lab_competitors", v)}
-          hint="Once a day at a quiet time, the homepage of each competitor above (the first 5) goes through the same lab test as yours, so the Lab page can set your results beside theirs. Each one adds three Lighthouse runs per device per day to the lab queue. Their results never affect your scores, alerts or reports."
-        >
-          Also lab-test the competitors
-        </CheckField>
-        {form.data.lab_competitors && (
-          <div className="ml-6">
-            <CheckField
-              id="s-lab-comp-desktop"
-              checked={form.data.lab_competitors_desktop}
-              onChange={(v) => form.setData("lab_competitors_desktop", v)}
-              hint="Mobile is always tested. Desktop doubles the runs."
-            >
-              Test desktop as well
-            </CheckField>
-          </div>
-        )}
-        </FormGroup>
-        <FormGroup title="Uptime">
-        <CheckField
-          id="s-uptime"
-          checked={form.data.uptime_enabled}
-          onChange={(v) => form.setData("uptime_enabled", v)}
-          hint="PerfWatch requests a page on the site from this server and records whether it answered, the status and how long it took. Two failed checks in a row count as down: people with regression alerts on get an email, the chat webhook gets a message, and again when it's back."
-        >
-          Check the site is up
-        </CheckField>
-        {form.data.uptime_enabled && (
-          <div className="ml-6 grid gap-3 sm:grid-cols-[1fr_12rem]">
             <Field
-              label="Page to check"
-              htmlFor="s-uptime-path"
-              error={form.errors.uptime_path}
+              label="Collect from this share of page views"
+              htmlFor="s-sample"
+              hint="100% is fine for most sites. Lower it on very busy sites to save storage."
+              error={form.errors.sample_rate}
+            >
+              <div className="flex items-center gap-2">
+                <Input
+                  id="s-sample"
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  required
+                  className="w-24"
+                  value={form.data.sample_rate}
+                  onChange={(e) => form.setData("sample_rate", Number(e.target.value))}
+                />
+                <span className="text-sm text-muted-foreground">%</span>
+              </div>
+            </Field>
+            <Field
+              label="Query parameters to keep"
+              htmlFor="s-params"
+              error={form.errors.query_params}
               hint={
                 <>
-                  A path on {form.data.origin || "the site"}. A small page such
-                  as <Code>/</Code> or a health check works best.
+                  Every other parameter is removed from page URLs before they're stored, so things like email addresses,
+                  reset tokens and order numbers in links never reach the database. Separate names with commas;{" "}
+                  <Code>*</Code> is a wildcard, so <Code>utm_*</Code> keeps all campaign tags. Leave empty to keep none.
+                  {form.data.query_params !== defaultQueryParams && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className="text-primary hover:underline"
+                        onClick={() => form.setData("query_params", defaultQueryParams)}
+                      >
+                        Use the default ({defaultQueryParams})
+                      </button>
+                    </>
+                  )}
                 </>
               }
             >
               <Input
-                id="s-uptime-path"
-                maxLength={500}
+                id="s-params"
+                maxLength={1000}
                 spellCheck={false}
-                placeholder="/"
-                value={form.data.uptime_path}
-                onChange={set("uptime_path")}
+                placeholder="utm_*, page"
+                value={form.data.query_params}
+                onChange={set("query_params")}
               />
             </Field>
             <Field
-              label="Every"
-              htmlFor="s-uptime-int"
-              error={form.errors.uptime_interval}
+              label="Leave out traffic from"
+              htmlFor="s-exclude"
+              error={form.errors.exclude}
+              hint={
+                <>
+                  One per line. An IP address or range (like <Code>203.0.113.0/24</Code>) leaves out visits from that
+                  address; anything else leaves out browsers whose user agent contains that text, like{" "}
+                  <Code>Pingdom</Code>. Use it for your own office or team and for monitoring tools, so testing doesn't
+                  move the numbers. Lab tools such as Lighthouse are left out already. Applies from now on, not to data
+                  already collected.
+                  {yourAddress && !form.data.exclude.split(/\r?\n/).some((l) => l.trim() === yourAddress) && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className="text-primary hover:underline"
+                        onClick={() =>
+                          form.setData("exclude", [form.data.exclude.trimEnd(), yourAddress].filter(Boolean).join("\n"))
+                        }
+                      >
+                        Add your current address ({yourAddress})
+                      </button>
+                    </>
+                  )}
+                </>
+              }
+            >
+              <Textarea
+                id="s-exclude"
+                rows={3}
+                spellCheck={false}
+                className="font-mono text-sm"
+                placeholder={"203.0.113.7\nUptimeRobot"}
+                value={form.data.exclude}
+                onChange={set("exclude")}
+              />
+            </Field>
+            <Field
+              label="Count page views from"
+              htmlFor="s-live-hosts"
+              error={form.errors.live_hosts}
+              hint={
+                <>
+                  Page views are counted from the site's own address and its subdomains, except subdomains named like a
+                  staging copy (<Code>staging.</Code>, <Code>dev.</Code>, <Code>uat.</Code>, <Code>test.</Code>,{" "}
+                  <Code>preview.</Code>, <Code>demo.</Code>) and the staging hosts set for staging checks, so a copy of
+                  the live database doesn't add to the live numbers. List hosts here to count them anyway, one per line,
+                  or <Code>*.example.com</Code> for all of a domain's subdomains. Another domain can go here too.
+                  Applies within a minute, not to page views already left out.
+                  {leftOutHosts
+                    .filter((h) => !form.data.live_hosts.split(/[\s,]+/).includes(h.host))
+                    .slice(0, 5)
+                    .map((h) => (
+                      <span key={h.host} className="block">
+                        Left out this week: {h.host} ({h.views.toLocaleString()} page {h.views === 1 ? "view" : "views"}
+                        ).{" "}
+                        <button
+                          type="button"
+                          className="text-primary hover:underline"
+                          onClick={() =>
+                            form.setData(
+                              "live_hosts",
+                              [form.data.live_hosts.trimEnd(), h.host].filter(Boolean).join("\n"),
+                            )
+                          }
+                        >
+                          Count {h.host}
+                        </button>
+                      </span>
+                    ))}
+                </>
+              }
+            >
+              <Textarea
+                id="s-live-hosts"
+                rows={2}
+                spellCheck={false}
+                className="font-mono text-sm"
+                placeholder="demo.example.com"
+                value={form.data.live_hosts}
+                onChange={set("live_hosts")}
+              />
+            </Field>
+            <CheckField
+              id="s-conv"
+              checked={form.data.conversions_enabled}
+              onChange={(v) => form.setData("conversions_enabled", v)}
+              hint="Links each visit's pages together so the Conversions page can compare how fast pages were for visitors who bought or signed up with those who didn't. It uses a random ID kept in the browser tab's session storage, deleted when the tab closes. No cookies, and nothing that identifies a person. The snippet stays the same: sites pick this up within about five minutes."
+            >
+              Track conversions
+            </CheckField>
+            <CheckField
+              id="s-console"
+              checked={form.data.capture_console}
+              onChange={(v) => form.setData("capture_console", v)}
+              hint="Also records console.error and console.warn calls on the Errors page, not just uncaught errors. Messages are cleaned of emails, long numbers and tokens before they're stored, but check your own logging doesn't print personal data. The snippet stays the same: sites pick this up within about five minutes."
+            >
+              Capture console errors and warnings
+            </CheckField>
+            <CheckField
+              id="s-spa"
+              checked={form.data.spa_enabled}
+              onChange={(v) => form.setData("spa_enabled", v)}
+              hint="For sites that change pages without a full reload (Hyvä checkout, PWA Studio, Next.js, Vue or React storefronts). Each route change becomes a page view of its own, marked “soft-navigation” in the Navigation filter, with its own LCP, INP and CLS and no TTFB. Chrome 151 and later report these; other browsers keep counting only full page loads. The first page's CLS and INP stop at the first route change instead of when the tab closes. The snippet stays the same: sites pick this up within about five minutes."
+            >
+              Track single-page-app navigations
+            </CheckField>
+          </FormGroup>
+          <FormGroup title="Lab tests" description="Scheduled Lighthouse runs in a test browser.">
+            <Field
+              label="Pages to lab-test"
+              htmlFor="s-lab"
+              hint="One full URL per line. Pick one page per important template. Leave empty to test the home page."
+              error={form.errors.lab_urls}
+            >
+              <Textarea
+                id="s-lab"
+                rows={4}
+                placeholder={"https://www.example.com/\nhttps://www.example.com/products/example"}
+                value={form.data.lab_urls}
+                onChange={set("lab_urls")}
+              />
+            </Field>
+            <Field
+              label="Also lab-test pages picked from real traffic"
+              htmlFor="s-lab-auto"
+              className="max-w-md"
+              hint={
+                <>
+                  The most-visited URL of each of the busiest page types over the last 7 days, refreshed once a day,
+                  tested along with the pages above.
+                  {labPicks && labPicks.length > 0 && (
+                    <span className="mt-1 block">
+                      Picked now:{" "}
+                      {labPicks.map((p, i) => (
+                        <span key={p.url}>
+                          {i > 0 && ", "}
+                          <Code>{p.url.replace(/^https?:\/\/[^/]+/, "") || "/"}</Code> ({p.type})
+                        </span>
+                      ))}
+                      .
+                    </span>
+                  )}
+                  {labPicks && labPicks.length === 0 && form.data.lab_auto > 0 && (
+                    <span className="mt-1 block">No pages picked yet: there are no page views in the last 7 days.</span>
+                  )}
+                </>
+              }
+              error={form.errors.lab_auto}
             >
               <NativeSelect
-                id="s-uptime-int"
-                value={form.data.uptime_interval}
-                onChange={(e) =>
-                  form.setData("uptime_interval", Number(e.target.value))
-                }
+                id="s-lab-auto"
+                value={form.data.lab_auto}
+                onChange={(e) => form.setData("lab_auto", Number(e.target.value))}
               >
-                {[1, 5, 15].map((n) => (
+                <option value={0}>Off</option>
+                {[3, 5, 10].map((n) => (
                   <option key={n} value={n}>
-                    {n === 1 ? "minute" : `${n} minutes`}
+                    Top {n} page types
                   </option>
                 ))}
               </NativeSelect>
             </Field>
-          </div>
-        )}
-        </FormGroup>
+            <Field
+              label="Lab test every"
+              htmlFor="s-interval"
+              error={form.errors.lab_interval_minutes}
+              className="max-w-48"
+            >
+              <NativeSelect
+                id="s-interval"
+                value={form.data.lab_interval_minutes}
+                onChange={(e) => form.setData("lab_interval_minutes", Number(e.target.value))}
+              >
+                {INTERVALS.map(([m, l]) => (
+                  <option key={m} value={m}>
+                    {l}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+          </FormGroup>
+          <FormGroup
+            title="Google data and competitors"
+            description="CrUX field data from Chrome users, PageSpeed Insights, and how you compare."
+          >
+            <Field
+              label="Competitors to benchmark in CrUX"
+              htmlFor="s-comp"
+              hint="One address per line. Each one adds two CrUX requests a day (mobile and desktop)."
+              error={form.errors.competitors}
+            >
+              <Textarea
+                id="s-comp"
+                rows={3}
+                placeholder="https://www.competitor.com"
+                value={form.data.competitors}
+                onChange={set("competitors")}
+              />
+            </Field>
+            <Field
+              label="CrUX API key for this site"
+              htmlFor="s-crux"
+              error={form.errors.crux_key}
+              hint={
+                <>
+                  {cruxOwn ? (
+                    "This site uses its own key."
+                  ) : cruxGlobal ? (
+                    <>
+                      Leave empty to use the default key from {settings("Settings")}. Add one to keep this site's CrUX
+                      usage in its own Google Cloud project.
+                    </>
+                  ) : (
+                    <>There's no default key in {settings("Settings")}, so this site gets no CrUX data without one.</>
+                  )}{" "}
+                  It's checked with Google before saving.
+                </>
+              }
+            >
+              <Input
+                id="s-crux"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={200}
+                placeholder={
+                  cruxOwn
+                    ? `Saved (${cruxOwn}), leave empty to keep it`
+                    : cruxGlobal
+                      ? "Optional: leave empty to use the default key"
+                      : "AIza…"
+                }
+                value={form.data.crux_key}
+                onChange={set("crux_key")}
+              />
+            </Field>
+            {cruxOwn && (
+              <CheckField
+                id="s-crux-remove"
+                checked={form.data.crux_remove}
+                onChange={(v) => form.setData("crux_remove", v)}
+              >
+                Remove this site's key{cruxGlobal ? " and use the default" : ""}
+              </CheckField>
+            )}
+            <CheckField
+              id="s-psi"
+              checked={form.data.psi_enabled}
+              onChange={(v) => form.setData("psi_enabled", v)}
+              hint="Once a day, and with “Run tests now”. A second opinion from Google's own servers, shown next to the lab results. It uses the CrUX key above, which also needs the PageSpeed Insights API allowed in Google Cloud. Each page costs one request per device per day."
+            >
+              Also run Google PageSpeed Insights on the lab pages
+            </CheckField>
+            <CheckField
+              id="s-lab-comp"
+              checked={form.data.lab_competitors}
+              onChange={(v) => form.setData("lab_competitors", v)}
+              hint="Once a day at a quiet time, the homepage of each competitor above (the first 5) goes through the same lab test as yours, so the Lab page can set your results beside theirs. Each one adds three Lighthouse runs per device per day to the lab queue. Their results never affect your scores, alerts or reports."
+            >
+              Also lab-test the competitors
+            </CheckField>
+            {form.data.lab_competitors && (
+              <div className="ml-6">
+                <CheckField
+                  id="s-lab-comp-desktop"
+                  checked={form.data.lab_competitors_desktop}
+                  onChange={(v) => form.setData("lab_competitors_desktop", v)}
+                  hint="Mobile is always tested. Desktop doubles the runs."
+                >
+                  Test desktop as well
+                </CheckField>
+              </div>
+            )}
+          </FormGroup>
+          <FormGroup title="Uptime">
+            <CheckField
+              id="s-uptime"
+              checked={form.data.uptime_enabled}
+              onChange={(v) => form.setData("uptime_enabled", v)}
+              hint="PerfWatch requests a page on the site from this server and records whether it answered, the status and how long it took. Two failed checks in a row count as down: people with regression alerts on get an email, the chat webhook gets a message, and again when it's back."
+            >
+              Check the site is up
+            </CheckField>
+            {form.data.uptime_enabled && (
+              <div className="ml-6 grid gap-3 sm:grid-cols-[1fr_12rem]">
+                <Field
+                  label="Page to check"
+                  htmlFor="s-uptime-path"
+                  error={form.errors.uptime_path}
+                  hint={
+                    <>
+                      A path on {form.data.origin || "the site"}. A small page such as <Code>/</Code> or a health check
+                      works best.
+                    </>
+                  }
+                >
+                  <Input
+                    id="s-uptime-path"
+                    maxLength={500}
+                    spellCheck={false}
+                    placeholder="/"
+                    value={form.data.uptime_path}
+                    onChange={set("uptime_path")}
+                  />
+                </Field>
+                <Field label="Every" htmlFor="s-uptime-int" error={form.errors.uptime_interval}>
+                  <NativeSelect
+                    id="s-uptime-int"
+                    value={form.data.uptime_interval}
+                    onChange={(e) => form.setData("uptime_interval", Number(e.target.value))}
+                  >
+                    {[1, 5, 15].map((n) => (
+                      <option key={n} value={n}>
+                        {n === 1 ? "minute" : `${n} minutes`}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              </div>
+            )}
+          </FormGroup>
         </MoreOptions>
         <div
           className={cn(
             "flex flex-wrap items-center gap-3",
-            exists && form.isDirty && "sticky bottom-0 z-[4] -mx-4 border-t bg-card/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6",
+            exists &&
+              form.isDirty &&
+              "sticky bottom-0 z-[4] -mx-4 border-t bg-card/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6",
           )}
         >
           <Button type="submit" disabled={form.processing}>
@@ -845,11 +826,7 @@ function Templates({ templates, urls }: Edit) {
               onChange={(e) => form.setData("name", e.target.value)}
             />
           </Field>
-          <Field
-            label="Path pattern"
-            htmlFor="t-pattern"
-            error={form.errors.pattern}
-          >
+          <Field label="Path pattern" htmlFor="t-pattern" error={form.errors.pattern}>
             <Input
               id="t-pattern"
               required
@@ -873,9 +850,8 @@ function Templates({ templates, urls }: Edit) {
           </Button>
         </form>
         <Hint>
-          <Code>*</Code> matches one path segment, <Code>**</Code> matches any
-          depth, and a pattern starting with <Code>~</Code> is a regular
-          expression.
+          <Code>*</Code> matches one path segment, <Code>**</Code> matches any depth, and a pattern starting with{" "}
+          <Code>~</Code> is a regular expression.
         </Hint>
       </div>
     </Section>
@@ -905,20 +881,11 @@ function Targets({ targets, pageTypes, urls }: Edit) {
               <TableBody>
                 {targets.map((t, i) => (
                   <TableRow key={i}>
-                    <TableCell className="font-medium">
-                      {t.type === "*" ? "Whole site" : t.type}
-                    </TableCell>
-                    <TableCell>
-                      {NAMES[t.metric as "lcp"] ?? t.metric}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {value(t.metric, t.value)}
-                    </TableCell>
+                    <TableCell className="font-medium">{t.type === "*" ? "Whole site" : t.type}</TableCell>
+                    <TableCell>{NAMES[t.metric as "lcp"] ?? t.metric}</TableCell>
+                    <TableCell className="text-right tabular-nums">{value(t.metric, t.value)}</TableCell>
                     <TableCell className="text-right">
-                      <ConfirmAction
-                        url={t.destroyUrl}
-                        title="Remove this target?"
-                      >
+                      <ConfirmAction url={t.destroyUrl} title="Remove this target?">
                         Remove
                       </ConfirmAction>
                     </TableCell>
@@ -939,11 +906,7 @@ function Targets({ targets, pageTypes, urls }: Edit) {
           }}
         >
           <Field label="Page type" htmlFor="g-type" error={form.errors.type}>
-            <NativeSelect
-              id="g-type"
-              value={form.data.type}
-              onChange={(e) => form.setData("type", e.target.value)}
-            >
+            <NativeSelect id="g-type" value={form.data.type} onChange={(e) => form.setData("type", e.target.value)}>
               <option value="*">Whole site</option>
               {pageTypes.map((t) => (
                 <option key={t} value={t}>
@@ -982,10 +945,9 @@ function Targets({ targets, pageTypes, urls }: Edit) {
           </Button>
         </form>
         <Hint>
-          Milliseconds for LCP, INP, FCP and TTFB (2000 = 2 s); a plain number
-          for CLS (0.05). Google's “good” limits are LCP 2500, INP 200, CLS 0.1,
-          FCP 1800 and TTFB 800. Saving a target for the same page type and
-          metric replaces it.
+          Milliseconds for LCP, INP, FCP and TTFB (2000 = 2 s); a plain number for CLS (0.05). Google's “good” limits
+          are LCP 2500, INP 200, CLS 0.1, FCP 1800 and TTFB 800. Saving a target for the same page type and metric
+          replaces it.
         </Hint>
       </div>
     </Section>
@@ -995,8 +957,7 @@ function Targets({ targets, pageTypes, urls }: Edit) {
 function Budgets({ budgets, budgetMetrics, labPaths, urls }: Edit) {
   const form = useForm({ path: "*", device: "*", metric: "js", value: "" });
   const metric = budgetMetrics.find((m) => m.key === form.data.metric);
-  const label = (key: string) =>
-    budgetMetrics.find((m) => m.key === key)?.label ?? key;
+  const label = (key: string) => budgetMetrics.find((m) => m.key === key)?.label ?? key;
   return (
     <Section
       id="budgets"
@@ -1020,25 +981,16 @@ function Budgets({ budgets, budgetMetrics, labPaths, urls }: Edit) {
                 {budgets.map((b, i) => (
                   <TableRow key={i}>
                     <TableCell className="font-medium">
-                      {b.path === "*" ? (
-                        "Every tested page"
-                      ) : (
-                        <Code>{b.path}</Code>
-                      )}
+                      {b.path === "*" ? "Every tested page" : <Code>{b.path}</Code>}
                     </TableCell>
-                    <TableCell>
-                      {b.device === "*" ? "Both" : b.device}
-                    </TableCell>
+                    <TableCell>{b.device === "*" ? "Both" : b.device}</TableCell>
                     <TableCell>{label(b.metric)}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {b.metric === "score" ? "at least " : "under "}
                       {b.text}
                     </TableCell>
                     <TableCell className="text-right">
-                      <ConfirmAction
-                        url={b.destroyUrl}
-                        title="Remove this budget?"
-                      >
+                      <ConfirmAction url={b.destroyUrl} title="Remove this budget?">
                         Remove
                       </ConfirmAction>
                     </TableCell>
@@ -1059,11 +1011,7 @@ function Budgets({ budgets, budgetMetrics, labPaths, urls }: Edit) {
           }}
         >
           <Field label="Page" htmlFor="b-path" error={form.errors.path}>
-            <NativeSelect
-              id="b-path"
-              value={form.data.path}
-              onChange={(e) => form.setData("path", e.target.value)}
-            >
+            <NativeSelect id="b-path" value={form.data.path} onChange={(e) => form.setData("path", e.target.value)}>
               <option value="*">Every tested page</option>
               {labPaths.map((p) => (
                 <option key={p} value={p}>
@@ -1097,11 +1045,7 @@ function Budgets({ budgets, budgetMetrics, labPaths, urls }: Edit) {
             </NativeSelect>
           </Field>
           <Field
-            label={
-              metric?.dir === "min"
-                ? "At least"
-                : `Limit${metric?.unit ? ` (${metric.unit})` : ""}`
-            }
+            label={metric?.dir === "min" ? "At least" : `Limit${metric?.unit ? ` (${metric.unit})` : ""}`}
             htmlFor="b-value"
             error={form.errors.value}
           >
@@ -1130,9 +1074,8 @@ function Budgets({ budgets, budgetMetrics, labPaths, urls }: Edit) {
           </Button>
         </form>
         <Hint>
-          Sizes are in KB of transfer (500 = 500 KB, 1024 = 1 MB); times in
-          milliseconds. A budget for one page beats one for every page, and
-          saving the same page, device and budget again replaces it.
+          Sizes are in KB of transfer (500 = 500 KB, 1024 = 1 MB); times in milliseconds. A budget for one page beats
+          one for every page, and saving the same page, device and budget again replaces it.
         </Hint>
       </div>
     </Section>
@@ -1151,10 +1094,7 @@ function ReportEmails({ reportMail, urls }: Edit) {
     >
       <div className="grid gap-4">
         {!reportMail.mailReady && (
-          <Hint>
-            Email isn't set up yet, so nothing will be sent. Set it up under
-            Settings, Email.
-          </Hint>
+          <Hint>Email isn't set up yet, so nothing will be sent. Set it up under Settings, Email.</Hint>
         )}
         <ErrorBox errors={[reportMail.error ?? undefined]} />
         <form
@@ -1164,11 +1104,7 @@ function ReportEmails({ reportMail, urls }: Edit) {
             form.put(urls.reportSchedule, { preserveScroll: true });
           }}
         >
-          <Field
-            label="Send to"
-            htmlFor="rm-recipients"
-            error={form.errors.recipients ?? firstError(form.errors)}
-          >
+          <Field label="Send to" htmlFor="rm-recipients" error={form.errors.recipients ?? firstError(form.errors)}>
             <Textarea
               id="rm-recipients"
               rows={3}
@@ -1195,9 +1131,7 @@ function ReportEmails({ reportMail, urls }: Edit) {
                 type="button"
                 variant="outline"
                 disabled={send.processing || !reportMail.mailReady}
-                onClick={() =>
-                  send.post(urls.reportSend, { preserveScroll: true })
-                }
+                onClick={() => send.post(urls.reportSend, { preserveScroll: true })}
               >
                 Send last month's report now
               </Button>
@@ -1231,8 +1165,7 @@ function AlertWebhookSection({ webhook, globalWebhook, urls }: Edit) {
         <p className="text-sm">
           {webhook ? (
             <>
-              <strong>Posting to {webhook.kind}</strong> at{" "}
-              <Code>{webhook.masked}</Code>.
+              <strong>Posting to {webhook.kind}</strong> at <Code>{webhook.masked}</Code>.
             </>
           ) : (
             <>
@@ -1244,9 +1177,7 @@ function AlertWebhookSection({ webhook, globalWebhook, urls }: Edit) {
           )}
         </p>
         <Field
-          label={
-            webhook ? "Replace with a new webhook address" : "Webhook address"
-          }
+          label={webhook ? "Replace with a new webhook address" : "Webhook address"}
           htmlFor="sw-url"
           error={form.errors.url}
           hint="A Slack incoming webhook, a Teams Workflows webhook or a Discord channel webhook. PerfWatch posts a hello when you save, to check it."
@@ -1265,25 +1196,14 @@ function AlertWebhookSection({ webhook, globalWebhook, urls }: Edit) {
           <NativeSelect
             id="sw-mode"
             value={form.data.mode}
-            onChange={(e) =>
-              form.setData("mode", e.target.value as "also" | "instead")
-            }
+            onChange={(e) => form.setData("mode", e.target.value as "also" | "instead")}
           >
-            <option value="also">
-              Post here as well as the install-wide channel
-            </option>
-            <option value="instead">
-              Post here instead of the install-wide channel
-            </option>
+            <option value="also">Post here as well as the install-wide channel</option>
+            <option value="instead">Post here instead of the install-wide channel</option>
           </NativeSelect>
         </Field>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="submit"
-            disabled={
-              form.processing || (!webhook && form.data.url.trim() === "")
-            }
-          >
+          <Button type="submit" disabled={form.processing || (!webhook && form.data.url.trim() === "")}>
             {form.processing ? "Checking…" : "Save"}
           </Button>
           {webhook && (
@@ -1345,11 +1265,7 @@ function StatusPage({ statusPage: sp }: Edit) {
         >
           Turn on the public status page
         </CheckField>
-        <Field
-          label="Title"
-          htmlFor="sp-title"
-          hint="Leave empty to use the site name."
-        >
+        <Field label="Title" htmlFor="sp-title" hint="Leave empty to use the site name.">
           <Input
             id="sp-title"
             maxLength={100}
@@ -1357,11 +1273,7 @@ function StatusPage({ statusPage: sp }: Edit) {
             onChange={(e) => form.setData("title", e.target.value)}
           />
         </Field>
-        <CheckField
-          id="sp-ms"
-          checked={form.data.response_times}
-          onChange={(v) => form.setData("response_times", v)}
-        >
+        <CheckField id="sp-ms" checked={form.data.response_times} onChange={(v) => form.setData("response_times", v)}>
           Show response times
         </CheckField>
         <CheckField
@@ -1418,9 +1330,7 @@ function Sharing({ shares, shareUrl, urls }: Edit) {
       <div className="grid gap-4">
         {shareUrl && (
           <div className="grid gap-1.5">
-            <p className="text-sm font-medium">
-              Your new link. Copy it now: it won't be shown again.
-            </p>
+            <p className="text-sm font-medium">Your new link. Copy it now: it won't be shown again.</p>
             <CopyBlock text={shareUrl} />
           </div>
         )}
@@ -1441,11 +1351,7 @@ function Sharing({ shares, shareUrl, urls }: Edit) {
                   <TableRow key={l.id}>
                     <TableCell className="font-medium">{l.label}</TableCell>
                     <TableCell>{l.created}</TableCell>
-                    <TableCell>
-                      {l.expires ?? (
-                        <span className="text-muted-foreground">Expired</span>
-                      )}
-                    </TableCell>
+                    <TableCell>{l.expires ?? <span className="text-muted-foreground">Expired</span>}</TableCell>
                     <TableCell>{l.lastUsed}</TableCell>
                     <TableCell className="text-right">
                       <ConfirmAction
@@ -1473,11 +1379,7 @@ function Sharing({ shares, shareUrl, urls }: Edit) {
             });
           }}
         >
-          <Field
-            label="Who it's for"
-            htmlFor="sh-label"
-            error={form.errors.label}
-          >
+          <Field label="Who it's for" htmlFor="sh-label" error={form.errors.label}>
             <Input
               id="sh-label"
               required
@@ -1488,11 +1390,7 @@ function Sharing({ shares, shareUrl, urls }: Edit) {
             />
           </Field>
           <Field label="Expires" htmlFor="sh-days" error={form.errors.days}>
-            <NativeSelect
-              id="sh-days"
-              value={form.data.days}
-              onChange={(e) => form.setData("days", e.target.value)}
-            >
+            <NativeSelect id="sh-days" value={form.data.days} onChange={(e) => form.setData("days", e.target.value)}>
               <option value="30">In 30 days</option>
               <option value="7">In 7 days</option>
               <option value="90">In 90 days</option>
@@ -1505,9 +1403,8 @@ function Sharing({ shares, shareUrl, urls }: Edit) {
           </Button>
         </form>
         <Hint>
-          The link is shown once, when it's created. PerfWatch keeps only a
-          fingerprint of it, so a lost link can't be shown again: turn it off
-          and make a new one.
+          The link is shown once, when it's created. PerfWatch keeps only a fingerprint of it, so a lost link can't be
+          shown again: turn it off and make a new one.
         </Hint>
       </div>
     </Section>
@@ -1533,7 +1430,8 @@ function MoreOptions({ open, children }: { open: boolean; children: ReactNode })
   return (
     <details className="group grid gap-8 border-t pt-6">
       <summary className="cursor-pointer text-sm font-medium text-primary select-none hover:underline">
-        More options <span className="font-normal text-muted-foreground">(you can change these later in Site settings)</span>
+        More options{" "}
+        <span className="font-normal text-muted-foreground">(you can change these later in Site settings)</span>
       </summary>
       <div className="mt-6 grid gap-8">{children}</div>
     </details>

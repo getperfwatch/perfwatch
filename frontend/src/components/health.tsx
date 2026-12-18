@@ -8,7 +8,12 @@ import { cn } from "@/lib/utils";
 
 /** Status levels borrow the rating shapes and colours, so they never rest on colour alone. */
 export const LEVEL_RATING: Record<HealthLevel, Rating> = { ok: "good", warn: "ni", down: "poor", off: "none" };
-export const LEVEL_WORD: Record<HealthLevel, string> = { ok: "Working", warn: "Needs a look", down: "Down", off: "Not set up" };
+export const LEVEL_WORD: Record<HealthLevel, string> = {
+  ok: "Working",
+  warn: "Needs a look",
+  down: "Down",
+  off: "Not set up",
+};
 
 export function LevelMark({ level, className }: { level: HealthLevel; className?: string }) {
   const r = LEVEL_RATING[level];

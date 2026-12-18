@@ -1,27 +1,9 @@
 import { useState } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartFrame, TipBox, TipRow } from "@/components/chart-kit";
 import { Empty, Section, Tag } from "@/components/kit";
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/ui/chart";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { int, maybe, num, value } from "@/lib/fmt";
 import { cn } from "@/lib/utils";
@@ -62,19 +44,11 @@ const host = (origin: string) => origin.replace(/^https?:\/\//, "");
 const bytes = (b: unknown) => {
   const n = num(b);
   if (!n) return "–";
-  return n >= 1048576
-    ? `${(n / 1048576).toFixed(1)} MB`
-    : `${int(n / 1024)} KB`;
+  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${int(n / 1024)} KB`;
 };
 
 /** The site's homepage lab results beside each competitor's, with a 30-day score trend. */
-export function CompetitorComparison({
-  data,
-  settingsHref,
-}: {
-  data: CompetitorLab;
-  settingsHref: string | null;
-}) {
+export function CompetitorComparison({ data, settingsHref }: { data: CompetitorLab; settingsHref: string | null }) {
   const [device, setDevice] = useState(data.devices[0] ?? "mobile");
   if (!data.enabled && !data.rows.some((r) => !r.you && r.score !== null)) {
     return null;
@@ -85,9 +59,7 @@ export function CompetitorComparison({
   const colour = (k: string) => COLOURS[keys.indexOf(k) % COLOURS.length];
   const label = (r: CompetitorRow) => (r.you ? "You" : host(r.origin));
   const anyData = rows.some((r) => r.score !== null);
-  const config = Object.fromEntries(
-    rows.map((r) => [r.key, { label: label(r), color: colour(r.key) }]),
-  );
+  const config = Object.fromEntries(rows.map((r) => [r.key, { label: label(r), color: colour(r.key) }]));
 
   return (
     <Section
@@ -115,8 +87,7 @@ export function CompetitorComparison({
       {!anyData ? (
         <Empty>
           No competitor results yet. The first tests run overnight
-          {settingsHref ? " after you turn them on" : ""}; the site's own
-          homepage needs a lab test too.
+          {settingsHref ? " after you turn them on" : ""}; the site's own homepage needs a lab test too.
         </Empty>
       ) : (
         <div className="space-y-6">
@@ -144,10 +115,7 @@ export function CompetitorComparison({
                       />
                       {r.you ? (
                         <>
-                          <strong>You</strong>{" "}
-                          <span className="text-muted-foreground">
-                            {host(r.origin)}
-                          </span>
+                          <strong>You</strong> <span className="text-muted-foreground">{host(r.origin)}</span>
                         </>
                       ) : (
                         host(r.origin)
@@ -157,18 +125,10 @@ export function CompetitorComparison({
                   <TableCell className="text-right tabular-nums">
                     {maybe(r.score) === null ? "–" : Math.round(num(r.score))}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {value("lcp", r.lcp)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {value("tbt", r.tbt)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {value("cls", r.cls)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {bytes(r.page_bytes)}
-                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{value("lcp", r.lcp)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{value("tbt", r.tbt)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{value("cls", r.cls)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{bytes(r.page_bytes)}</TableCell>
                   <TableCell className="text-right text-muted-foreground">
                     {r.last_run ? String(r.last_run).slice(0, 16) : "–"}
                   </TableCell>
@@ -183,17 +143,13 @@ export function CompetitorComparison({
               { label: "Day (UTC)", get: (r) => r.t },
               ...rows.map((r) => ({
                 label: label(r),
-                get: (t: (typeof trend)[number]) =>
-                  t[r.key] as number | undefined,
+                get: (t: (typeof trend)[number]) => t[r.key] as number | undefined,
                 num: true,
               })),
             ]}
           >
             <ChartContainer config={config} className="aspect-auto h-52 w-full">
-              <LineChart
-                data={trend}
-                margin={{ top: 16, right: 12, left: 0, bottom: 0 }}
-              >
+              <LineChart data={trend} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis
                   dataKey="t"
@@ -202,13 +158,7 @@ export function CompetitorComparison({
                   axisLine={false}
                   minTickGap={24}
                 />
-                <YAxis
-                  width={32}
-                  domain={[0, 100]}
-                  ticks={[0, 25, 50, 75, 100]}
-                  tickLine={false}
-                  axisLine={false}
-                />
+                <YAxis width={32} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} />
                 {rows.map((r) => (
                   <Line
                     key={r.key}
@@ -225,8 +175,7 @@ export function CompetitorComparison({
                 <Tooltip
                   cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
                   content={({ active, payload }) => {
-                    const d = payload?.[0]?.payload as
-                      (typeof trend)[number] | undefined;
+                    const d = payload?.[0]?.payload as (typeof trend)[number] | undefined;
                     if (!active || !d) return null;
                     return (
                       <TipBox title={d.t}>

@@ -12,7 +12,9 @@ export function useBrandName(): string {
 export function BrandMark({ className }: { className?: string }) {
   const icon = usePage<SharedProps>().props.appBrand?.icon;
   if (icon) {
-    return <img src={icon} alt="" className={cn("aspect-square size-8 shrink-0 rounded-lg object-contain", className)} />;
+    return (
+      <img src={icon} alt="" className={cn("aspect-square size-8 shrink-0 rounded-lg object-contain", className)} />
+    );
   }
   return (
     <span

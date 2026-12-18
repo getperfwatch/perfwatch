@@ -12,7 +12,10 @@ const THIRD = ["#c8312b", "#d0632c", "#d08a2c", "#b8a12a", "#8b74d6", "#6f6f69"]
 export default function ThirdParties(props: ShellProps & { scripts: Row[] }) {
   const { scripts, thresholds } = props;
   const third = scripts.filter((s) => num(s.third_party));
-  const totalMs = Math.max(1, scripts.reduce((a, s) => a + num(s.script_ms), 0));
+  const totalMs = Math.max(
+    1,
+    scripts.reduce((a, s) => a + num(s.script_ms), 0),
+  );
   const share = Math.round((100 * third.reduce((a, s) => a + num(s.script_ms), 0)) / totalMs);
   const r = share >= 50 ? "poor" : share >= 25 ? "ni" : "good";
   const top = scripts.slice(0, 6);
@@ -37,9 +40,15 @@ export default function ThirdParties(props: ShellProps & { scripts: Row[] }) {
                 </span>
               </Stat>
               <Stat label="Third-party hosts seen">{third.length}</Stat>
-              <Stat label="Slow interactions with a third-party script on top">{int(third.reduce((a, s) => a + num(s.slow), 0))}</Stat>
+              <Stat label="Slow interactions with a third-party script on top">
+                {int(third.reduce((a, s) => a + num(s.slow), 0))}
+              </Stat>
             </div>
-            <div className="mt-5 flex h-8 w-full gap-0.5 overflow-hidden rounded-md" role="img" aria-label={top.map((s) => `${s.host} ${Math.round((100 * num(s.script_ms)) / totalMs)}%`).join(", ")}>
+            <div
+              className="mt-5 flex h-8 w-full gap-0.5 overflow-hidden rounded-md"
+              role="img"
+              aria-label={top.map((s) => `${s.host} ${Math.round((100 * num(s.script_ms)) / totalMs)}%`).join(", ")}
+            >
               {top.map((s, i) => {
                 const w = (100 * num(s.script_ms)) / totalMs;
                 return (
@@ -57,7 +66,10 @@ export default function ThirdParties(props: ShellProps & { scripts: Row[] }) {
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {top.map((s, i) => (
                 <span key={String(s.host)} className="inline-flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-[3px]" style={{ background: num(s.third_party) ? THIRD[i] : "var(--s-lcp)" }} />
+                  <span
+                    className="size-2.5 rounded-[3px]"
+                    style={{ background: num(s.third_party) ? THIRD[i] : "var(--s-lcp)" }}
+                  />
                   {s.host} · {Math.round((100 * num(s.script_ms)) / totalMs)}%{num(s.third_party) ? "" : " (yours)"}
                 </span>
               ))}

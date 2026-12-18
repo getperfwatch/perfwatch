@@ -20,7 +20,15 @@ export default function ForgotPassword() {
       >
         <Flash status={flash?.status} />
         <Field label="Email" htmlFor="email" error={form.errors.email}>
-          <Input id="email" type="email" required autoFocus autoComplete="username" value={form.data.email} onChange={(e) => form.setData("email", e.target.value)} />
+          <Input
+            id="email"
+            type="email"
+            required
+            autoFocus
+            autoComplete="username"
+            value={form.data.email}
+            onChange={(e) => form.setData("email", e.target.value)}
+          />
         </Field>
         <Button type="submit" className="w-full" disabled={form.processing}>
           Send reset link

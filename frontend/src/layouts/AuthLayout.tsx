@@ -5,7 +5,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ThemeToggle } from "@/layouts/AppShell";
 
 /** Centered card for signing in and first-run setup. */
-export function AuthLayout({ title, description, children }: { title: string; description: ReactNode; children: ReactNode }) {
+export function AuthLayout({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: ReactNode;
+  children: ReactNode;
+}) {
   const brandName = useBrandName();
   return (
     <div className="flex min-h-svh flex-col bg-muted/40">

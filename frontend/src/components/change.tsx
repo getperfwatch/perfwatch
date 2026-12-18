@@ -4,7 +4,17 @@ import type { Row } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** p75 before → after for one metric, with the change when both sides have enough views. */
-export function Change({ m, before, after, thresholds }: { m: string; before: Row; after: Row; thresholds: Thresholds }) {
+export function Change({
+  m,
+  before,
+  after,
+  thresholds,
+}: {
+  m: string;
+  before: Row;
+  after: Row;
+  thresholds: Thresholds;
+}) {
   if (!num(before[`${m}_n`]) || !num(after[`${m}_n`])) return <span className="text-muted-foreground">–</span>;
   const d = delta(after, before, m);
   return (
@@ -15,7 +25,10 @@ export function Change({ m, before, after, thresholds }: { m: string; before: Ro
       </span>
       <RatingPill rating={rating(thresholds, m, after[m])}>{value(m, after[m])}</RatingPill>
       {d === null ? (
-        <span className="text-xs text-muted-foreground" title="Under 30 views on one side, so the change isn't reliable">
+        <span
+          className="text-xs text-muted-foreground"
+          title="Under 30 views on one side, so the change isn't reliable"
+        >
           few views
         </span>
       ) : Math.abs(d) < 5 ? (
@@ -29,4 +42,5 @@ export function Change({ m, before, after, thresholds }: { m: string; before: Ro
   );
 }
 
-export const CHANGE_HINT = '▲ worse and ▼ better are changes in p75 of 5% or more. "Few views" means one side has under 30, too few to trust.';
+export const CHANGE_HINT =
+  '▲ worse and ▼ better are changes in p75 of 5% or more. "Few views" means one side has under 30, too few to trust.';

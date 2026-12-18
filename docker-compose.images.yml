@@ -33,7 +33,7 @@ x-env: &env
   LAB_THROTTLING: ${LAB_THROTTLING:-simulate}
 
 x-app: &app
-  image: ${PERFWATCH_REGISTRY:-ghcr.io/benwake1}/perfwatch-app:${PERFWATCH_VERSION:-latest}
+  image: ${PERFWATCH_REGISTRY:-ghcr.io/getperfwatch}/perfwatch-app:${PERFWATCH_VERSION:-latest}
   # Every other setting (mail, alerts, SSO...): Portainer writes the stack's
   # variables to stack.env; elsewhere, a .env file next to this one.
   env_file:
@@ -75,7 +75,7 @@ services:
 
   # Runs Lighthouse in headless Chromium for queued lab tests.
   lab-worker:
-    image: ${PERFWATCH_REGISTRY:-ghcr.io/benwake1}/perfwatch-lab-worker:${PERFWATCH_VERSION:-latest}
+    image: ${PERFWATCH_REGISTRY:-ghcr.io/getperfwatch}/perfwatch-lab-worker:${PERFWATCH_VERSION:-latest}
     restart: unless-stopped
     shm_size: 1gb
     environment:

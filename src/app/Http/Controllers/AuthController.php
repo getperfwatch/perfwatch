@@ -17,6 +17,24 @@ class AuthController extends Controller
     /** Failed sign-ins for one email in 15 minutes before it's locked for the rest of them. */
     public const FAILS_PER_ACCOUNT = 10;
 
+    public const SETUP_HELP = 'Use the link the setup script printed, or run: docker compose exec app php artisan perf:setup-link. '
+        .'You can also create the admin from the server: docker compose exec app php artisan perf:user you@example.com --admin';
+
+    /**
+     * Whether this request may create the first admin. In production it needs SETUP_TOKEN (from the setup link), so
+     * whoever finds a new server first can't claim it; with no SETUP_TOKEN set, only perf:user can. Once a user
+     * exists /setup is gone, so a leaked link is useless. Other environments (local, testing) need no token.
+     */
+    public static function setupAllowed(string $given): bool
+    {
+        if (! app()->environment('production')) {
+            return true;
+        }
+        $token = (string) config('perf.setup_token');
+
+        return $token !== '' && $given !== '' && hash_equals($token, $given);
+    }
+
     public function showLogin(Request $request)
     {
         // Fresh install: create the first admin instead.
@@ -88,16 +106,22 @@ class AuthController extends Controller
         return redirect()->route('login');
     }
 
-    public function showSetup()
+    public function showSetup(Request $request)
     {
         abort_if(User::query()->exists(), 404);
+        $token = (string) $request->query('token', '');
 
-        return Inertia::render('Setup');
+        return Inertia::render('Setup', self::setupAllowed($token) ? ['token' => $token] : ['locked' => true]);
     }
 
     public function setup(Request $request)
     {
         abort_if(User::query()->exists(), 404);
+        if (! self::setupAllowed((string) $request->input('token', ''))) {
+            Audit::record('auth.setup_refused', null, []);
+
+            return back()->withErrors(['token' => self::SETUP_HELP]);
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],

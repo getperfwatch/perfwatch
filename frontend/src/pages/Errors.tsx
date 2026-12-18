@@ -67,7 +67,8 @@ export const KIND_LABELS: Record<string, string> = {
 };
 
 const pct = (a: unknown, b: unknown) => (num(b) ? (100 * num(a)) / num(b) : null);
-const pctText = (p: number | null) => (p === null ? "–" : p > 0 && p < 0.1 ? "<0.1%" : p > 0 && p < 10 ? `${p.toFixed(1)}%` : `${Math.round(p)}%`);
+const pctText = (p: number | null) =>
+  p === null ? "–" : p > 0 && p < 0.1 ? "<0.1%" : p > 0 && p < 10 ? `${p.toFixed(1)}%` : `${Math.round(p)}%`;
 const ms = (v: unknown) => (v == null ? "–" : `${int(num(v))} ms`);
 
 export function KindTag({ kind }: { kind: string }) {
@@ -89,10 +90,26 @@ export default function Errors(props: Props) {
       intro="JavaScript errors, failed requests and browser warnings from real visitors, grouped so the same problem counts once however many times it happened. Messages are cleaned of emails, long numbers and tokens before they're stored."
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Page views with a JavaScript error" value={pctText(pct(s.js_views, views))} detail={`${int(num(s.js_views))} of ${int(views)} page views`} />
-        <StatCard label="Distinct JavaScript errors" value={int(num(s.js_issues))} detail="Grouped by message and file" />
-        <StatCard label="Page views with a failed request" value={pctText(pct(s.request_views, views))} detail={`${int(num(s.request_issues))} different URLs`} />
-        <StatCard label="Warnings & browser reports" value={int(num(s.report_issues))} detail={`On ${int(num(s.report_views))} page views`} />
+        <StatCard
+          label="Page views with a JavaScript error"
+          value={pctText(pct(s.js_views, views))}
+          detail={`${int(num(s.js_views))} of ${int(views)} page views`}
+        />
+        <StatCard
+          label="Distinct JavaScript errors"
+          value={int(num(s.js_issues))}
+          detail="Grouped by message and file"
+        />
+        <StatCard
+          label="Page views with a failed request"
+          value={pctText(pct(s.request_views, views))}
+          detail={`${int(num(s.request_issues))} different URLs`}
+        />
+        <StatCard
+          label="Warnings & browser reports"
+          value={int(num(s.report_issues))}
+          detail={`On ${int(num(s.report_views))} page views`}
+        />
       </div>
 
       <ErrorTrend trend={trend} deploys={deploys} />
@@ -105,7 +122,8 @@ export default function Errors(props: Props) {
             {latestRelease && (
               <>
                 {" "}
-                <Tag className="border-poor/50 text-poor">new</Tag> means first seen after release <Code>{latestRelease.release}</Code> ({latestRelease.t} UTC).
+                <Tag className="border-poor/50 text-poor">new</Tag> means first seen after release{" "}
+                <Code>{latestRelease.release}</Code> ({latestRelease.t} UTC).
               </>
             )}
           </>
@@ -113,7 +131,14 @@ export default function Errors(props: Props) {
         action={
           <div className="flex flex-wrap gap-1" role="tablist">
             {(Object.keys(TABS) as Tab[]).map((t) => (
-              <Button key={t} size="sm" variant={tab === t ? "secondary" : "ghost"} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+              <Button
+                key={t}
+                size="sm"
+                variant={tab === t ? "secondary" : "ghost"}
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+              >
                 {TABS[t].label} <span className="text-muted-foreground tabular-nums">{count(t)}</span>
               </Button>
             ))}
@@ -121,7 +146,11 @@ export default function Errors(props: Props) {
         }
       >
         {shown.length === 0 ? (
-          <Empty>{groups.length === 0 ? "Nothing reported in this range." : `No ${TABS[tab].label.toLowerCase()} in this range.`}</Empty>
+          <Empty>
+            {groups.length === 0
+              ? "Nothing reported in this range."
+              : `No ${TABS[tab].label.toLowerCase()} in this range.`}
+          </Empty>
         ) : (
           <GroupTable groups={shown} views={views} props={props} />
         )}
@@ -140,9 +169,14 @@ export default function Errors(props: Props) {
         )}
       </Section>
 
-      <Section title="Web fonts" description="Fonts real visitors downloaded and when the slowest quarter got them, in milliseconds from navigation start. A font that lands after the first paint can make text invisible or swap in late.">
+      <Section
+        title="Web fonts"
+        description="Fonts real visitors downloaded and when the slowest quarter got them, in milliseconds from navigation start. A font that lands after the first paint can make text invisible or swap in late."
+      >
         {fonts.length === 0 ? (
-          <Empty>No font downloads reported yet. Fonts are collected from the tracking script's resource timings.</Empty>
+          <Empty>
+            No font downloads reported yet. Fonts are collected from the tracking script's resource timings.
+          </Empty>
         ) : (
           <div className="overflow-x-auto">
             <Table>
@@ -160,15 +194,19 @@ export default function Errors(props: Props) {
                 {fonts.map((f) => (
                   <TableRow key={String(f.url)}>
                     <TableCell className="max-w-96">
-                      <Code className="break-all">
-                        {trimUrl(f.url, 80)}
-                      </Code>
+                      <Code className="break-all">{trimUrl(f.url, 80)}</Code>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{int(num(f.views))}</TableCell>
                     <TableCell className="text-right tabular-nums">{ms(f.dur_p75)}</TableCell>
                     <TableCell className="text-right tabular-nums">{ms(f.end_p75)}</TableCell>
-                    <TableCell className={cn("text-right tabular-nums", num(pct(f.after_fcp, f.views)) > 25 && "text-poor")}>{pctText(pct(f.after_fcp, f.views))}</TableCell>
-                    <TableCell className="text-right tabular-nums">{num(f.bytes) ? `${Math.round(num(f.bytes) / 1024)} KB` : "–"}</TableCell>
+                    <TableCell
+                      className={cn("text-right tabular-nums", num(pct(f.after_fcp, f.views)) > 25 && "text-poor")}
+                    >
+                      {pctText(pct(f.after_fcp, f.views))}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {num(f.bytes) ? `${Math.round(num(f.bytes) / 1024)} KB` : "–"}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -201,7 +239,12 @@ function GroupTable({ groups, views, props }: { groups: Group[]; views: number; 
                 <TableRow className="cursor-pointer align-top" onClick={() => setOpen(isOpen ? null : g.fingerprint)}>
                   <TableCell className="max-w-[40rem] whitespace-normal">
                     <div className="flex items-start gap-2">
-                      <button type="button" className="mt-0.5 text-muted-foreground" aria-expanded={isOpen} aria-label={isOpen ? "Hide details" : "Show details"}>
+                      <button
+                        type="button"
+                        className="mt-0.5 text-muted-foreground"
+                        aria-expanded={isOpen}
+                        aria-label={isOpen ? "Hide details" : "Show details"}
+                      >
                         {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                       </button>
                       <div className="grid min-w-0 gap-1">
@@ -221,10 +264,13 @@ function GroupTable({ groups, views, props }: { groups: Group[]; views: number; 
                     </div>
                   </TableCell>
                   <TableCell className="text-right whitespace-nowrap tabular-nums">
-                    {int(num(g.views))} <span className="text-xs text-muted-foreground">{pctText(pct(g.views, views))}</span>
+                    {int(num(g.views))}{" "}
+                    <span className="text-xs text-muted-foreground">{pctText(pct(g.views, views))}</span>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{int(num(g.occurrences))}</TableCell>
-                  <TableCell className="text-right text-xs whitespace-nowrap text-muted-foreground">{g.last_seen}</TableCell>
+                  <TableCell className="text-right text-xs whitespace-nowrap text-muted-foreground">
+                    {g.last_seen}
+                  </TableCell>
                 </TableRow>
                 {isOpen && (
                   <TableRow className="hover:bg-transparent">
@@ -254,9 +300,17 @@ function GroupDetail({ g, props }: { g: Group; props: Props }) {
   return (
     <div className="grid gap-4 py-2 pl-6">
       {g.stack ? (
-        <ScrollPre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{g.stack}</ScrollPre>
+        <ScrollPre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+          {g.stack}
+        </ScrollPre>
       ) : (
-        g.kind === "error" && !g.source && <Hint>No stack: errors from scripts on another domain show only “Script error.” unless the script tag has crossorigin and the server sends CORS headers.</Hint>
+        g.kind === "error" &&
+        !g.source && (
+          <Hint>
+            No stack: errors from scripts on another domain show only “Script error.” unless the script tag has
+            crossorigin and the server sends CORS headers.
+          </Hint>
+        )
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {lists
@@ -303,10 +357,16 @@ function StatCard({ label, value: v, detail }: { label: string; value: string; d
 }
 
 function ErrorTrend({ trend, deploys }: { trend: Point[]; deploys: Props["deploys"] }) {
-  const config = { js: { label: "JavaScript error", color: "var(--s-cls)" }, requests: { label: "Failed request", color: "var(--s-inp)" } };
+  const config = {
+    js: { label: "JavaScript error", color: "var(--s-cls)" },
+    requests: { label: "Failed request", color: "var(--s-inp)" },
+  };
   const times = trend.map((r) => r.t);
   return (
-    <Section title="Over time" description="Share of page views that hit at least one problem. Release markers show whether a deploy brought errors with it.">
+    <Section
+      title="Over time"
+      description="Share of page views that hit at least one problem. Release markers show whether a deploy brought errors with it."
+    >
       {trend.filter((r) => num(r.views) > 0).length < 2 ? (
         <Empty>Not enough data for a trend yet.</Empty>
       ) : (
@@ -326,8 +386,23 @@ function ErrorTrend({ trend, deploys }: { trend: Point[]; deploys: Props["deploy
               <XAxis dataKey="t" tickLine={false} axisLine={false} minTickGap={32} tickFormatter={shortLabel} />
               <YAxis width={40} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} />
               {markerLines(deploys, times)}
-              <Line dataKey="js" stroke="var(--color-js)" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-              <Line dataKey="requests" stroke="var(--color-requests)" strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls isAnimationActive={false} />
+              <Line
+                dataKey="js"
+                stroke="var(--color-js)"
+                strokeWidth={2}
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
+              <Line
+                dataKey="requests"
+                stroke="var(--color-requests)"
+                strokeWidth={2}
+                strokeDasharray="6 4"
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
               <Tooltip
                 cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
                 content={({ active, payload }) => {
@@ -335,8 +410,17 @@ function ErrorTrend({ trend, deploys }: { trend: Point[]; deploys: Props["deploy
                   if (!active || !d) return null;
                   return (
                     <TipBox title={d.t}>
-                      <TipRow swatch="var(--s-cls)" label="With a JavaScript error" value={d.js == null ? "–" : `${d.js}%`} />
-                      <TipRow swatch="var(--s-inp)" dashed label="With a failed request" value={d.requests == null ? "–" : `${d.requests}%`} />
+                      <TipRow
+                        swatch="var(--s-cls)"
+                        label="With a JavaScript error"
+                        value={d.js == null ? "–" : `${d.js}%`}
+                      />
+                      <TipRow
+                        swatch="var(--s-inp)"
+                        dashed
+                        label="With a failed request"
+                        value={d.requests == null ? "–" : `${d.requests}%`}
+                      />
                       <TipRow label="Page views" value={int(num(d.views))} />
                     </TipBox>
                   );

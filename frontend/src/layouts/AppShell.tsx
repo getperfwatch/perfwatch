@@ -73,11 +73,32 @@ import { metricPath, withFilters } from "@/lib/filters";
 import { PLAIN } from "@/lib/fmt";
 import type { Nav, SharedProps, ShellProps } from "@/lib/types";
 
-type NavItem = { key: string; label: string; short?: string; tooltip?: string; href: string; icon: typeof Gauge; badge?: number };
+type NavItem = {
+  key: string;
+  label: string;
+  short?: string;
+  tooltip?: string;
+  href: string;
+  icon: typeof Gauge;
+  badge?: number;
+};
 type NavGroup = { id: string; label?: string; items: NavItem[]; collapsed?: boolean };
 
 /** Pages that don't use the dashboard filters. */
-const NO_FILTERS = ["install", "lab", "crux", "uptime", "releases", "settings", "checks", "experiments", "flows", "accessibility", "report", "help"];
+const NO_FILTERS = [
+  "install",
+  "lab",
+  "crux",
+  "uptime",
+  "releases",
+  "settings",
+  "checks",
+  "experiments",
+  "flows",
+  "accessibility",
+  "report",
+  "help",
+];
 
 export function AppShell({
   shell,
@@ -101,16 +122,62 @@ export function AppShell({
   // Four groups, most used first. The last two start folded so the everyday pages stand out;
   // the group holding the current page is always open.
   const groups: NavGroup[] = [
-    { id: "home", items: [{ key: "overview", label: "Overview", href: keep(routes.overview), icon: LayoutDashboard, badge: shell.noticeCount }] },
+    {
+      id: "home",
+      items: [
+        {
+          key: "overview",
+          label: "Overview",
+          href: keep(routes.overview),
+          icon: LayoutDashboard,
+          badge: shell.noticeCount,
+        },
+      ],
+    },
     {
       id: "vitals",
       label: "Web Vitals",
       items: [
-        { key: "lcp", label: PLAIN.lcp, short: "LCP", tooltip: "Largest Contentful Paint", href: keep(metricPath(routes, "lcp")), icon: Eye },
-        { key: "inp", label: PLAIN.inp, short: "INP", tooltip: "Interaction to Next Paint", href: keep(metricPath(routes, "inp")), icon: MousePointerClick },
-        { key: "cls", label: PLAIN.cls, short: "CLS", tooltip: "Cumulative Layout Shift", href: keep(metricPath(routes, "cls")), icon: Move },
-        { key: "fcp", label: PLAIN.fcp, short: "FCP", tooltip: "First Contentful Paint", href: keep(metricPath(routes, "fcp")), icon: Timer },
-        { key: "ttfb", label: PLAIN.ttfb, short: "TTFB", tooltip: "Time to First Byte", href: keep(metricPath(routes, "ttfb")), icon: Server },
+        {
+          key: "lcp",
+          label: PLAIN.lcp,
+          short: "LCP",
+          tooltip: "Largest Contentful Paint",
+          href: keep(metricPath(routes, "lcp")),
+          icon: Eye,
+        },
+        {
+          key: "inp",
+          label: PLAIN.inp,
+          short: "INP",
+          tooltip: "Interaction to Next Paint",
+          href: keep(metricPath(routes, "inp")),
+          icon: MousePointerClick,
+        },
+        {
+          key: "cls",
+          label: PLAIN.cls,
+          short: "CLS",
+          tooltip: "Cumulative Layout Shift",
+          href: keep(metricPath(routes, "cls")),
+          icon: Move,
+        },
+        {
+          key: "fcp",
+          label: PLAIN.fcp,
+          short: "FCP",
+          tooltip: "First Contentful Paint",
+          href: keep(metricPath(routes, "fcp")),
+          icon: Timer,
+        },
+        {
+          key: "ttfb",
+          label: PLAIN.ttfb,
+          short: "TTFB",
+          tooltip: "Time to First Byte",
+          href: keep(metricPath(routes, "ttfb")),
+          icon: Server,
+        },
       ],
     },
     {
@@ -140,16 +207,24 @@ export function AppShell({
       ],
     },
   ];
-  if (routes.accessibility) groups.push({ id: "a11y", label: "Accessibility", items: [{ key: "accessibility", label: "Accessibility scan", href: routes.accessibility, icon: Accessibility }] });
+  if (routes.accessibility)
+    groups.push({
+      id: "a11y",
+      label: "Accessibility",
+      items: [{ key: "accessibility", label: "Accessibility scan", href: routes.accessibility, icon: Accessibility }],
+    });
   const setup: NavItem[] = [];
   if (!shared) setup.push({ key: "report", label: "Client report", href: routes.report, icon: FileChartColumn });
   if (!shared) setup.push({ key: "install", label: "Install & status", href: routes.install, icon: Plug });
-  if (!shared && auth?.admin) setup.push({ key: "settings", label: "Site settings", href: routes.settings, icon: Settings });
+  if (!shared && auth?.admin)
+    setup.push({ key: "settings", label: "Site settings", href: routes.settings, icon: Settings });
   setup.push({ key: "help", label: "Help & glossary", href: routes.help, icon: CircleHelp });
   groups.push({ id: "setup", label: shared ? "Help" : "Reports & setup", items: setup, collapsed: true });
   // Before the first page view, the real-visitor pages would all be empty: keep the sidebar to what works today.
   const waiting = shell.hasData === false;
-  const shown = waiting ? groups.filter((g) => g.id !== "vitals" && g.id !== "explore").map((g) => ({ ...g, collapsed: false })) : groups;
+  const shown = waiting
+    ? groups.filter((g) => g.id !== "vitals" && g.id !== "explore").map((g) => ({ ...g, collapsed: false }))
+    : groups;
 
   return (
     <SidebarProvider>
@@ -187,14 +262,20 @@ export function AppShell({
       <SidebarInset className="min-w-0">
         <TopBar
           crumb={
-            <AppLink href={keep(routes.overview)} className="hidden max-w-48 truncate text-muted-foreground hover:text-foreground sm:inline">
+            <AppLink
+              href={keep(routes.overview)}
+              className="hidden max-w-48 truncate text-muted-foreground hover:text-foreground sm:inline"
+            >
               {site.name}
             </AppLink>
           }
           title={title}
         >
           {shared && (
-            <span className="rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground" title="Shared with you as a read-only link">
+            <span
+              className="rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground"
+              title="Shared with you as a read-only link"
+            >
               Read-only
             </span>
           )}
@@ -288,7 +369,11 @@ export function NavSection({ group, section }: { group: NavGroup; section: strin
               </AppLink>
             </SidebarMenuButton>
             {!!item.badge && (
-              <SidebarMenuBadge className="bg-ni/15 text-ni" aria-label={`${item.badge} to look at`} title={`${item.badge} to look at`}>
+              <SidebarMenuBadge
+                className="bg-ni/15 text-ni"
+                aria-label={`${item.badge} to look at`}
+                title={`${item.badge} to look at`}
+              >
                 {item.badge}
               </SidebarMenuBadge>
             )}
@@ -307,9 +392,7 @@ export function TopBar({ crumb, title, children }: { crumb?: ReactNode; title: s
       <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
         {crumb}
-        {crumb && (
-          <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground/60 sm:block" aria-hidden />
-        )}
+        {crumb && <ChevronRight className="hidden size-3.5 shrink-0 text-muted-foreground/60 sm:block" aria-hidden />}
         <span className="truncate font-medium" aria-current="page">
           {title}
         </span>
@@ -342,7 +425,10 @@ export function PageBody({
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="max-w-3xl min-w-0">
           {back && (
-            <AppLink href={back.href} className="mb-1.5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <AppLink
+              href={back.href}
+              className="mb-1.5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
               <ChevronLeft className="size-4" aria-hidden />
               {back.label}
             </AppLink>
@@ -356,7 +442,15 @@ export function PageBody({
   );
 }
 
-function SiteSwitcher({ site, sites, shared }: { site: ShellProps["site"]; sites: ShellProps["sites"]; shared: boolean }) {
+function SiteSwitcher({
+  site,
+  sites,
+  shared,
+}: {
+  site: ShellProps["site"];
+  sites: ShellProps["sites"];
+  shared: boolean;
+}) {
   const logo = <BrandMark />;
   const brandName = useBrandName();
   const text = (
@@ -459,7 +553,9 @@ export function UserMenu({ auth, nav }: { auth: NonNullable<SharedProps["auth"]>
 }
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
+  const [dark, setDark] = useState(
+    () => typeof document !== "undefined" && document.documentElement.classList.contains("dark"),
+  );
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     try {
@@ -469,7 +565,13 @@ export function ThemeToggle() {
     }
   }, [dark]);
   return (
-    <Button variant="ghost" size="icon" className="size-8" onClick={() => setDark(!dark)} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}>
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-8"
+      onClick={() => setDark(!dark)}
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+    >
       {dark ? <Sun /> : <Moon />}
     </Button>
   );

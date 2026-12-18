@@ -1,0 +1,5 @@
+# Commits that git blame should skip (GitHub reads this file; locally run
+# git config blame.ignoreRevsFile .git-blame-ignore-revs).
+
+# Reformat the frontend with Prettier
+6d4f02b41ebc9bf8e4755e18b8d6367815f0f929

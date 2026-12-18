@@ -118,6 +118,25 @@ test('a body with overflow-x: hidden clips nothing: a link scrolled under a fixe
   });
 });
 
+test('focus appearance: a thin or faint ring fails, a 2 px 3:1 ring and the browser’s own pass, a shadow goes to a person', { skip }, async () => {
+  await withPage(async (page) => {
+    await page.setViewport({ width: 1000, height: 600 });
+    await page.setContent(`<html lang="en"><style>body { background: #fff } a { display: inline-block; margin: 10px; color: #036 }
+      #thin:focus { outline: 1px solid #000 } #faint:focus { outline: 3px solid #ccc } #good:focus { outline: 2px solid #036 }
+      #glow:focus { outline: none; box-shadow: 0 0 0 4px #036 }</style>
+      <a href="#a" id="thin">Thin</a><a href="#b" id="faint">Faint</a><a href="#c" id="good">Good</a><a href="#d" id="own">Own</a><a href="#e" id="glow">Glow</a></html>`);
+    await page.evaluate(installHelpers);
+    const results = empty();
+    await keyboardWalk(page, results);
+    assert.deepEqual(targets(results, 'violations', 'pw-focus-appearance').sort(), ['#faint', '#thin']);
+    assert.deepEqual(targets(results, 'incomplete', 'pw-focus-appearance'), ['#glow']);
+    await page.setContent('<html lang="en"><a href="#a" id="good" style="outline-offset: 2px">Good</a><a href="#b">Own</a><style>#good:focus { outline: 3px solid #000 }</style></html>');
+    const ok = empty();
+    await keyboardWalk(page, ok);
+    assert.equal(ruleOutcomes(ok).find((r) => r.id === 'pw-focus-appearance').outcome, 'pass');
+  });
+});
+
 test('listeners() finds hover and scroll handlers over DevTools', { skip }, async () => {
   const { server, base } = await serve();
   try {
@@ -183,6 +202,9 @@ test('the shop fixture trips every behaviour check and the fixed one trips none'
         assert.ok(has(status, /error/), `the error appeared outside a live region: ${status}`);
         assert.ok(has(check('pw-pointer-down'), /#buyNow/), `pointer down: ${check('pw-pointer-down')}`);
         assert.equal(check('pw-motion').length, 1, 'shake to undo');
+        // For "not on the pages scanned": the shop has fields, a form, things to drag, motion and a page-wide shortcut.
+        const present = r.signals.present ?? {};
+        assert.ok(present.fields > 0 && present.formFields > 0 && present.drag !== 0 && present.motion === 1 && present.keys > 0, `present: ${JSON.stringify(present)}`);
         const keys = r.incomplete.find((x) => x.id === 'pw-key-shortcuts')?.nodes ?? [];
         assert.ok(keys.some((n) => /#q/.test(n.target[0]) && /"\/"/.test(n.failureSummary)), `"/" to search: ${JSON.stringify(keys.map((n) => n.failureSummary))}`);
         const order = check('pw-focus-order');

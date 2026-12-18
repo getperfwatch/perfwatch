@@ -1,0 +1,98 @@
+name: Accessibility calibration
+
+# Once a week, scans the same public pages with the accessibility scanner as it
+# is on main (lab-worker/calibrate.js), and GOV.UK's accessibility tool audit
+# (lab-worker/benchmark.js), and publishes what it found on the
+# a11y-calibration branch: a README anyone can read, and one JSON file per run in
+# runs/. The job fails, so GitHub sends a notice, when the known-answer tests
+# fail or a rule's count on a page moved by more than half with no change to the
+# scanner or axe (a site changed in a way that makes a rule noisy).
+# This lives here, not in the app's scheduler, so installs never scan these sites.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: a11y-calibrate
+  cancel-in-progress: false
+
+permissions:
+  contents: write # to push the a11y-calibration branch
+
+jobs:
+  calibrate:
+    name: Scan the calibration pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # for the last commit that touched lab-worker/
+
+      - name: Build the worker image
+        run: docker build -q -t perfwatch-lab-worker:cal lab-worker
+
+      # The same tests as the Tests workflow; the count goes on the page.
+      - name: Run the known-answer tests
+        run: |
+          docker run --rm --shm-size=1g --entrypoint sh -v "$PWD/lab-worker/test:/worker/test:ro" perfwatch-lab-worker:cal \
+            -c 'cd /worker && node --test --test-reporter=tap test/*.test.js' | tee tests.tap
+          passed=$(grep -E '^# pass ' tests.tap | awk '{print $3}')
+          failed=$(grep -E '^# fail ' tests.tap | awk '{print $3}')
+          test "${failed:-1}" = 0
+          echo "TESTS_PASSED=$passed" >> "$GITHUB_ENV"
+
+      - name: Scan
+        run: |
+          rev=$(git log -1 --format=%H -- lab-worker)
+          docker run --rm --shm-size=1g -e CALIBRATE_REVISION="$rev" perfwatch-lab-worker:cal node calibrate.js --json | grep '^{' > this.jsonl
+          echo "$(wc -l < this.jsonl) page scans"
+          test -s this.jsonl
+
+      # GOV.UK's accessibility tool audit: 138 test pages at desktop size, three at a time.
+      - name: Scan the GOV.UK audit's test pages
+        run: |
+          docker run --rm --shm-size=2g -e CALIBRATE_REVISION="$(git log -1 --format=%H -- lab-worker)" perfwatch-lab-worker:cal node benchmark.js --json | grep '^{' > bench.jsonl
+          echo "$(wc -l < bench.jsonl) test pages"
+          test -s bench.jsonl
+
+      - name: Get the published runs
+        run: |
+          if git ls-remote --exit-code --heads origin a11y-calibration >/dev/null; then
+            git worktree add pages origin/a11y-calibration
+            git -C pages switch -c a11y-calibration
+          else
+            git worktree add --orphan -b a11y-calibration pages
+          fi
+          mkdir -p pages/runs
+          cp this.jsonl "pages/runs/$(date -u +%F).jsonl"
+          cp bench.jsonl "pages/runs/$(date -u +%F).bench.jsonl"
+
+      - name: Write the page
+        run: |
+          set +e
+          docker run --rm -e TESTS_PASSED -e GITHUB_REPOSITORY -v "$PWD/pages/runs:/runs:ro" perfwatch-lab-worker:cal \
+            node calibrate-report.js /runs > pages/README.md
+          status=$?
+          set -e
+          test -s pages/README.md
+          cat pages/README.md >> "$GITHUB_STEP_SUMMARY"
+          echo "FLAGGED=$status" >> "$GITHUB_ENV"
+
+      - name: Publish
+        working-directory: pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md runs
+          git commit -q -m "Calibration run $(date -u +%F)"
+          git push origin a11y-calibration
+
+      - name: Fail when a rule moved with no change of ours
+        if: env.FLAGGED != '0'
+        run: |
+          echo "::error::A rule's count moved by more than half on a page while the scanner and axe were unchanged. See the job summary."
+          exit 1

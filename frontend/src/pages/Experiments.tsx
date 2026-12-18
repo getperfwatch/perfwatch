@@ -56,7 +56,11 @@ export default function Experiments(props: Props) {
                       {trimUrl(x.spec.url, 50)} · {x.spec.device}
                     </TableCell>
                     <TableCell>
-                      {x.status === "running" ? <StatusPill status="running" /> : <span className="text-sm tabular-nums">{x.summary}</span>}
+                      {x.status === "running" ? (
+                        <StatusPill status="running" />
+                      ) : (
+                        <span className="text-sm tabular-nums">{x.summary}</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right text-sm whitespace-nowrap text-muted-foreground" title={x.at}>
                       {x.ago}
@@ -92,7 +96,9 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
       { find: "", replace: "" },
     ],
   });
-  const page = pages.find((p) => p.url === form.data.url && p.device === form.data.device) ?? pages.find((p) => p.url === form.data.url);
+  const page =
+    pages.find((p) => p.url === form.data.url && p.device === form.data.device) ??
+    pages.find((p) => p.url === form.data.url);
   const urls = [...new Set(pages.map((p) => p.url))];
 
   const preset = (key: (typeof PRESETS)[number]["key"]) => {
@@ -104,7 +110,11 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
         head: `${form.data.head}${form.data.head ? "\n" : ""}<link rel="preload" as="image" href="${img ?? "https://…/hero.jpg"}" fetchpriority="high">`,
       });
     } else if (key === "block") {
-      form.setData({ ...form.data, name: form.data.name || "Without a third party", block: form.data.block || "*.example-tag-manager.com" });
+      form.setData({
+        ...form.data,
+        name: form.data.name || "Without a third party",
+        block: form.data.block || "*.example-tag-manager.com",
+      });
     } else if (key === "defer") {
       const r = [...form.data.replace];
       r[0] = { find: '<script src="/js/app.js">', replace: '<script defer src="/js/app.js">' };
@@ -129,7 +139,12 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
       >
         <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
           <Field label="Page" htmlFor="x-url" error={form.errors.url} hint={`Any page on ${hosts.join(", ")}.`}>
-            <Input id="x-url" list="x-urls" value={form.data.url} onChange={(e) => form.setData("url", e.target.value)} />
+            <Input
+              id="x-url"
+              list="x-urls"
+              value={form.data.url}
+              onChange={(e) => form.setData("url", e.target.value)}
+            />
             <datalist id="x-urls">
               {urls.map((u) => (
                 <option key={u} value={u} />
@@ -137,7 +152,11 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
             </datalist>
           </Field>
           <Field label="Device" htmlFor="x-device" error={form.errors.device}>
-            <NativeSelect id="x-device" value={form.data.device} onChange={(e) => form.setData("device", e.target.value)}>
+            <NativeSelect
+              id="x-device"
+              value={form.data.device}
+              onChange={(e) => form.setData("device", e.target.value)}
+            >
               <option value="mobile">Mobile</option>
               <option value="desktop">Desktop</option>
             </NativeSelect>
@@ -154,7 +173,12 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
         </div>
 
         <Field label="Name" htmlFor="x-name" error={form.errors.name}>
-          <Input id="x-name" value={form.data.name} placeholder="Without the chat widget" onChange={(e) => form.setData("name", e.target.value)} />
+          <Input
+            id="x-name"
+            value={form.data.name}
+            placeholder="Without the chat widget"
+            onChange={(e) => form.setData("name", e.target.value)}
+          />
         </Field>
 
         <Field
@@ -163,7 +187,13 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
           error={form.errors.block}
           hint="One per line. * matches anything, so *.hotjar.com blocks every Hotjar file, and *tracking.js any file ending in tracking.js."
         >
-          <Textarea id="x-block" rows={3} className="font-mono text-xs" value={form.data.block} onChange={(e) => form.setData("block", e.target.value)} />
+          <Textarea
+            id="x-block"
+            rows={3}
+            className="font-mono text-xs"
+            value={form.data.block}
+            onChange={(e) => form.setData("block", e.target.value)}
+          />
         </Field>
 
         <Field
@@ -176,7 +206,13 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
               : "Goes in right after the <head> tag, before anything else: preloads, preconnects, a style."
           }
         >
-          <Textarea id="x-head" rows={3} className="font-mono text-xs" value={form.data.head} onChange={(e) => form.setData("head", e.target.value)} />
+          <Textarea
+            id="x-head"
+            rows={3}
+            className="font-mono text-xs"
+            value={form.data.head}
+            onChange={(e) => form.setData("head", e.target.value)}
+          />
         </Field>
 
         <div className="grid gap-2">
@@ -188,18 +224,30 @@ function NewExperiment({ pages, hosts, prefill, storeUrl }: Props & { storeUrl: 
                 className="font-mono text-xs"
                 placeholder="Find exactly"
                 value={r.find}
-                onChange={(e) => form.setData("replace", form.data.replace.map((x, j) => (j === i ? { ...x, find: e.target.value } : x)))}
+                onChange={(e) =>
+                  form.setData(
+                    "replace",
+                    form.data.replace.map((x, j) => (j === i ? { ...x, find: e.target.value } : x)),
+                  )
+                }
               />
               <Input
                 aria-label={`Replace ${i + 1}`}
                 className="font-mono text-xs"
                 placeholder="Replace with (empty removes it)"
                 value={r.replace}
-                onChange={(e) => form.setData("replace", form.data.replace.map((x, j) => (j === i ? { ...x, replace: e.target.value } : x)))}
+                onChange={(e) =>
+                  form.setData(
+                    "replace",
+                    form.data.replace.map((x, j) => (j === i ? { ...x, replace: e.target.value } : x)),
+                  )
+                }
               />
             </div>
           ))}
-          <Hint>Only the page’s own HTML is changed, not its scripts or styles. Text must match exactly, including quotes.</Hint>
+          <Hint>
+            Only the page’s own HTML is changed, not its scripts or styles. Text must match exactly, including quotes.
+          </Hint>
         </div>
 
         <div>

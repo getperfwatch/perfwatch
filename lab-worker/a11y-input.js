@@ -86,6 +86,224 @@ function newErrors(formPath) {
   return found;
 }
 
+/** How each field of a form looks before a submit, and the icons around it, to tell a colour-only error mark (1.4.1). */
+function markFieldLooks(formPath) {
+  const pw = window.__pw;
+  const form = document.querySelector(formPath);
+  pw.fieldLooks = new Map();
+  if (!form) return 0;
+  const look = (f) => {
+    const s = getComputedStyle(f);
+    const box = f.parentElement?.parentElement ?? f.parentElement;
+    return {
+      colour: [s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor, s.outlineColor, s.backgroundColor, s.color, s.boxShadow.replace(/-?[\d.]+px/g, '')].join('|'),
+      shape: [s.borderTopWidth, s.borderBottomWidth, s.borderLeftWidth, s.borderStyle, s.outlineStyle, s.outlineWidth, s.backgroundImage, s.boxShadow.replace(/rgba?\([^)]*\)|#[0-9a-f]+/gi, '')].join('|'),
+      icons: box ? box.querySelectorAll('svg, img, [class*=icon i], [class*=error i]').length : 0,
+    };
+  };
+  for (const f of form.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=image]), select, textarea')) {
+    if (f.getBoundingClientRect().width > 0) pw.fieldLooks.set(f, look(f));
+  }
+  pw.fieldLook = look;
+  return pw.fieldLooks.size;
+}
+
+/** Fields that changed colour after the submit and nothing else: no new text near them, no icon, no thicker border. */
+function colourOnlyFields(formPath) {
+  const pw = window.__pw;
+  const form = document.querySelector(formPath);
+  const own = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+  const out = [];
+  for (const [f, before] of pw.fieldLooks ?? []) {
+    if (out.length >= 10 || !f.isConnected) continue;
+    const now = pw.fieldLook(f);
+    if (now.colour === before.colour || now.shape !== before.shape || now.icons > before.icons) continue;
+    // New text near the field: in its label, or within three levels up (not past the form).
+    let text = false;
+    for (const l of f.labels ?? []) if (own(l) !== (pw.textBefore?.get(l) ?? own(l)) || [...l.querySelectorAll('*')].some((e) => own(e) && pw.textBefore?.get(e) !== own(e))) text = true;
+    // Not the form itself: a message anywhere in it isn't about this field.
+    for (let e = f.parentElement, i = 0; e && e !== form && i < 3 && !text; e = e.parentElement, i++) {
+      for (const c of e.querySelectorAll('*')) {
+        const t = own(c);
+        if (t && pw.textBefore?.get(c) !== t && c.getBoundingClientRect().width > 0) { text = true; break; }
+      }
+    }
+    if (text) continue;
+    out.push(pw.describe(f, 'After submitting the form empty, this field changed colour and nothing else: no message, icon or thicker border appeared near it. People who can’t tell the colours apart won’t see it’s wrong. Add text saying what’s wrong, and an icon if you like.'));
+  }
+  pw.fieldLooks = null;
+  return out;
+}
+
+/**
+ * Fields already shown as wrong when the page loads (a form sent back with errors): marked invalid by
+ * aria-invalid or an error class on the field or its wrapper, and told apart from an unmarked field of the
+ * same kind in the same form only by colour, with no message of their own.
+ */
+function staticColourFields() {
+  const pw = window.__pw;
+  // A class saying this one is wrong (has-error, is-invalid, field--error), not one naming a kind of form or message.
+  const ERR = /^(error|invalid|has-errors?|is-invalid|is-error|.*[-_](error|invalid))$/i;
+  const marked = (e) => !!e && [...e.classList].some((c) => ERR.test(c));
+  const out = [];
+  for (const form of document.querySelectorAll('form')) {
+    const fields = [...form.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=image]):not([type=checkbox]):not([type=radio]), select, textarea')].filter((f) => f.getBoundingClientRect().width > 0);
+    const up = (f, n) => { let e = f; for (let i = 0; i < n && e; i++) e = e.parentElement; return e && e !== form && form.contains(e) ? e : null; };
+    const wrong = (f) => f.getAttribute('aria-invalid') === 'true' || marked(f) || marked(up(f, 1)) || marked(up(f, 2));
+    for (const f of fields) {
+      if (out.length >= 10 || !wrong(f)) continue;
+      const peer = fields.find((g) => !wrong(g) && g.tagName === f.tagName && g.type === f.type);
+      if (!peer) continue;
+      // As markFieldLooks compares a field before and after a submit.
+      const s1 = getComputedStyle(f); const s2 = getComputedStyle(peer);
+      const colour = (s) => [s.borderTopColor, s.borderBottomColor, s.outlineColor, s.backgroundColor, s.color, s.boxShadow.replace(/-?[\d.]+px/g, '')].join('|');
+      // A cue besides colour: a thicker border, an outline, a background picture (an icon) or a shadow. A plain
+      // border in place of the browser's inset one, or a thinner one, isn't one.
+      const width = (s) => Math.max(...[s.borderTopWidth, s.borderBottomWidth, s.borderLeftWidth, s.borderRightWidth].map(parseFloat));
+      const shape = (s) => [s.outlineStyle, s.outlineWidth, s.backgroundImage, s.boxShadow.replace(/rgba?\([^)]*\)|#[0-9a-f]+/gi, '')].join('|');
+      if (colour(s1) === colour(s2) || shape(s1) !== shape(s2) || width(s1) > width(s2) + 0.5) continue;
+      // Its own message: described by text, or an error message or icon in its label or wrapper.
+      const described = (f.getAttribute('aria-describedby') ?? '').split(/\s+/).some((id) => document.getElementById(id)?.textContent.trim());
+      const box = f.closest('label') ?? f.parentElement;
+      const near = box && [...box.querySelectorAll('svg, img, [class*=icon i], [class*=error i], [class*=message i]')].some((e) => e !== f);
+      if (described || near) continue;
+      out.push(pw.describe(f, 'This field is shown as wrong only by its colour: it’s marked as an error but looks like the other fields apart from that. People who can’t tell the colours apart won’t see which field is wrong. Add a message next to it saying what’s wrong, tied to it with aria-describedby.'));
+    }
+  }
+  return out;
+}
+
+/**
+ * Fields asking for the person's own details (1.3.5), from the field's type,
+ * name and id (strong) or its label, placeholder and aria-label (weak), with
+ * the autocomplete value each should have. Skips search, filters, and fields
+ * about someone else (a friend, a gift's recipient). { fail, review, seen, unknown }.
+ */
+function autocompleteState() {
+  const pw = window.__pw;
+  const vis = (el) => el.getBoundingClientRect().width > 0 && (el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true);
+  const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+  // [purpose, pattern, autocomplete values that are right, what it asks for]. Order matters: the first match wins.
+  const PURPOSES = [
+    ['cc-name', /card[_ -]?holder|name[_ -]?on[_ -]?(the[_ -]?)?card|cc[_-]?name|card[_ -]?name/, ['cc-name'], 'the name on a card'],
+    ['cc-number', /card[_ -]?(number|no\b)|cc[_-]?(num|number)|\bpan\b/, ['cc-number'], 'a card number'],
+    ['cc-csc', /\b(cvv2?|cvc2?|csc|security[_ -]?code)\b/, ['cc-csc'], 'a card security code'],
+    ['cc-exp', /expir|exp[_ -]?(date|month|year)|cc[_-]?exp/, ['cc-exp', 'cc-exp-month', 'cc-exp-year'], 'a card’s expiry date'],
+    ['email', /e-?mail/, ['email', 'username'], 'an email address'],
+    ['tel', /(^|[^a-z])(tel|phone|telephone|mobile|cell)([^a-z]|$)|phone|telephone/, ['tel', 'tel-national', 'tel-local'], 'a phone number'],
+    ['given-name', /first[_ -]?name|given[_ -]?name|forename|\bfname\b|firstname/, ['given-name'], 'a first name'],
+    ['family-name', /last[_ -]?name|surname|family[_ -]?name|\blname\b|lastname/, ['family-name'], 'a surname'],
+    ['postal-code', /post[_ -]?code|postal|zip/, ['postal-code'], 'a postcode'],
+    ['address-line2', /address[_ -]?(line)?[_ -]?2|street[_ -]?2|address2/, ['address-line2', 'address-line3'], 'the second line of an address'],
+    ['address-line1', /address[_ -]?(line)?[_ -]?1|street|address1|^(billing|shipping|delivery)?[_ -]?address$|^addr$/, ['address-line1', 'street-address'], 'the first line of an address'],
+    ['address-level2', /(^|[^a-z])(city|town)([^a-z]|$)/, ['address-level2'], 'a town or city'],
+    ['country', /country/, ['country', 'country-name'], 'a country'],
+    ['organization', /company|organi[sz]ation|business[_ -]?name/, ['organization'], 'a company name'],
+    ['bday', /birth|(^|[^a-z])(dob|bday)([^a-z]|$)/, ['bday', 'bday-day', 'bday-month', 'bday-year'], 'a date of birth'],
+    ['username', /user[_ -]?name|login[_ -]?(name|id)?$/, ['username', 'email'], 'a user name'],
+    ['name', /^(your[_ -]?)?(full[_ -]?)?name$|full[_ -]?name|your[_ -]?name/, ['name'], 'a full name'],
+  ];
+  const GROUP = (t) => /^cc-/.test(t) ? 'card' : /^tel/.test(t) ? 'tel' : /^bday/.test(t) ? 'bday' : /password$/.test(t) ? 'password'
+    : /^(name|given-name|family-name|additional-name|nickname|honorific-(prefix|suffix))$/.test(t) ? 'name'
+    : /^(street-address|address-line\d|address-level\d|postal-code|country|country-name)$/.test(t) ? 'address'
+    : /^(email|username)$/.test(t) ? 'email' : /^organization/.test(t) ? 'org' : t;
+  const out = { fail: [], review: [], seen: 0, unknown: 0 };
+  const fields = document.querySelectorAll('input:not([type]), input[type=text], input[type=email], input[type=tel], input[type=password], input[type=url], input[type=date], select');
+  for (const f of fields) {
+    if (out.fail.length + out.review.length >= 25) break;
+    if (f.disabled || f.readOnly || !vis(f) || f.closest('[aria-hidden=true], [inert]')) continue;
+    const label = clean([...(f.labels ?? [])].map((l) => l.innerText).join(' ') || f.getAttribute('aria-label') || f.placeholder || '');
+    const nameId = `${f.name ?? ''} ${f.id ?? ''}`.toLowerCase();
+    const all = `${nameId} ${label}`.toLowerCase();
+    // Search boxes and filters ask about things, not the person; fields about someone else are exempt.
+    if (f.type === 'search' || f.closest('[role=search], search, form[action*=search i], [class*=filter i], [id*=filter i], [class*=facet i]') || /(^|[^a-z])(q|query|search|keyword)s?([^a-z]|$)/.test(nameId)) continue;
+    if (/friend|recipient|gift|referr|someone|their[_ -]|colleague/.test(all)) continue;
+    if (f.matches('select') && !/country|birth|expir/.test(all)) continue;
+    // Site region and language pickers (Shopify's /localization form) set up the shop, not the person's address.
+    if (f.closest('form[action*=locali i], form[action*=currency i], form[action*=locale i]') || /selector|switcher|locale|currency|language/.test(nameId)) continue;
+    let purpose = null;
+    let strong = false;
+    if (f.type === 'email') { purpose = PURPOSES.find((p) => p[0] === 'email'); strong = true; }
+    else if (f.type === 'tel') { purpose = PURPOSES.find((p) => p[0] === 'tel'); strong = true; }
+    else if (f.type === 'password') { purpose = ['password', null, ['current-password', 'new-password', 'one-time-code'], 'a password']; strong = true; }
+    else {
+      purpose = PURPOSES.find((p) => p[1].test(nameId.trim()) || nameId.split(' ').some((w) => w && p[1].test(w)));
+      strong = !!purpose;
+      if (!purpose) purpose = PURPOSES.find((p) => p[1].test(label.toLowerCase()));
+    }
+    if (!purpose) { if (f.matches('input:not([type]), input[type=text]')) out.unknown++; continue; }
+    // A country on its own (no other address field in its form) is a region picker, not an address.
+    if (purpose[0] === 'country' && ![...(f.form?.elements ?? [])].some((o) => o !== f && /post|zip|street|address|city|town/i.test(`${o.name} ${o.id} ${o.autocomplete}`))) continue;
+    out.seen++;
+    const raw = clean(f.getAttribute('autocomplete')).toLowerCase();
+    const tokens = raw.split(' ').filter((t) => t && t !== 'webauthn');
+    const token = tokens.at(-1) ?? '';
+    const [, , ok, asks] = purpose;
+    const want = ok[0];
+    if (ok.includes(token)) continue;
+    const said = `This field asks for ${asks}`;
+    let why;
+    if (!token || token === 'on') why = `${said} but has no autocomplete value, so browsers and password managers can’t tell what it’s for. Add autocomplete="${want}".`;
+    else if (token === 'off') why = `${said} but has autocomplete="off", which stops browsers filling it in for people who find typing hard. Use autocomplete="${want}".`;
+    else why = `${said} but has autocomplete="${token}", which is for something else. Use autocomplete="${want}".`;
+    // A related value (a name part, another address line) may be a judgement call; a weak match always is.
+    const related = token && token !== 'off' && token !== 'on' && GROUP(token) === GROUP(want);
+    if (strong && !related) out.fail.push(pw.describe(f, why));
+    else out.review.push(pw.describe(f, `${why}${strong ? '' : ' (Told from its label, so check it really asks for this.)'}`));
+  }
+  return out;
+}
+
+/**
+ * Links in a paragraph or list item told apart from the text around them only
+ * by colour: no underline, border, weight, style or background of their own.
+ * Each is marked data-pw-cl with a number, one per look, for the hover and
+ * focus test. Links that axe fails for low contrast with the text are left to axe.
+ */
+function colourLinks(mark) {
+  const pw = window.__pw;
+  if (!mark) { for (const e of document.querySelectorAll('[data-pw-cl]')) delete e.dataset.pwCl; return null; }
+  const vis = (el) => el.getBoundingClientRect().width > 0 && (el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true);
+  const words = (s) => String(s ?? '').trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+  const cue = (s, p) => /underline|line-through|overline/.test(s.textDecorationLine) || parseFloat(s.borderBottomWidth) > 0 && s.borderBottomStyle !== 'none'
+    || Math.abs((parseInt(s.fontWeight, 10) || 400) - (parseInt(p.fontWeight, 10) || 400)) >= 200 || s.fontStyle !== p.fontStyle
+    || pw.rgba(s.backgroundColor)[3] > 0 && s.backgroundColor !== p.backgroundColor || s.fontFamily !== p.fontFamily;
+  const looks = new Map();
+  for (const a of document.querySelectorAll('p a[href], li a[href], td a[href], dd a[href], blockquote a[href], figcaption a[href]')) {
+    if (looks.size >= 8) break;
+    const block = a.closest('p, li, td, dd, blockquote, figcaption');
+    if (!vis(a) || a.closest('nav, [role=navigation], header, footer, [role=menu], [role=tablist]')) continue;
+    if (words(block.innerText) - words(a.innerText) < 5 || !words(a.innerText)) continue;
+    const s = getComputedStyle(a);
+    const p = getComputedStyle(block);
+    // A child inside the link can carry the underline too.
+    const kids = [...a.querySelectorAll('*')].map((k) => getComputedStyle(k));
+    if (cue(s, p) || kids.some((k) => cue(k, p))) continue;
+    if (s.color === p.color) continue; // not told apart at all: axe's link-in-text-block
+    const ratio = pw.contrast(pw.rgba(s.color), pw.rgba(p.color));
+    if (ratio !== null && ratio < 3) continue; // axe fails these
+    const key = `${s.color}|${a.className}`;
+    if (!looks.has(key)) looks.set(key, []);
+    if (looks.get(key).length < 5) looks.get(key).push(a);
+  }
+  const out = [];
+  let i = 0;
+  for (const links of looks.values()) {
+    links[0].dataset.pwCl = String(i);
+    out.push({ i, nodes: links.map((a) => pw.describe(a, 'This link in the text is told apart from the words around it only by its colour: no underline, and none appears on hover or focus. People who can’t see the difference in colour won’t find it. Underline links in text.')), look: [getComputedStyle(links[0]).textDecorationLine, getComputedStyle(links[0]).borderBottomWidth, getComputedStyle(links[0]).outlineStyle, getComputedStyle(links[0]).backgroundColor, getComputedStyle(links[0]).boxShadow].join('|') });
+    i++;
+  }
+  return out;
+}
+
+/** Whether link `i` now shows a cue beyond colour (hover or focus): an underline, a border, an outline, a background. */
+function linkCue(i, look) {
+  const a = document.querySelector(`[data-pw-cl="${i}"]`);
+  if (!a) return false;
+  const s = getComputedStyle(a);
+  return [s.textDecorationLine, s.borderBottomWidth, s.outlineStyle, s.backgroundColor, s.boxShadow].join('|') !== look;
+}
+
 /** Carousels and galleries, sliders that aren't native, and drag and drop, each with whether there's a button way. */
 function gestureCandidates(listenerPaths) {
   const pw = window.__pw;
@@ -263,13 +481,17 @@ export async function formErrors(page, results, ctx = {}) {
   }
   const fail = [];
   const review = [];
+  const colour = [];
   let judged = 0;
   const { watch } = await guarded(page, async () => {
     await page.evaluate(inputWatch, true);
     try {
       for (const f of forms) {
         await page.evaluate(markText);
+        await page.evaluate(markFieldLooks, f.form);
         try {
+          // Centred first: a button already in view may sit under a sticky header, where page.click would land on the header.
+          await page.$eval(f.button, (b) => b.scrollIntoView({ block: 'center', inline: 'center' }));
           await page.click(f.button);
         } catch {
           continue;
@@ -277,6 +499,8 @@ export async function formErrors(page, results, ctx = {}) {
         await pause(1000);
         const errs = await page.evaluate(newErrors, f.form);
         if (errs.length || f.native) judged++;
+        // Browser validation shows its own message; elsewhere, a field that only turned red says nothing to some people.
+        if (!f.native) colour.push(...await page.evaluate(colourOnlyFields, f.form));
         for (const e of errs) {
           if (!e.tied) fail.push({ ...e.node, why: `"${e.text}" appeared after submitting the form empty, but nothing ties it to its field: no aria-invalid on the field, no aria-describedby or aria-errormessage pointing at it, and it isn’t in a live region.` });
           if (e.generic) review.push({ ...e.node, why: `"${e.text}" says something is wrong but not how to put it right. Check the message says what to enter (3.3.3).` });
@@ -290,6 +514,7 @@ export async function formErrors(page, results, ctx = {}) {
   ctx.reload = true;
   place(results, 'pw-form-errors', { fail: dedupe(fail), pass: judged > 0 });
   place(results, 'pw-error-suggestion', { review: dedupe(review) });
+  place(results, 'pw-colour-only', { review: dedupe(colour) });
 }
 
 /** Gestures (2.5.1, 2.5.7): carousels, sliders and drag and drop with no single-pointer way. */
@@ -301,7 +526,20 @@ export async function gestures(page, results) {
     swipe = ls.filter((l) => l.types.some((t) => /^(touchstart|pointerdown|mousedown)$/.test(t)) && l.types.some((t) => /^(touchmove|pointermove|mousemove)$/.test(t))).map((l) => l.path);
     await page.evaluate(markSwipeAreas, false);
   }
-  place(results, 'pw-gestures', { review: await page.evaluate(gestureCandidates, swipe) });
+  const found = await page.evaluate(gestureCandidates, swipe);
+  place(results, 'pw-gestures', { review: found });
+  // What there is to drag or swipe, for "not on the pages scanned" (2.5.1, 2.5.7). A move listener on the
+  // document or window could be anything (often analytics), so it means "can't tell": -1.
+  const top = [...(await listeners(page))[0]?.types ?? [], ...(await listeners(page, 'document'))[0]?.types ?? []];
+  const delegated = top.some((t) => /^(pointermove|mousemove|touchmove|drag|dragstart)$/.test(t));
+  const drag = delegated ? -1 : swipe.length + found.length + await page.evaluate(dragCount);
+  results.signals = { ...results.signals, present: { ...results.signals?.present, drag } };
+}
+
+/** Things that can be dragged or swiped: draggable elements, sliders, range inputs, carousels. */
+function dragCount() {
+  // Hidden ones count too: "none" has to mean none.
+  return document.querySelectorAll('[draggable=true], [role=slider], input[type=range], .swiper, .slick-slider, .splide, .glide, .flickity-enabled, .owl-carousel, .keen-slider, [aria-roledescription=carousel], .noUi-target, .ui-slider, .ui-draggable, .ui-sortable, [data-draggable], [data-sortable]').length;
 }
 
 /**
@@ -315,6 +553,10 @@ export async function pointerAndMotion(page, results) {
   place(results, 'pw-pointer-down', { review: await page.evaluate(describePaths, down.slice(0, 15), 'This control listens for the pointer being pressed (mousedown, pointerdown or touchstart) and not for a click. Check it acts on release, or can be cancelled by sliding off, or that the press can be undone.') });
   const win = (await listeners(page))[0]?.types ?? [];
   const motion = win.filter((t) => /^(devicemotion|deviceorientation|deviceorientationabsolute)$/.test(t));
+  // For "not on the pages scanned": motion listeners (2.5.4), and key listeners on the window, document or body,
+  // where a single-key shortcut would have to be (2.1.4; one only when something has focus is allowed).
+  const pageWide = [...win, ...(await listeners(page, 'document'))[0]?.types ?? [], ...(await listeners(page, 'body'))[0]?.types ?? []];
+  results.signals = { ...results.signals, present: { ...results.signals?.present, motion: motion.length, keys: pageWide.filter((t) => /^key(down|up|press)$/.test(t)).length } };
   place(results, 'pw-motion', { review: motion.length ? [{ target: ['html'], html: '<html>', structure: 'window|motion', why: `The page listens for ${motion.join(' and ')}: something happens when the device is shaken or tilted. Check there's a button that does the same, and a way to turn the motion off.` }] : [] });
 }
 
@@ -472,7 +714,12 @@ function markClickables(on) {
       if (k.startsWith('__reactProps$')) { const p = e[k]; if (p && (p.onClick || p.onMouseDown || p.onPointerDown || p.onMouseUp)) return true; }
     }
     const v = e._vei;
-    return !!(v && (v.onClick || v.onMousedown || v.onPointerdown));
+    if (v && (v.onClick || v.onMousedown || v.onPointerdown)) return true;
+    // jQuery's .click() and .on('click'): its own handler is what the browser sees, on every element it binds.
+    const jq = window.jQuery ?? window.$;
+    let ev = null;
+    try { ev = jq?._data?.(e, 'events'); } catch {}
+    return !!(ev && (ev.click || ev.mousedown || ev.pointerdown));
   };
   let n = 0;
   for (const el of document.body.querySelectorAll('*')) {
@@ -566,6 +813,68 @@ function keyWidgets(max) {
   return out.slice(0, max);
 }
 
+/** Mark role="button" elements that aren't native buttons, and everything above them, for listeners(). */
+function markRoleButtons(on) {
+  for (const el of document.querySelectorAll('[data-pw-rb], [data-pw-rb-up]')) { el.removeAttribute('data-pw-rb'); el.removeAttribute('data-pw-rb-up'); }
+  if (!on) return 0;
+  let n = 0;
+  for (const el of document.querySelectorAll('[role=button]:not(button):not(input):not(summary)')) {
+    if (n >= 20) break;
+    if (el.tabIndex < 0 || el.closest('[aria-hidden=true], [inert]') || el.getBoundingClientRect().width < 4 || !el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true })) continue;
+    el.setAttribute('data-pw-rb', '');
+    for (let p = el.parentElement; p; p = p.parentElement) p.setAttribute('data-pw-rb-up', '');
+    n++;
+  }
+  return n;
+}
+
+/** The marked role="button" elements with no key listener on them or above them. */
+function judgeRoleButtons(withKeys, withClicks) {
+  const pw = window.__pw;
+  const keyed = new Set(withKeys);
+  const clicked = new Set(withClicks);
+  const out = [];
+  for (const el of document.querySelectorAll('[data-pw-rb]')) {
+    // A link goes somewhere when clicked; anything else has to be seen doing something on a click.
+    if (!el.matches('a[href]') && !clicked.has(pw.cssPath(el)) && !el.hasAttribute('onclick')) continue;
+    let heard = false;
+    for (let e = el; e && !heard; e = e.parentElement) heard = keyed.has(pw.cssPath(e));
+    if (heard) continue;
+    const what = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 50) || el.getAttribute('aria-label') || el.tagName.toLowerCase();
+    out.push({ path: pw.cssPath(el), node: pw.describe(el, el.matches('a[href]')
+      ? `This link (“${what}”) says it’s a button (role="button"), so people will press Space, but Space doesn’t press it, only Enter. Use a <button>, or remove role="button" if it goes to another page.`
+      : `This element (“${what}”) says it’s a button (role="button"), but Space doesn’t press it. Use a <button>, or handle Enter and Space.`) });
+  }
+  return out;
+}
+
+/** Focus a role="button" element and watch what Space does (start), then whether anything happened (stop). */
+function spaceWatch(path, start) {
+  const pw = window.__pw;
+  if (start) {
+    const el = document.querySelector(path);
+    if (!el) return false;
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    el.focus({ preventScroll: true });
+    if (document.activeElement !== el) return false;
+    const w = { heard: false };
+    const mark = () => { w.heard = true; };
+    const key = (e) => { if (e.key === ' ' && e.defaultPrevented) w.heard = true; };
+    w.off = () => { el.removeEventListener('click', mark, true); window.removeEventListener('keydown', key); window.removeEventListener('keyup', key); window.removeEventListener('keypress', key); w.mo.disconnect(); };
+    el.addEventListener('click', mark, true);
+    for (const t of ['keydown', 'keyup', 'keypress']) window.addEventListener(t, key);
+    w.mo = new MutationObserver((m) => { if (m.some((r) => !(r.type === 'attributes' && /^data-pw/.test(r.attributeName ?? '')))) w.heard = true; });
+    w.mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+    pw.spaceWatch = w;
+    return true;
+  }
+  const w = pw.spaceWatch;
+  if (!w) return true;
+  w.off();
+  pw.spaceWatch = null;
+  return w.heard;
+}
+
 /** What pressing or clicking a widget could change: its own state, what it controls, what's shown, the open tab. */
 function widgetState(path) {
   const el = document.querySelector(path);
@@ -617,6 +926,56 @@ export async function labelInNameCheck(page, results) {
   await page.evaluate(installHelpers);
   const r = await page.evaluate(labelInName);
   place(results, 'pw-label-in-name', { fail: dedupe(r.fail), review: dedupe(r.review), tested: r.seen > 0 || r.fail.length > 0 });
+}
+
+/**
+ * Identify input purpose (1.3.5): fields asking for the person's own details
+ * need the right autocomplete value. Passes only when every plain text field
+ * on the page was recognised; one it couldn't place leaves it to a person.
+ */
+export async function autocompletePurpose(page, results) {
+  await page.evaluate(installHelpers);
+  const r = await page.evaluate(autocompleteState);
+  place(results, 'pw-autocomplete-purpose', { fail: dedupe(r.fail), review: dedupe(r.review), tested: r.seen > 0, pass: r.unknown === 0 });
+}
+
+/**
+ * Use of colour (1.4.1), links: links in text told apart only by colour are
+ * hovered and focused, one per look; when neither shows an underline, border,
+ * outline or background, they need a check. Form fields marked wrong only by
+ * colour are found by formErrors.
+ */
+export async function colourOnly(page, results) {
+  await page.evaluate(installHelpers);
+  const looks = await page.evaluate(colourLinks, true);
+  const review = await page.evaluate(staticColourFields).catch(() => []);
+  try {
+    for (const l of looks) {
+      const sel = `[data-pw-cl="${l.i}"]`;
+      // WCAG's technique for colour-only links (G183) needs a cue both when the pointer is over the link and when it has focus.
+      let hover = false;
+      try {
+        await page.hover(sel);
+        await pause(150);
+        hover = await page.evaluate(linkCue, l.i, l.look);
+      } catch {}
+      await page.mouse.move(0, 0);
+      // Focus from the keyboard's side: focus() after a key press counts as keyboard focus for :focus-visible.
+      await page.keyboard.press('Shift');
+      await page.evaluate((s) => document.querySelector(s)?.focus(), sel);
+      await pause(150);
+      const focus = await page.evaluate(linkCue, l.i, l.look);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      if (!hover || !focus) {
+        const missing = !hover && !focus ? 'on hover or focus' : !hover ? 'on hover' : 'on focus';
+        review.push(...l.nodes.map((n) => ({ ...n, why: `This link in the text is told apart from the words around it only by its colour: no underline, and nothing more appears ${missing}. People who can’t see the difference in colour won’t find it. Underline links in text.` })));
+      }
+    }
+  } finally {
+    await page.mouse.move(0, 0).catch(() => {});
+    await page.evaluate(colourLinks, false).catch(() => {});
+  }
+  place(results, 'pw-colour-only', { review: dedupe(review) });
 }
 
 /** Clickable but not focusable (2.1.1): things with click handlers, a pointer cursor or a control role that the keyboard can't reach. */
@@ -724,6 +1083,35 @@ export async function widgetKeys(page, results, { max = 5, wait = WIDGET_WAIT } 
       }
     });
     await page.evaluate((top) => { document.activeElement?.blur?.(); window.scrollTo({ top, left: 0, behavior: 'instant' }); }, y);
+  }
+  // Links and other elements with role="button": a button presses with Space, a link only with Enter. With no key
+  // listener on it or anywhere above it, Space can't press it; with one on the document or window (delegated), Space
+  // is pressed and counts if anything happened: a click, a page load tried, the page changed, or the key's default stopped.
+  const n = await page.evaluate(markRoleButtons, true);
+  if (n) {
+    const ls = await listeners(page, '[data-pw-rb], [data-pw-rb-up]', { max: 300 });
+    const keyish = (types) => types.some((t) => /^key(down|up|press)$/.test(t));
+    const top = [...(await listeners(page))[0]?.types ?? [], ...(await listeners(page, 'document'))[0]?.types ?? []];
+    const clicky = (types) => types.some((t) => /^(click|mousedown|mouseup|pointerdown|pointerup)$/.test(t));
+    const deaf = await page.evaluate(judgeRoleButtons, ls.filter((l) => keyish(l.types)).map((l) => l.path), ls.filter((l) => clicky(l.types)).map((l) => l.path));
+    if (!keyish(top)) keys.push(...deaf.map((d) => d.node));
+    else {
+      const y = await page.evaluate(() => scrollY);
+      await guarded(page, async (w) => {
+        for (const d of deaf.slice(0, 5)) {
+          const tried = w.tried.length;
+          const ok = await page.evaluate(spaceWatch, d.path, true);
+          if (!ok) continue;
+          await page.keyboard.press(' ');
+          await pause(wait);
+          const heard = await page.evaluate(spaceWatch, d.path, false);
+          if (!heard && w.tried.length === tried) keys.push(d.node);
+        }
+      });
+      await page.evaluate((t) => { document.activeElement?.blur?.(); window.scrollTo({ top: t, left: 0, behavior: 'instant' }); }, y);
+    }
+    judged += deaf.length;
+    await page.evaluate(markRoleButtons, false);
   }
   place(results, 'pw-widget-keys', { fail: dedupe(keys), tested: judged > 0 });
   place(results, 'pw-widget-state', { fail: dedupe(state), tested: judged > 0 });

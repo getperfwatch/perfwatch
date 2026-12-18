@@ -32,13 +32,35 @@ type Debug = {
   lighthouse: string;
   throttling: string;
   viewport: { width: number | null; height: number | null };
-  timings: { fcp: number | null; lcp: number | null; dcl: number | null; load: number | null; end: number | null; speedIndex: number | null };
+  timings: {
+    fcp: number | null;
+    lcp: number | null;
+    dcl: number | null;
+    load: number | null;
+    end: number | null;
+    speedIndex: number | null;
+  };
   frames: { t: number | null; img: number | null }[];
   final: number | null;
   images: string[];
-  lcp: { selector: string; label: string; snippet: string; rect: Rect; phases: { part: string; label: string; ms: number | null }[]; url: string } | null;
+  lcp: {
+    selector: string;
+    label: string;
+    snippet: string;
+    rect: Rect;
+    phases: { part: string; label: string; ms: number | null }[];
+    url: string;
+  } | null;
   requests: Req[];
-  fonts: { url: string; start: number | null; end: number | null; bytes: number; preload: boolean; firstParty: boolean; displaySavings: number | null }[];
+  fonts: {
+    url: string;
+    start: number | null;
+    end: number | null;
+    bytes: number;
+    preload: boolean;
+    firstParty: boolean;
+    displaySavings: number | null;
+  }[];
   shifts: { selector: string; label: string; score: number | null; rect: Rect }[];
   tasks: { start: number | null; ms: number | null }[];
   console: { level: string; source: string; text: string; url: string; line: number | null }[];
@@ -63,8 +85,10 @@ const TYPES: { key: string; label: string; color: string }[] = [
 const typeOf = (r: Req) => (r.type === "XHR" ? "Fetch" : TYPES.some((t) => t.key === r.type) ? r.type : "Other");
 const colourOf = (key: string) => TYPES.find((t) => t.key === key)!.color;
 
-const ms = (v: number | null | undefined) => (v == null ? "–" : v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${int(v)} ms`);
-const kb = (b: number) => (!b ? "–" : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const ms = (v: number | null | undefined) =>
+  v == null ? "–" : v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${int(v)} ms`;
+const kb = (b: number) =>
+  !b ? "–" : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 const fileName = (u: string) => {
   try {
     const x = new URL(u);
@@ -98,7 +122,12 @@ export default function LabRun(props: Props) {
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {others.length > 1 && (
-            <NativeSelect aria-label="Other runs of this page" className="w-auto" value={props.currentUrl} onChange={(e) => router.visit(e.target.value)}>
+            <NativeSelect
+              aria-label="Other runs of this page"
+              className="w-auto"
+              value={props.currentUrl}
+              onChange={(e) => router.visit(e.target.value)}
+            >
               {others.map((o) => (
                 <option key={o.run_id} value={o.href}>
                   {o.run_at} UTC · score {o.score == null ? "–" : Math.round(o.score)}
@@ -126,8 +155,9 @@ export default function LabRun(props: Props) {
         </div>
         {d.throttling === "simulate" && (
           <Hint className="mt-4">
-            The scores model a slow phone on a slow connection. The filmstrip and waterfall below show the page as the test browser actually loaded it, which is faster, so
-            their times are smaller than the scored ones. The order and the gaps are what matter.
+            The scores model a slow phone on a slow connection. The filmstrip and waterfall below show the page as the
+            test browser actually loaded it, which is faster, so their times are smaller than the scored ones. The order
+            and the gaps are what matter.
           </Hint>
         )}
       </Section>
@@ -157,12 +187,29 @@ function Filmstrip({ d }: { d: Debug }) {
   const lcpAt = firstAt(lcp);
   if (!d.frames.length) return null;
   return (
-    <Section title="Filmstrip" description="What the screen showed as the page loaded. The frame where the largest element appeared (LCP) is outlined.">
+    <Section
+      title="Filmstrip"
+      description="What the screen showed as the page loaded. The frame where the largest element appeared (LCP) is outlined."
+    >
       <div className="flex gap-3 overflow-x-auto pb-2">
         {d.frames.map((f, i) => (
           <figure key={i} className="grid shrink-0 gap-1 text-center">
-            <div className={cn("overflow-hidden rounded-md border bg-white", i === lcpAt && "ring-2 ring-[var(--s-lcp)] ring-offset-2 ring-offset-background")}>
-              {f.img != null && d.images[f.img] ? <img src={d.images[f.img]} alt={`The page at ${ms(f.t)}`} className="block h-44 w-auto" loading="lazy" /> : <div className="h-44 w-24" />}
+            <div
+              className={cn(
+                "overflow-hidden rounded-md border bg-white",
+                i === lcpAt && "ring-2 ring-[var(--s-lcp)] ring-offset-2 ring-offset-background",
+              )}
+            >
+              {f.img != null && d.images[f.img] ? (
+                <img
+                  src={d.images[f.img]}
+                  alt={`The page at ${ms(f.t)}`}
+                  className="block h-44 w-auto"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="h-44 w-24" />
+              )}
             </div>
             <figcaption className="text-xs tabular-nums text-muted-foreground">
               {ms(f.t)}
@@ -198,13 +245,21 @@ function LcpSection({ d }: { d: Debug }) {
   );
   if (!shot && !lcp) return null;
   return (
-    <Section title="Largest element and layout shifts" description="The final screen, with the LCP element outlined in blue and the elements that shifted dashed in red.">
+    <Section
+      title="Largest element and layout shifts"
+      description="The final screen, with the LCP element outlined in blue and the elements that shifted dashed in red."
+    >
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         {shot && (
           <div className="relative w-fit max-w-full self-start overflow-hidden rounded-md border bg-white">
             <img src={shot} alt="The page when loading finished" className="block max-h-[28rem] w-auto max-w-full" />
             {vw && vh && (
-              <svg className="absolute inset-0 size-full" viewBox={`0 0 ${vw} ${vh}`} preserveAspectRatio="none" aria-hidden>
+              <svg
+                className="absolute inset-0 size-full"
+                viewBox={`0 0 ${vw} ${vh}`}
+                preserveAspectRatio="none"
+                aria-hidden
+              >
                 {d.shifts.map((s, i) => (inView(s.rect) ? box(s.rect!, "var(--poor)", true, i) : null))}
                 {lcp?.rect && inView(lcp.rect) && box(lcp.rect, "var(--s-lcp)")}
               </svg>
@@ -227,7 +282,11 @@ function LcpSection({ d }: { d: Debug }) {
                 <div className="grid gap-1.5 pt-1">
                   <div className="flex h-3 overflow-hidden rounded-full" role="img" aria-label="LCP time split">
                     {lcp.phases.map((p, i) => (
-                      <div key={p.part} style={{ width: `${((p.ms ?? 0) / total) * 100}%`, background: PHASE_COLOURS[i % 4] }} className="border-r-2 border-card last:border-r-0" />
+                      <div
+                        key={p.part}
+                        style={{ width: `${((p.ms ?? 0) / total) * 100}%`, background: PHASE_COLOURS[i % 4] }}
+                        className="border-r-2 border-card last:border-r-0"
+                      />
                     ))}
                   </div>
                   <ul className="grid gap-0.5">
@@ -239,7 +298,10 @@ function LcpSection({ d }: { d: Debug }) {
                       </li>
                     ))}
                   </ul>
-                  <Hint>Lighthouse's split of the scored LCP. A long load delay means the browser found the resource late: preload it or put it in the HTML.</Hint>
+                  <Hint>
+                    Lighthouse's split of the scored LCP. A long load delay means the browser found the resource late:
+                    preload it or put it in the HTML.
+                  </Hint>
                 </div>
               )}
             </div>
@@ -251,7 +313,9 @@ function LcpSection({ d }: { d: Debug }) {
                 {d.shifts.map((s, i) => (
                   <li key={i} className="flex items-baseline gap-2">
                     <Code>{s.selector || "unknown element"}</Code>
-                    <span className="ml-auto tabular-nums text-muted-foreground">{s.score == null ? "–" : s.score.toFixed(3)}</span>
+                    <span className="ml-auto tabular-nums text-muted-foreground">
+                      {s.score == null ? "–" : s.score.toFixed(3)}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -305,7 +369,10 @@ function Waterfall({ d }: { d: Debug }) {
             type="button"
             aria-pressed={!hidden.has(t.key)}
             onClick={() => toggle(t.key)}
-            className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs", hidden.has(t.key) ? "text-muted-foreground opacity-60" : "bg-muted/60")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
+              hidden.has(t.key) ? "text-muted-foreground opacity-60" : "bg-muted/60",
+            )}
           >
             <span className="size-2.5 rounded-sm" style={{ background: t.color }} />
             {t.label} <span className="tabular-nums text-muted-foreground">{counts[t.key]}</span>
@@ -315,7 +382,10 @@ function Waterfall({ d }: { d: Debug }) {
           type="button"
           aria-pressed={third}
           onClick={() => setThird(!third)}
-          className={cn("inline-flex items-center rounded-full border px-2.5 py-1 text-xs", third ? "bg-foreground text-background" : "text-muted-foreground")}
+          className={cn(
+            "inline-flex items-center rounded-full border px-2.5 py-1 text-xs",
+            third ? "bg-foreground text-background" : "text-muted-foreground",
+          )}
         >
           Third parties only
         </button>
@@ -328,7 +398,11 @@ function Waterfall({ d }: { d: Debug }) {
               <div>Request</div>
               <div className="relative h-4">
                 {ticks.map((t) => (
-                  <span key={t} className="absolute -translate-x-1/2 tabular-nums first:translate-x-0" style={{ left: pct(t) }}>
+                  <span
+                    key={t}
+                    className="absolute -translate-x-1/2 tabular-nums first:translate-x-0"
+                    style={{ left: pct(t) }}
+                  >
                     {ms(t)}
                   </span>
                 ))}
@@ -340,8 +414,14 @@ function Waterfall({ d }: { d: Debug }) {
                   <div key={t} className="absolute inset-y-0 border-l border-border/60" style={{ left: pct(t) }} />
                 ))}
                 {lines.map((l) => (
-                  <div key={l.label} className="absolute inset-y-0 border-l-2 border-dashed" style={{ left: pct(l.t), borderColor: l.colour }}>
-                    <span className="absolute -top-0.5 left-1 rounded bg-background/90 px-1 text-[0.65rem] font-medium">{l.label}</span>
+                  <div
+                    key={l.label}
+                    className="absolute inset-y-0 border-l-2 border-dashed"
+                    style={{ left: pct(l.t), borderColor: l.colour }}
+                  >
+                    <span className="absolute -top-0.5 left-1 rounded bg-background/90 px-1 text-[0.65rem] font-medium">
+                      {l.label}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -350,7 +430,12 @@ function Waterfall({ d }: { d: Debug }) {
                   <div className="truncate pr-2 text-muted-foreground">Main thread busy (50 ms+)</div>
                   <div className="relative h-3">
                     {d.tasks.map((t, i) => (
-                      <div key={i} className="absolute inset-y-0 rounded-sm bg-poor/70" style={{ left: pct(t.start), width: `max(2px, ${pct(t.ms)})` }} title={`${ms(t.ms)} task at ${ms(t.start)}`} />
+                      <div
+                        key={i}
+                        className="absolute inset-y-0 rounded-sm bg-poor/70"
+                        style={{ left: pct(t.start), width: `max(2px, ${pct(t.ms)})` }}
+                        title={`${ms(t.ms)} task at ${ms(t.start)}`}
+                      />
                     ))}
                   </div>
                 </div>
@@ -362,17 +447,41 @@ function Waterfall({ d }: { d: Debug }) {
                 return (
                   <Tooltip key={i}>
                     <TooltipTrigger asChild>
-                      <div className={cn("grid grid-cols-[16rem_1fr] items-center py-[3px] hover:bg-muted/60", failed && "bg-destructive/5")} tabIndex={0}>
+                      <div
+                        className={cn(
+                          "grid grid-cols-[16rem_1fr] items-center py-[3px] hover:bg-muted/60",
+                          failed && "bg-destructive/5",
+                        )}
+                        tabIndex={0}
+                      >
                         <div className="flex min-w-0 items-center gap-1.5 pr-2">
-                          <span className={cn("truncate", failed && "text-destructive", !r.firstParty && "text-muted-foreground")}>{f.name}</span>
-                          {r.blocking && <span className="shrink-0 rounded bg-poor/15 px-1 text-[0.65rem] text-poor">blocks render</span>}
+                          <span
+                            className={cn(
+                              "truncate",
+                              failed && "text-destructive",
+                              !r.firstParty && "text-muted-foreground",
+                            )}
+                          >
+                            {f.name}
+                          </span>
+                          {r.blocking && (
+                            <span className="shrink-0 rounded bg-poor/15 px-1 text-[0.65rem] text-poor">
+                              blocks render
+                            </span>
+                          )}
                           {r.preload && <span className="shrink-0 rounded bg-muted px-1 text-[0.65rem]">preload</span>}
-                          {failed && <span className="shrink-0 text-[0.65rem] font-medium text-destructive">{r.status}</span>}
+                          {failed && (
+                            <span className="shrink-0 text-[0.65rem] font-medium text-destructive">{r.status}</span>
+                          )}
                         </div>
                         <div className="relative h-3">
                           <div
                             className="absolute inset-y-0 rounded-sm"
-                            style={{ left: pct(r.start), width: `max(3px, calc(${pct((r.end ?? r.start ?? 0) - (r.start ?? 0))}))`, background: colourOf(k) }}
+                            style={{
+                              left: pct(r.start),
+                              width: `max(3px, calc(${pct((r.end ?? r.start ?? 0) - (r.start ?? 0))}))`,
+                              background: colourOf(k),
+                            }}
                           />
                         </div>
                       </div>
@@ -381,7 +490,8 @@ function Waterfall({ d }: { d: Debug }) {
                       <div className="grid gap-0.5 text-xs">
                         <div className="font-medium break-all">{r.url}</div>
                         <div>
-                          {TYPES.find((t) => t.key === k)!.label} · {r.firstParty ? "first party" : `third party (${f.host})`}
+                          {TYPES.find((t) => t.key === k)!.label} ·{" "}
+                          {r.firstParty ? "first party" : `third party (${f.host})`}
                         </div>
                         <div className="tabular-nums">
                           {ms(r.start)} → {ms(r.end)} ({ms((r.end ?? 0) - (r.start ?? 0))}) · {kb(r.bytes)} transferred
@@ -414,7 +524,10 @@ function Fonts({ d }: { d: Debug }) {
     );
   }
   return (
-    <Section title="Fonts" description="When each web font arrived. Text using a font that arrives after the first paint flashes or stays invisible until it does.">
+    <Section
+      title="Fonts"
+      description="When each web font arrived. Text using a font that arrives after the first paint flashes or stays invisible until it does."
+    >
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -435,7 +548,9 @@ function Fonts({ d }: { d: Debug }) {
                     <div className="truncate font-medium" title={f.url}>
                       {fileName(f.url).name}
                     </div>
-                    <div className="truncate text-xs text-muted-foreground">{f.firstParty ? "your site" : fileName(f.url).host}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {f.firstParty ? "your site" : fileName(f.url).host}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{ms(f.start)}</TableCell>
                   <TableCell className={cn("text-right tabular-nums", late && "text-ni")}>{ms(f.end)}</TableCell>
@@ -457,8 +572,8 @@ function Fonts({ d }: { d: Debug }) {
         </Table>
       </div>
       <Hint className="mt-3">
-        Fonts that arrive after the first paint: preload the one or two used above the fold, serve them from your own domain, and use <Code>font-display: swap</Code> or{" "}
-        <Code>optional</Code>.
+        Fonts that arrive after the first paint: preload the one or two used above the fold, serve them from your own
+        domain, and use <Code>font-display: swap</Code> or <Code>optional</Code>.
       </Hint>
     </Section>
   );
@@ -466,7 +581,10 @@ function Fonts({ d }: { d: Debug }) {
 
 function Console({ d }: { d: Debug }) {
   return (
-    <Section title="Console" description="Errors and warnings the browser logged during the test, including failed requests and deprecated features.">
+    <Section
+      title="Console"
+      description="Errors and warnings the browser logged during the test, including failed requests and deprecated features."
+    >
       {d.console.length === 0 ? (
         <Empty>Nothing logged. Clean console.</Empty>
       ) : (
@@ -474,7 +592,14 @@ function Console({ d }: { d: Debug }) {
           {d.console.map((c, i) => (
             <li key={i} className="grid gap-0.5 py-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={cn("rounded px-1.5 text-[0.7rem] font-medium", c.level === "error" ? "bg-poor/15 text-poor" : "bg-ni/15 text-ni")}>{c.level}</span>
+                <span
+                  className={cn(
+                    "rounded px-1.5 text-[0.7rem] font-medium",
+                    c.level === "error" ? "bg-poor/15 text-poor" : "bg-ni/15 text-ni",
+                  )}
+                >
+                  {c.level}
+                </span>
                 {c.source && <span className="text-xs text-muted-foreground">{c.source}</span>}
               </div>
               <div className="font-mono text-xs break-words">{c.text}</div>

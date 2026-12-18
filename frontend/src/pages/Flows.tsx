@@ -2,7 +2,17 @@ import { useState } from "react";
 import { useForm } from "@inertiajs/react";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/layouts/AppShell";
-import { CheckField, ConfirmAction, Empty, Field, Hint, NativeSelect, PostButton, Section, Tag } from "@/components/kit";
+import {
+  CheckField,
+  ConfirmAction,
+  Empty,
+  Field,
+  Hint,
+  NativeSelect,
+  PostButton,
+  Section,
+  Tag,
+} from "@/components/kit";
 import { AppLink } from "@/components/app-link";
 import { ScoreBadge, labValue } from "@/components/lab-kit";
 import { Button } from "@/components/ui/button";
@@ -43,9 +53,20 @@ type Flow = {
   runUrl: string | null;
 };
 
-type Props = ShellProps & { flows: Flow[]; storeUrl: string | null; actions: string[]; origin: string; interval: number };
+type Props = ShellProps & {
+  flows: Flow[];
+  storeUrl: string | null;
+  actions: string[];
+  origin: string;
+  interval: number;
+};
 
-const ACTION_LABEL: Record<string, string> = { visit: "Open a page", click: "Click", type: "Type into", wait: "Wait for" };
+const ACTION_LABEL: Record<string, string> = {
+  visit: "Open a page",
+  click: "Click",
+  type: "Type into",
+  wait: "Wait for",
+};
 
 export default function Flows(props: Props) {
   const { flows, storeUrl } = props;
@@ -64,7 +85,9 @@ export default function Flows(props: Props) {
         )
       }
     >
-      {adding && storeUrl && <FlowEditor url={storeUrl} method="post" origin={props.origin} onDone={() => setAdding(false)} />}
+      {adding && storeUrl && (
+        <FlowEditor url={storeUrl} method="post" origin={props.origin} onDone={() => setAdding(false)} />
+      )}
       {flows.length === 0 && !adding && (
         <Section>
           <Empty>No flows yet.{storeUrl ? " Add one with “New flow”." : " An admin can add one."}</Empty>
@@ -77,13 +100,22 @@ export default function Flows(props: Props) {
   );
 }
 
-function FlowCard({ f, origin, thresholds }: { f: Flow; origin: string; thresholds: Record<string, [number, number]> }) {
+function FlowCard({
+  f,
+  origin,
+  thresholds,
+}: {
+  f: Flow;
+  origin: string;
+  thresholds: Record<string, [number, number]>;
+}) {
   const [editing, setEditing] = useState(false);
   const [device, setDevice] = useState(f.devices[0] ?? "mobile");
   const runs = f.runs.filter((r) => r.device === device);
   const latest = runs[0];
 
-  if (editing && f.updateUrl) return <FlowEditor url={f.updateUrl} method="put" origin={origin} flow={f} onDone={() => setEditing(false)} />;
+  if (editing && f.updateUrl)
+    return <FlowEditor url={f.updateUrl} method="put" origin={origin} flow={f} onDone={() => setEditing(false)} />;
 
   return (
     <Section
@@ -150,17 +182,26 @@ function FlowCard({ f, origin, thresholds }: { f: Flow; origin: string; threshol
                   <TableRow key={s.step}>
                     <TableCell>
                       <div className="font-medium">{s.step_name}</div>
-                      <div className="text-xs text-muted-foreground">{s.step_kind === "navigation" ? "Page load" : "Interaction"}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {s.step_kind === "navigation" ? "Page load" : "Interaction"}
+                      </div>
                     </TableCell>
-                    <TableCell className="text-right">{s.step_kind === "navigation" ? <ScoreBadge v={s.score} /> : "–"}</TableCell>
+                    <TableCell className="text-right">
+                      {s.step_kind === "navigation" ? <ScoreBadge v={s.score} /> : "–"}
+                    </TableCell>
                     <Metric m="lcp" v={s.lcp} t={thresholds} />
                     <Metric m="tbt" v={s.tbt} />
                     <Metric m="inp" v={s.inp} t={thresholds} />
                     <Metric m="cls" v={s.cls} t={thresholds} />
-                    <TableCell className="text-right text-sm tabular-nums text-muted-foreground">{labValue("page_bytes", s.page_bytes)}</TableCell>
+                    <TableCell className="text-right text-sm tabular-nums text-muted-foreground">
+                      {labValue("page_bytes", s.page_bytes)}
+                    </TableCell>
                     <TableCell className="text-right">
                       {s.href && (
-                        <AppLink href={s.href} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                        <AppLink
+                          href={s.href}
+                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                        >
                           Timeline <ExternalLink className="size-3" />
                         </AppLink>
                       )}
@@ -209,7 +250,13 @@ function History({ runs }: { runs: FlowRun[] }) {
                   const m = s?.step_kind === "navigation" ? "lcp" : "tbt";
                   return (
                     <TableCell key={n} className="text-right tabular-nums">
-                      {s ? `${m.toUpperCase()} ${labValue(m, s[m])}` : r.error ? <span className="text-poor">stopped</span> : "–"}
+                      {s ? (
+                        `${m.toUpperCase()} ${labValue(m, s[m])}`
+                      ) : r.error ? (
+                        <span className="text-poor">stopped</span>
+                      ) : (
+                        "–"
+                      )}
                     </TableCell>
                   );
                 })}
@@ -231,21 +278,42 @@ function stepText(s: Step): string {
 
 const blankStep = (action = "click"): Step => ({ action, name: "", url: "", selector: "", text: "", navigates: false });
 
-function FlowEditor({ url, method, origin, flow, onDone }: { url: string; method: "post" | "put"; origin: string; flow?: Flow; onDone: () => void }) {
+function FlowEditor({
+  url,
+  method,
+  origin,
+  flow,
+  onDone,
+}: {
+  url: string;
+  method: "post" | "put";
+  origin: string;
+  flow?: Flow;
+  onDone: () => void;
+}) {
   const form = useForm({
     name: flow?.name ?? "",
     devices: flow?.devices ?? ["mobile"],
     enabled: flow?.enabled ?? true,
-    steps: (flow?.steps ?? [{ ...blankStep("visit"), url: "/" }]).map((s): Step => ({ ...blankStep(s.action), ...s, url: s.url?.replace(origin.replace(/\/$/, ""), "") ?? "" })),
+    steps: (flow?.steps ?? [{ ...blankStep("visit"), url: "/" }]).map((s): Step => ({
+      ...blankStep(s.action),
+      ...s,
+      url: s.url?.replace(origin.replace(/\/$/, ""), "") ?? "",
+    })),
   });
-  const set = (i: number, patch: Partial<Step>) => form.setData("steps", form.data.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const set = (i: number, patch: Partial<Step>) =>
+    form.setData(
+      "steps",
+      form.data.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)),
+    );
   const move = (i: number, d: number) => {
     const s = [...form.data.steps];
     [s[i], s[i + d]] = [s[i + d], s[i]];
     form.setData("steps", s);
   };
   const err = (i: number, k: string) => (form.errors as Record<string, string>)[`steps.${i}.${k}`];
-  const toggleDevice = (d: string, on: boolean) => form.setData("devices", on ? [...new Set([...form.data.devices, d])] : form.data.devices.filter((x) => x !== d));
+  const toggleDevice = (d: string, on: boolean) =>
+    form.setData("devices", on ? [...new Set([...form.data.devices, d])] : form.data.devices.filter((x) => x !== d));
 
   return (
     <Section
@@ -261,14 +329,27 @@ function FlowEditor({ url, method, origin, flow, onDone }: { url: string; method
       >
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
           <Field label="Name" htmlFor="f-name" error={form.errors.name}>
-            <Input id="f-name" value={form.data.name} placeholder="Search and add to basket" onChange={(e) => form.setData("name", e.target.value)} />
+            <Input
+              id="f-name"
+              value={form.data.name}
+              placeholder="Search and add to basket"
+              onChange={(e) => form.setData("name", e.target.value)}
+            />
           </Field>
           <div className="grid content-end gap-2 pb-1">
             <div className="flex gap-4">
-              <CheckField id="f-mobile" checked={form.data.devices.includes("mobile")} onChange={(v) => toggleDevice("mobile", v)}>
+              <CheckField
+                id="f-mobile"
+                checked={form.data.devices.includes("mobile")}
+                onChange={(v) => toggleDevice("mobile", v)}
+              >
                 Mobile
               </CheckField>
-              <CheckField id="f-desktop" checked={form.data.devices.includes("desktop")} onChange={(v) => toggleDevice("desktop", v)}>
+              <CheckField
+                id="f-desktop"
+                checked={form.data.devices.includes("desktop")}
+                onChange={(v) => toggleDevice("desktop", v)}
+              >
                 Desktop
               </CheckField>
               <CheckField id="f-enabled" checked={form.data.enabled} onChange={(v) => form.setData("enabled", v)}>
@@ -283,7 +364,11 @@ function FlowEditor({ url, method, origin, flow, onDone }: { url: string; method
           {form.data.steps.map((s, i) => (
             <li key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[2rem_9rem_1fr_auto] sm:items-start">
               <span className="pt-2 text-sm font-medium text-muted-foreground tabular-nums">{i + 1}.</span>
-              <NativeSelect aria-label={`Step ${i + 1} action`} value={s.action} onChange={(e) => set(i, { action: e.target.value })}>
+              <NativeSelect
+                aria-label={`Step ${i + 1} action`}
+                value={s.action}
+                onChange={(e) => set(i, { action: e.target.value })}
+              >
                 {Object.entries(ACTION_LABEL).map(([k, l]) => (
                   <option key={k} value={k}>
                     {l}
@@ -292,13 +377,36 @@ function FlowEditor({ url, method, origin, flow, onDone }: { url: string; method
               </NativeSelect>
               <div className="grid gap-2">
                 {s.action === "visit" ? (
-                  <Input aria-label="Page" placeholder="/ or /basket" value={s.url ?? ""} onChange={(e) => set(i, { url: e.target.value })} />
+                  <Input
+                    aria-label="Page"
+                    placeholder="/ or /basket"
+                    value={s.url ?? ""}
+                    onChange={(e) => set(i, { url: e.target.value })}
+                  />
                 ) : (
-                  <Input aria-label="Selector" className="font-mono text-xs" placeholder="#search" value={s.selector ?? ""} onChange={(e) => set(i, { selector: e.target.value })} />
+                  <Input
+                    aria-label="Selector"
+                    className="font-mono text-xs"
+                    placeholder="#search"
+                    value={s.selector ?? ""}
+                    onChange={(e) => set(i, { selector: e.target.value })}
+                  />
                 )}
-                {s.action === "type" && <Input aria-label="Text to type" placeholder="Text to type" value={s.text ?? ""} onChange={(e) => set(i, { text: e.target.value })} />}
+                {s.action === "type" && (
+                  <Input
+                    aria-label="Text to type"
+                    placeholder="Text to type"
+                    value={s.text ?? ""}
+                    onChange={(e) => set(i, { text: e.target.value })}
+                  />
+                )}
                 <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <Input aria-label="Step name" placeholder="Name (optional), like “Search for shoes”" value={s.name ?? ""} onChange={(e) => set(i, { name: e.target.value })} />
+                  <Input
+                    aria-label="Step name"
+                    placeholder="Name (optional), like “Search for shoes”"
+                    value={s.name ?? ""}
+                    onChange={(e) => set(i, { name: e.target.value })}
+                  />
                   {s.action === "click" && (
                     <CheckField id={`f-nav-${i}`} checked={!!s.navigates} onChange={(v) => set(i, { navigates: v })}>
                       Loads a new page
@@ -310,10 +418,26 @@ function FlowEditor({ url, method, origin, flow, onDone }: { url: string; method
                 )}
               </div>
               <div className="flex gap-1">
-                <Button type="button" variant="ghost" size="icon" className="size-8" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                  aria-label="Move up"
+                >
                   <ArrowUp />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" className="size-8" disabled={i === form.data.steps.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  disabled={i === form.data.steps.length - 1}
+                  onClick={() => move(i, 1)}
+                  aria-label="Move down"
+                >
                   <ArrowDown />
                 </Button>
                 <Button
@@ -322,7 +446,12 @@ function FlowEditor({ url, method, origin, flow, onDone }: { url: string; method
                   size="icon"
                   className="size-8"
                   disabled={form.data.steps.length === 1}
-                  onClick={() => form.setData("steps", form.data.steps.filter((_, j) => j !== i))}
+                  onClick={() =>
+                    form.setData(
+                      "steps",
+                      form.data.steps.filter((_, j) => j !== i),
+                    )
+                  }
                   aria-label="Remove step"
                 >
                   <Trash2 />
@@ -333,11 +462,20 @@ function FlowEditor({ url, method, origin, flow, onDone }: { url: string; method
         </ol>
         {form.errors.steps && <p className="text-xs text-destructive">{form.errors.steps}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={form.data.steps.length >= 20} onClick={() => form.setData("steps", [...form.data.steps, blankStep()])}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={form.data.steps.length >= 20}
+            onClick={() => form.setData("steps", [...form.data.steps, blankStep()])}
+          >
             <Plus /> Add step
           </Button>
         </div>
-        <Hint>Each step waits up to 15 seconds for its element. Use a test account’s pages, not real checkout: flows click for real.</Hint>
+        <Hint>
+          Each step waits up to 15 seconds for its element. Use a test account’s pages, not real checkout: flows click
+          for real.
+        </Hint>
         <div className="flex gap-2">
           <Button type="submit" disabled={form.processing}>
             Save flow

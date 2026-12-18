@@ -54,10 +54,7 @@ function ChartLegendContent({
           // For pie charts, item.value contains the sector name (e.g., "chrome")
           // For radial charts, the name is in item.payload[nameKey]
           // For other charts, item.dataKey contains the series name (e.g., "desktop")
-          const payloadName =
-            nameKey && item.payload
-              ? (item.payload as Record<string, unknown>)[nameKey]
-              : undefined;
+          const payloadName = nameKey && item.payload ? (item.payload as Record<string, unknown>)[nameKey] : undefined;
           const key = `${payloadName ?? item.value ?? item.dataKey ?? "value"}`;
           const itemConfig = getPayloadConfigFromPayload(config, item, key);
           const isSelected = selected === null || selected === key;
@@ -82,11 +79,7 @@ function ChartLegendContent({
               {itemConfig?.icon && !hideIcon ? (
                 <itemConfig.icon />
               ) : (
-                <LegendIndicator
-                  variant={variant}
-                  dataKey={key}
-                  colorsCount={colorsCount}
-                />
+                <LegendIndicator variant={variant} dataKey={key} colorsCount={colorsCount} />
               )}
               {itemConfig?.label}
             </div>
@@ -121,12 +114,7 @@ function LegendIndicator({
       return <div className="h-2 w-2 shrink-0 rounded-full" style={fillStyle} />;
 
     case "circle-outline":
-      return (
-        <div
-          className="h-2.5 w-2.5 shrink-0 rounded-full p-[1.5px]"
-          style={outlineStyle}
-        />
-      );
+      return <div className="h-2.5 w-2.5 shrink-0 rounded-full p-[1.5px]" style={outlineStyle} />;
 
     case "vertical-bar":
       return <div className="h-3 w-1 shrink-0 rounded-[2px]" style={fillStyle} />;
@@ -135,12 +123,7 @@ function LegendIndicator({
       return <div className="h-1 w-3 shrink-0 rounded-[2px]" style={fillStyle} />;
 
     case "rounded-square-outline":
-      return (
-        <div
-          className="h-2.5 w-2.5 shrink-0 rounded-[3px] p-[1.5px]"
-          style={outlineStyle}
-        />
-      );
+      return <div className="h-2.5 w-2.5 shrink-0 rounded-[3px] p-[1.5px]" style={outlineStyle} />;
 
     case "rounded-square":
     default:
@@ -174,8 +157,7 @@ function getLegendFillStyle(dataKey: string, colorsCount: number): React.CSSProp
  */
 function getLegendOutlineStyle(dataKey: string, colorsCount: number): React.CSSProperties {
   const maskStyle: React.CSSProperties = {
-    WebkitMask:
-      "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+    WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
     WebkitMaskComposite: "xor",
     mask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
     maskComposite: "exclude",

@@ -89,6 +89,8 @@ else
   set_env APP_URL "http://$ip"
   set_env SESSION_SECURE_COOKIE "false"
 fi
+# The first-visit link's secret, so whoever finds this server first can't create the admin account.
+grep -qE '^SETUP_TOKEN=.+' .env || set_env SETUP_TOKEN "$(rand_hex)"
 set_env APP_ENV "production"
 set_env APP_DEBUG "false"
 # Plain "docker compose ..." commands then use the same files as this script.
@@ -110,6 +112,8 @@ else
   "${compose[@]}" up -d --remove-orphans
 fi
 # Prebuilt PerfWatch images no container uses any more, e.g. the previous version.
+docker image prune -af --filter "label=org.opencontainers.image.source=https://github.com/getperfwatch/perfwatch" >/dev/null 2>&1 || true
+# Images from before the project moved to the getperfwatch organisation.
 docker image prune -af --filter "label=org.opencontainers.image.source=https://github.com/benwake1/perfwatch" >/dev/null 2>&1 || true
 
 say "Waiting for the app to answer"
@@ -124,6 +128,8 @@ done
 [ -n "$ok" ] || { "${compose[@]}" logs --tail=60 app; fail "The app didn't come up. The log above shows why."; }
 
 "${compose[@]}" ps
+# While there's no account: the link that creates the admin (nothing once one exists).
+setup_link="$("${compose[@]}" exec -T app php artisan perf:setup-link --quiet-if-done 2>/dev/null | tr -d '\r' | grep -E '^https?://' || true)"
 
 rerun=""
 [ "$build" = 0 ] || rerun+=" --build"
@@ -132,7 +138,7 @@ cat <<EOF
 
 PerfWatch is running at $url
 
-  - First visit: create the admin account.
+  - First visit: ${setup_link:-sign in}${setup_link:+  (creates the admin account; works once)}
   - Add a site, then follow its Install page.
   - Logs:    docker compose logs -f   (run in this folder)
   - Backup:  ./deploy/backup.sh

@@ -5,8 +5,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { createGuard } from '../ipguard.js';
 import { countFlashes, decodePng, flashes, luminance } from '../a11y-flashes.js';
-import { isEnglish, pageSummary, textChecks } from '../a11y-text.js';
-import { clickables, dialogs, labelInNameCheck, widgetKeys } from '../a11y-input.js';
+import { chunks, isEnglish, judgeLanguage, langCode, languageVerdict, pageSummary, textChecks } from '../a11y-text.js';
+import { autocompletePurpose, clickables, colourOnly, dialogs, formErrors, labelInNameCheck, widgetKeys } from '../a11y-input.js';
+import { resizeText } from '../a11y-checks.js';
 import { ruleOutcomes, scanPage, signalsJson, MAX_SIGNALS, toA11yRows } from '../a11y.js';
 import { withPage } from '../tasks.js';
 
@@ -83,6 +84,10 @@ function serve() {
     '/words': () => readFileSync(new URL('./fixtures/a11y-words.html', import.meta.url)),
     '/controls': () => readFileSync(new URL('./fixtures/a11y-controls.html', import.meta.url)),
     '/dialogs': () => readFileSync(new URL('./fixtures/a11y-dialogs.html', import.meta.url)),
+    '/c1': () => readFileSync(new URL('./fixtures/a11y-c1.html', import.meta.url)),
+    '/bench': () => readFileSync(new URL('./fixtures/a11y-bench.html', import.meta.url)),
+    '/c1-de': () => String(readFileSync(new URL('./fixtures/a11y-c1.html', import.meta.url))).replace('<html lang="en">', '<html lang="de">'),
+    '/ac-ok': () => '<!doctype html><html lang="en"><title>Sign up</title><main><form><label for="e">Email</label><input id="e" type="email" autocomplete="email"><label for="n">Name</label><input id="n" name="name" autocomplete="name"></form></main>',
     '/still': () => '<!doctype html><html lang="en"><title>Still</title><main><h1>Nothing moves here</h1><p>Just text.</p></main>',
   };
   const server = createServer((req, res) => {
@@ -144,7 +149,7 @@ test('on a page that isn’t in English, the English-only checks record nothing'
       assert.equal(out['pw-sensory'], undefined);
       assert.equal(out['pw-reading'], undefined);
       assert.equal(r.signals.notChecked['pw-sensory'], 'page isn’t in English');
-      assert.equal(out['pw-link-purpose'], undefined);
+      assert.equal(out['pw-link-purpose'], 'looked', 'only the checks any language allows (a link that’s a full stop), never a pass');
       assert.equal(out['pw-link-purpose-only'], undefined);
       // The rest run in any language.
       assert.equal(out['pw-abbreviations'], 'review');
@@ -257,6 +262,112 @@ test('dialogs: focus moves in, stays in a modal, comes back, and there’s a key
       await dialogs(page, none);
       const out = Object.fromEntries(ruleOutcomes(none).map((x) => [x.id, x.outcome]));
       assert.deepEqual([out['pw-dialog-focus'], out['pw-dialog-trap']], ['na', 'na']);
+    }, { guard: createGuard({ allow: ['127.0.0.1'] }) });
+  } finally {
+    server.close();
+  }
+});
+
+const EN = 'We deliver to most addresses in the United Kingdom within three working days. If you are not happy with your order, you can return it within thirty days for a full refund, as long as the items are unused and in their original packaging. ';
+const FR = 'Nous livrons à la plupart des adresses en France sous trois jours ouvrés. Si vous n’êtes pas satisfait de votre commande, vous pouvez la retourner sous trente jours pour un remboursement complet. ';
+
+test('language: lang codes, pieces of text, and what each piece reads as', () => {
+  assert.equal(langCode('en-GB'), 'eng');
+  assert.equal(langCode('zh-Hant'), 'cmn');
+  assert.equal(langCode('xx'), null);
+  assert.ok(chunks(EN.repeat(6)).every((c) => c.length <= 420 && c.length >= 150));
+  assert.equal(judgeLanguage(EN, 'eng'), 'same');
+  assert.equal(judgeLanguage(FR, 'eng'), 'fra');
+  assert.equal(judgeLanguage(EN, 'fra'), 'eng');
+  // Product names and prices read as anything: no verdict.
+  assert.ok(['same', null].includes(judgeLanguage('Nike Air Max 90 Trainers £120 Adidas Ultraboost 22 £150 New Balance 574 £85 Puma Suede Classic £65 Converse Chuck Taylor', 'fra')));
+  // Danish marked as Norwegian is too close to call a mistake.
+  assert.equal(judgeLanguage('Vi leverer til de fleste adresser i Danmark inden for tre hverdage. Hvis du ikke er tilfreds med din ordre, kan du returnere den inden for tredive dage.', 'nob'), 'same');
+  const block = (text, extra = {}) => ({ text, lang: '', main: true, node: { target: ['p'] }, ...extra });
+  assert.equal(languageVerdict({ lang: 'en', blocks: [block(EN.repeat(6))] }).page.outcome, 'pass');
+  assert.deepEqual(languageVerdict({ lang: 'de', blocks: [block(EN.repeat(6))] }).page, { outcome: 'fail', found: 'eng' });
+  assert.equal(languageVerdict({ lang: 'en', blocks: [block(EN)] }).page, null, 'a short page in its own language: no verdict');
+  assert.deepEqual(languageVerdict({ lang: 'fr', blocks: [block(EN)] }).page, { outcome: 'fail', found: 'eng' }, 'a short page plainly in another language');
+  assert.equal(languageVerdict({ lang: 'fr', blocks: [block('Nike Air Max 90 Trainers £120 Adidas Ultraboost 22 £150 New Balance 574 £85 Puma Suede Classic £65 Converse Chuck Taylor All Star £55 Vans Old Skool £60 Reebok Classic £70')] }).page, null, 'short shop copy: no verdict');
+  assert.equal(languageVerdict({ lang: 'en', blocks: [block(EN.repeat(6)), block(FR)] }).parts.length, 1);
+  assert.equal(languageVerdict({ lang: 'en', blocks: [block(EN.repeat(6)), block(FR, { lang: 'fr' })] }).parts.length, 0);
+  assert.match(languageVerdict({ lang: '', blocks: [] }).why, /no lang/);
+});
+
+test('C1: autocomplete, language, reading order, colour only and text zoomed to 200%', { skip, timeout: 90000 }, async () => {
+  const { server, base } = await serve();
+  try {
+    await withPage(async (page) => {
+      await page.setViewport({ width: 1366, height: 768 });
+      await page.goto(`${base}/c1`, { waitUntil: 'load' });
+      const r = empty();
+      const t = Date.now();
+      await autocompletePurpose(page, r);
+      await textChecks(page, r);
+      const quick = Date.now() - t;
+      const t2 = Date.now();
+      await resizeText(page, r);
+      const zoom = Date.now() - t2;
+      const t3 = Date.now();
+      await colourOnly(page, r);
+      const links = Date.now() - t3;
+      await formErrors(page, r, {});
+      const ids = (list, id) => list.filter((x) => x.id === id).flatMap((x) => x.nodes).map((n) => n.target[0]).sort();
+      assert.deepEqual(ids(r.violations, 'pw-autocomplete-purpose'), ['#ac-email', '#ac-lname', '#ac-tel'], 'missing, off, and an email value on a phone field');
+      assert.deepEqual(ids(r.incomplete, 'pw-autocomplete-purpose'), ['#ac-post', '#fld-g'], 'a related value, and a field known only by its label; not the friend’s email or the search box');
+      assert.deepEqual(ids(r.incomplete, 'pw-language-parts'), ['#lang-fr'], 'not the French marked lang="fr"');
+      assert.equal(ruleOutcomes(r).find((x) => x.id === 'pw-language').outcome, 'pass');
+      assert.deepEqual(ids(r.incomplete, 'pw-reading-order'), ['#ro-abs', '#ro-b', '#ro-order']);
+      assert.deepEqual(ids(r.violations, 'pw-resize-text'), ['#rs-clip']);
+      assert.deepEqual(ids(r.incomplete, 'pw-resize-text'), ['#rs-ellipsis']);
+      const overlap = ids(r.incomplete, 'pw-resize-overlap');
+      assert.ok(overlap.length >= 1 && overlap.every((s) => /rs-card|rs-b|h3/.test(s)), `only the price over the card's title, not the link that wraps or the screen-reader text: ${JSON.stringify(overlap)}`);
+      assert.deepEqual(ids(r.incomplete, 'pw-colour-only'), ['#co-field', '#co-link'], 'not the link underlined on hover or focus, nor the field with a message');
+      assert.deepEqual(page.viewport(), { width: 1366, height: 768 }, 'viewport put back');
+      console.log(`C1: autocomplete and text ${quick} ms, zoom ${zoom} ms, links ${links} ms`);
+
+      // Marked German but written in English: the page fails.
+      await page.goto(`${base}/c1-de`, { waitUntil: 'load' });
+      const de = empty();
+      await textChecks(page, de);
+      assert.deepEqual(de.violations.find((x) => x.id === 'pw-language')?.nodes.map((n) => n.target[0]), ['html']);
+      // Every field recognised and right: a pass. A page with no fields or text: nothing judged.
+      await page.goto(`${base}/ac-ok`, { waitUntil: 'load' });
+      const ok = empty();
+      await autocompletePurpose(page, ok);
+      assert.equal(ruleOutcomes(ok).find((x) => x.id === 'pw-autocomplete-purpose').outcome, 'pass');
+      await page.goto(`${base}/still`, { waitUntil: 'load' });
+      const none = empty();
+      await autocompletePurpose(page, none);
+      await textChecks(page, none);
+      await resizeText(page, none);
+      await colourOnly(page, none);
+      const out = Object.fromEntries(ruleOutcomes(none).map((x) => [x.id, x.outcome]));
+      assert.deepEqual([out['pw-autocomplete-purpose'], out['pw-language'], out['pw-reading-order'], out['pw-resize-text'], out['pw-colour-only']], ['na', 'looked', 'looked', 'pass', 'looked']);
+    }, { guard: createGuard({ allow: ['127.0.0.1'] }) });
+  } finally {
+    server.close();
+  }
+});
+
+test('benchmark misses: punctuation and side-by-side links, tables, jQuery clicks, role=button and errors shown by colour', { skip, timeout: 90000 }, async () => {
+  const { server, base } = await serve();
+  try {
+    await withPage(async (page) => {
+      await page.setViewport({ width: 1366, height: 768 });
+      await page.goto(`${base}/bench`, { waitUntil: 'load' });
+      const r = empty();
+      await textChecks(page, r);
+      await clickables(page, r);
+      await widgetKeys(page, r, { wait: 100 });
+      await colourOnly(page, r);
+      const ids = (list, id) => list.filter((x) => x.id === id).flatMap((x) => x.nodes).map((n) => n.target[0]).sort();
+      assert.deepEqual(ids(r.violations, 'pw-link-purpose'), ['#lk-dot'], 'only the full stop, not the number');
+      assert.deepEqual(ids(r.incomplete, 'pw-link-purpose'), ['#lk-pic'], 'a picture and its text going to one place; not two text links');
+      assert.deepEqual(ids(r.incomplete, 'pw-table-structure'), ['#tb-inner', '#tb-layout', '#tb-noth'], 'not the table with headers, role="presentation", or one cell');
+      assert.deepEqual(ids(r.violations, 'pw-clickable-not-focusable'), ['body > main > dl.concertina > dt:nth-of-type(1)', 'body > main > dl.concertina > dt:nth-of-type(2)'], 'jQuery click handlers');
+      assert.deepEqual(ids(r.violations, 'pw-widget-keys'), ['#rb-link'], 'Space does nothing; not the one that handles Space, nor the native button');
+      assert.deepEqual(ids(r.incomplete, 'pw-colour-only'), ['#er-colour'], 'not a thicker border, nor a field with its message');
     }, { guard: createGuard({ allow: ['127.0.0.1'] }) });
   } finally {
     server.close();

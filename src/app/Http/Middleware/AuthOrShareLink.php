@@ -7,7 +7,6 @@ use App\Models\ShareLink;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\View;
 
 /**
  * Signed-in people get through as usual. Anyone else gets through only with a
@@ -33,8 +32,8 @@ class AuthOrShareLink
         $siteId = $site instanceof \App\Models\Site ? $site->id : \App\Models\Site::idFromRouteKey((string) $site);
         abort_unless($request->isMethod('GET') && $siteId === $link->site_id, 403, 'This share link only covers '.$link->site->name.'.');
 
+        // On the request, not View::share: a long-running worker would keep shared view data for the next visitor.
         $request->attributes->set('share', $link);
-        View::share('shareLink', $link);
 
         return $next($request);
     }

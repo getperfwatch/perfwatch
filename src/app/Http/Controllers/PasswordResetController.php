@@ -49,7 +49,12 @@ class PasswordResetController extends Controller
 
     public function showReset(Request $request, string $token)
     {
-        return Inertia::render('ResetPassword', ['token' => $token, 'email' => (string) $request->query('email')]);
+        return Inertia::render('ResetPassword', [
+            'token' => $token,
+            'email' => (string) $request->query('email'),
+            // Without mail, /forgot-password is off: only an admin can make a new link.
+            'canResend' => Digest::mailReady(),
+        ]);
     }
 
     public function reset(Request $request)
@@ -69,7 +74,9 @@ class PasswordResetController extends Controller
         });
 
         if ($status !== Password::PASSWORD_RESET) {
-            return back()->withErrors(['email' => 'That reset link has expired or was already used. Ask for a new one.'])->onlyInput('email');
+            $next = Digest::mailReady() ? 'Ask for a new one.' : 'Ask an admin for a new one.';
+
+            return back()->withErrors(['email' => 'That reset link has expired or was already used. '.$next])->onlyInput('email');
         }
 
         return redirect()->route('login')->with('status', 'Password changed. Sign in with your new password.');

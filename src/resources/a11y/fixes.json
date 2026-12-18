@@ -401,6 +401,51 @@
       "before": "<div role=\"dialog\" aria-modal=\"true\">…<span class=\"close\" onclick=\"hide()\">×</span></div>",
       "after": "<div role=\"dialog\" aria-modal=\"true\">…<button type=\"button\" aria-label=\"Close\" onclick=\"hide()\">×</button></div>\n<!-- and close on Escape -->"
     },
+    "pw-resize-text": {
+      "why": "Many people zoom pages to read them. At 200% the page has half the room across, so text wraps onto more lines. A box with a fixed height and overflow: hidden then cuts off the lines that no longer fit.",
+      "before": ".card-title { height: 22px; overflow: hidden; }",
+      "after": ".card-title { min-height: 22px; }\n/* or let it grow: no height at all */"
+    },
+    "pw-resize-overlap": {
+      "why": "When text is placed at fixed positions, zooming makes it bigger but leaves it where it was, so it runs into the text next to it and neither can be read.",
+      "before": ".card { position: relative; height: 80px; }\n.price { position: absolute; top: 24px; }",
+      "after": ".card { display: flex; flex-direction: column; gap: 4px; }\n/* the price follows the title, however many lines the title takes */"
+    },
+    "pw-language": {
+      "why": "Screen readers choose their voice and pronunciation from the page's lang attribute. If it says German but the page is in English, every word is read with German rules and is hard to follow.",
+      "before": "<html lang=\"de\">\n…\n<p>We deliver within three working days.</p>",
+      "after": "<html lang=\"en-GB\">\n…\n<p>We deliver within three working days.</p>"
+    },
+    "pw-language-parts": {
+      "why": "A passage in another language, such as a quote, a review or a product description, is read with the page's pronunciation unless it has its own lang attribute.",
+      "before": "<p>Nous livrons sous trois jours ouvrés.</p>",
+      "after": "<p lang=\"fr\">Nous livrons sous trois jours ouvrés.</p>"
+    },
+    "pw-autocomplete-purpose": {
+      "why": "With the right autocomplete value, browsers and password managers fill in name, email, address and phone fields. That helps people who find typing hard or who have memory difficulties, and some tools show an icon for each field's purpose.",
+      "before": "<input type=\"email\" name=\"email\">\n<input name=\"last_name\" autocomplete=\"off\">",
+      "after": "<input type=\"email\" name=\"email\" autocomplete=\"email\">\n<input name=\"last_name\" autocomplete=\"family-name\">"
+    },
+    "pw-colour-only": {
+      "why": "About one in twelve men and one in two hundred women see some colours differently, and many people view screens in bright light. A link shown only by its colour, or a field that only turns red when it's wrong, can't be seen by them.",
+      "before": "a { color: #0066cc; text-decoration: none; }\n.invalid { border-color: red; }",
+      "after": "p a { text-decoration: underline; }\n.invalid { border: 2px solid #c00; }\n<!-- and a message saying what's wrong next to the field -->"
+    },
+    "pw-focus-appearance": {
+      "why": "People who use a keyboard follow the focus indicator to know where they are. A thin or faint ring is easy to lose, especially for people with low vision or on a bright screen.",
+      "before": "a:focus { outline: 1px dotted #ccc; }",
+      "after": "a:focus-visible { outline: 3px solid #1d70b8; outline-offset: 2px; }"
+    },
+    "pw-table-structure": {
+      "why": "Screen readers read each cell of a data table with the header it sits under, so people hear \"Age: 8\" rather than a lone \"8\". Without th cells there's nothing to read, and a table used for layout is announced as data with rows and columns that mean nothing.",
+      "before": "<table>\n  <tr><td>Name</td><td>Age</td></tr>\n  <tr><td>Beth</td><td>8</td></tr>\n</table>",
+      "after": "<table>\n  <tr><th scope=\"col\">Name</th><th scope=\"col\">Age</th></tr>\n  <tr><td>Beth</td><td>8</td></tr>\n</table>"
+    },
+    "pw-reading-order": {
+      "why": "Screen readers and the keyboard follow the order of the HTML, not where CSS puts things. If CSS shows step two before step one, people who can't see the screen meet them the other way round.",
+      "before": "<div style=\"display: flex; flex-direction: row-reverse\">\n  <p>Step one</p><p>Step two</p>\n</div>",
+      "after": "<div style=\"display: flex\">\n  <p>Step one</p><p>Step two</p>\n</div>"
+    },
     "pw-link-purpose-only": {
       "why": "At AAA, every link's text says where it goes on its own, and links with the same text go to the same place.",
       "before": "<a href=\"/delivery\">Read more</a>\n<a href=\"/men/shoes\">Shoes</a> <a href=\"/women/shoes\">Shoes</a>",

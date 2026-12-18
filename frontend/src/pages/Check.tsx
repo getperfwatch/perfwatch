@@ -2,7 +2,15 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { AppShell } from "@/layouts/AppShell";
 import { Empty, Hint, Section, Tag } from "@/components/kit";
 import { AppLink } from "@/components/app-link";
-import { BudgetChips, LAB_LABELS, ScoreBadge, type BudgetCheck, StatusPill, labValue, usePollWhile } from "@/components/lab-kit";
+import {
+  BudgetChips,
+  LAB_LABELS,
+  ScoreBadge,
+  type BudgetCheck,
+  StatusPill,
+  labValue,
+  usePollWhile,
+} from "@/components/lab-kit";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { ShellProps } from "@/lib/types";
@@ -75,7 +83,8 @@ export default function Check(props: Props) {
       title={check.name}
       intro={
         <>
-          {check.spec.base} · {check.paths.length} page{check.paths.length === 1 ? "" : "s"} on {check.devices.join(" and ")} · started {check.at}
+          {check.spec.base} · {check.paths.length} page{check.paths.length === 1 ? "" : "s"} on{" "}
+          {check.devices.join(" and ")} · started {check.at}
           {check.by && ` by ${check.by}`}
         </>
       }
@@ -87,13 +96,22 @@ export default function Check(props: Props) {
     >
       <Card className="flex flex-row flex-wrap items-center gap-4 px-6 py-5">
         <StatusPill status={check.status} verdict={check.verdict} className="px-3 py-1 text-sm" />
-        <div className="text-lg font-semibold">{running ? `Testing… ${pages.length ? "" : "results arrive page by page"}` : check.summary}</div>
-        {!running && failed.length > 0 && <div className="text-sm text-muted-foreground">Fix these before releasing, or check whether production has changed too.</div>}
+        <div className="text-lg font-semibold">
+          {running ? `Testing… ${pages.length ? "" : "results arrive page by page"}` : check.summary}
+        </div>
+        {!running && failed.length > 0 && (
+          <div className="text-sm text-muted-foreground">
+            Fix these before releasing, or check whether production has changed too.
+          </div>
+        )}
       </Card>
 
       {running && pages.length === 0 && (
         <Section>
-          <Empty>Queued with the lab worker. The first page usually finishes within two minutes; this page updates on its own.</Empty>
+          <Empty>
+            Queued with the lab worker. The first page usually finishes within two minutes; this page updates on its
+            own.
+          </Empty>
         </Section>
       )}
 
@@ -104,8 +122,8 @@ export default function Check(props: Props) {
       ))}
 
       <Hint>
-        Production is the middle of its recent scheduled lab tests of the same page and device (last 14 days). A difference only fails when it’s past the lab alert rules, so normal
-        run-to-run noise passes.
+        Production is the middle of its recent scheduled lab tests of the same page and device (last 14 days). A
+        difference only fails when it’s past the lab alert rules, so normal run-to-run noise passes.
       </Hint>
     </AppShell>
   );
@@ -152,7 +170,9 @@ function PageCard({ p }: { p: PageResult }) {
                     {m === "score" ? <ScoreBadge v={p.values.score} /> : labValue(m, p.values[m])}
                   </div>
                   <div className="text-xs text-muted-foreground tabular-nums">
-                    {c?.production != null ? `Production ${labValue(m, c.production)}` : "No production tests to compare"}
+                    {c?.production != null
+                      ? `Production ${labValue(m, c.production)}`
+                      : "No production tests to compare"}
                   </div>
                 </div>
               );
@@ -175,7 +195,10 @@ function PageCard({ p }: { p: PageResult }) {
 function GateCard({ g }: { g: Gate }) {
   if (g.running) {
     return (
-      <Section title="Accessibility" description="Scanning the same pages on staging and production, after any lab tests already waiting.">
+      <Section
+        title="Accessibility"
+        description="Scanning the same pages on staging and production, after any lab tests already waiting."
+      >
         <p className="text-sm text-muted-foreground tabular-nums">
           {g.scanned} of {g.expected} page scans done.
         </p>
@@ -212,7 +235,12 @@ function GateCard({ g }: { g: Gate }) {
                 <TableRow key={i.fingerprint}>
                   <TableCell className="max-w-80 whitespace-normal">
                     {/^https:\/\//.test(i.help_url) ? (
-                      <a href={i.help_url} target="_blank" rel="noreferrer" className="font-medium underline-offset-2 hover:underline">
+                      <a
+                        href={i.help_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium underline-offset-2 hover:underline"
+                      >
                         {i.help}
                       </a>
                     ) : (
@@ -254,8 +282,8 @@ function GateCard({ g }: { g: Gate }) {
         </p>
       )}
       <Hint className="mt-3">
-        Only serious or critical failures that production doesn’t have fail the check, so problems already live don’t block a release. Automated checks find only some problems;
-        this is guidance, not legal advice.
+        Only serious or critical failures that production doesn’t have fail the check, so problems already live don’t
+        block a release. Automated checks find only some problems; this is guidance, not legal advice.
       </Hint>
     </Section>
   );

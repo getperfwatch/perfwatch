@@ -10,7 +10,13 @@ export const NAMES: Record<Metric, string> = {
   ttfb: "Time to First Byte",
 };
 /** What each metric means in plain words, for navigation and card headings. */
-export const PLAIN: Record<Metric, string> = { lcp: "Loading", inp: "Responsiveness", cls: "Visual stability", fcp: "First paint", ttfb: "Server response" };
+export const PLAIN: Record<Metric, string> = {
+  lcp: "Loading",
+  inp: "Responsiveness",
+  cls: "Visual stability",
+  fcp: "First paint",
+  ttfb: "Server response",
+};
 /** The fixes that most often move each metric, for the top of its page. */
 export const FIXES: Record<Metric, string> = {
   lcp: "a smaller hero image that is preloaded and not lazy-loaded, a faster server response, and fewer render-blocking scripts and fonts.",
@@ -25,7 +31,8 @@ export const ALL: Metric[] = ["lcp", "inp", "cls", "fcp", "ttfb"];
 export type Thresholds = Record<string, [number, number]>;
 
 export const num = (v: unknown): number => (v == null || v === "" ? 0 : Number(v));
-export const maybe = (v: unknown): number | null => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
+export const maybe = (v: unknown): number | null =>
+  v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v);
 export const int = (v: number) => Math.round(v).toLocaleString("en-GB");
 
 export function value(m: string, v: unknown): string {

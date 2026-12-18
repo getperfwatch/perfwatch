@@ -59,7 +59,7 @@ class SignInTest extends TestCase
         $this->assertStringContainsString('/reset-password/', $url);
         parse_str(parse_url($url, PHP_URL_QUERY), $q);
         $token = basename(parse_url($url, PHP_URL_PATH));
-        $this->get($url)->assertOk()->assertInertia(fn ($p) => $p->where('token', $token)->where('email', $user->email));
+        $this->get($url)->assertOk()->assertInertia(fn ($p) => $p->where('token', $token)->where('email', $user->email)->where('canResend', true));
 
         // A weak or mismatched password is refused and the link still works.
         $this->post('/reset-password', ['token' => $token, 'email' => $user->email, 'password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
@@ -101,6 +101,10 @@ class SignInTest extends TestCase
         $this->get('/login')->assertInertia(fn ($p) => $p->where('canReset', false));
         $this->get('/forgot-password')->assertNotFound();
         $this->post('/forgot-password', ['email' => 'viewer@example.test'])->assertNotFound();
+        // A link an admin made still works, but the page doesn't offer to send another.
+        $this->get('/reset-password/abc?email=viewer@example.test')->assertInertia(fn ($p) => $p->where('canResend', false));
+        $this->post('/reset-password', ['token' => 'abc', 'email' => 'viewer@example.test', 'password' => 'long-enough-pw', 'password_confirmation' => 'long-enough-pw'])
+            ->assertSessionHasErrors(['email' => 'That reset link has expired or was already used. Ask an admin for a new one.']);
     }
 
     public function test_a_reset_signs_out_other_browsers_and_an_sso_only_user_can_set_a_password(): void
@@ -453,5 +457,22 @@ class SignInTest extends TestCase
             ->expectsOutputToContain('Two-factor was turned off')->assertSuccessful();
         $this->assertFalse($user->refresh()->hasTwoFactor());
         $this->assertNull($user->two_factor_secret);
+    }
+
+    public function test_only_an_admin_can_change_roles_or_add_users(): void
+    {
+        $admin = $this->admin();
+        $viewer = $this->viewer();
+
+        // A viewer, such as one SSO made on first sign-in, can't promote itself or anyone else.
+        $this->actingAs($viewer)->put(route('user.update', $viewer), ['role' => 'admin'])->assertForbidden();
+        $this->actingAs($viewer)->put(route('user.update', $admin), ['role' => 'viewer'])->assertForbidden();
+        $this->actingAs($viewer)->post(route('user.store'), ['name' => 'Eve', 'email' => 'eve@example.test', 'role' => 'admin'])->assertForbidden();
+        $this->assertSame('viewer', $viewer->refresh()->role);
+        $this->assertSame('admin', $admin->refresh()->role);
+        $this->assertDatabaseMissing('users', ['email' => 'eve@example.test']);
+
+        $this->actingAs($admin)->put(route('user.update', $viewer), ['role' => 'admin'])->assertSessionHasNoErrors();
+        $this->assertSame('admin', $viewer->refresh()->role);
     }
 }

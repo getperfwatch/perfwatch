@@ -4,7 +4,15 @@ import { LinkRow, RowLink } from "@/components/tables";
 import { AppLink } from "@/components/app-link";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MetricChange, ReviewButton, ReviewedLine, VerdictBadge, windowText, type MetricReview, type Review } from "@/components/verdict";
+import {
+  MetricChange,
+  ReviewButton,
+  ReviewedLine,
+  VerdictBadge,
+  windowText,
+  type MetricReview,
+  type Review,
+} from "@/components/verdict";
 import { LABELS, NAMES, int, num } from "@/lib/fmt";
 import type { Metric, Row, ShellProps } from "@/lib/types";
 import { KindTag, type MarkerRow } from "./Releases";
@@ -52,7 +60,8 @@ export default function Release(props: Props) {
       title={deploy.release}
       intro={
         <>
-          <KindTag kind={deploy.kind} /> {deploy.at} UTC.{deploy.note ? ` ${deploy.note}.` : ""} Comparing {windowText(review.window, review.closed)}.{" "}
+          <KindTag kind={deploy.kind} /> {deploy.at} UTC.{deploy.note ? ` ${deploy.note}.` : ""} Comparing{" "}
+          {windowText(review.window, review.closed)}.{" "}
           <AppLink className={link} href={routes.releases}>
             All releases
           </AppLink>{" "}
@@ -70,7 +79,11 @@ export default function Release(props: Props) {
           </span>
         }
         description={SUMMARY[review.verdict]}
-        action={deploy.reviewUrl ? <ReviewButton url={deploy.reviewUrl} reviewed={deploy.reviewed} release={deploy.release} /> : undefined}
+        action={
+          deploy.reviewUrl ? (
+            <ReviewButton url={deploy.reviewUrl} reviewed={deploy.reviewed} release={deploy.release} />
+          ) : undefined
+        }
       >
         <div className="grid gap-3">
           <ReviewedLine reviewed={deploy.reviewed} />
@@ -78,7 +91,8 @@ export default function Release(props: Props) {
             <ul className="grid gap-0.5 text-sm">
               {review.flags.map((f, i) => (
                 <li key={i} className={f.verdict === "worse" ? "text-poor" : "text-good"}>
-                  <span aria-hidden>{f.verdict === "worse" ? "▲" : "▼"}</span> {f.type}: {LABELS[f.metric]} {f.verdict} by {Math.abs(f.change)}%
+                  <span aria-hidden>{f.verdict === "worse" ? "▲" : "▼"}</span> {f.type}: {LABELS[f.metric]} {f.verdict}{" "}
+                  by {Math.abs(f.change)}%
                 </li>
               ))}
             </ul>
@@ -99,18 +113,24 @@ export default function Release(props: Props) {
               </div>
               <MetricChange m={m} r={r} minSamples={minSamples} compact />
               <div className="text-xs text-muted-foreground tabular-nums">
-                Good: {r.good_before ?? "–"}% → {r.good_after ?? "–"}% · {int(r.n_before)} → {int(r.n_after)} measurements
+                Good: {r.good_before ?? "–"}% → {r.good_after ?? "–"}% · {int(r.n_before)} → {int(r.n_after)}{" "}
+                measurements
               </div>
             </Card>
           );
         })}
       </div>
 
-      {review.errors && <ReleaseErrors errors={review.errors} href={routes.errors + spanUrl.slice(Math.max(0, spanUrl.indexOf("?")))} />}
+      {review.errors && (
+        <ReleaseErrors errors={review.errors} href={routes.errors + spanUrl.slice(Math.max(0, spanUrl.indexOf("?")))} />
+      )}
 
       {a11y && <ReleaseA11y a={a11y} />}
 
-      <Section title="By page type" description="Where the change landed. Click a row to see that page type across these days.">
+      <Section
+        title="By page type"
+        description="Where the change landed. Click a row to see that page type across these days."
+      >
         {types.length === 0 ? (
           <Empty>No page views either side of this marker.</Empty>
         ) : (
@@ -146,8 +166,9 @@ export default function Release(props: Props) {
               </Table>
             </div>
             <Hint className="mt-3">
-              ▲ worse and ▼ better only when the change is 10% or more and very unlikely to be chance (stricter than the site-wide check, because many page types are tested at once). A fraction such as 40/{minSamples} means there aren't enough measurements yet to
-              call it.
+              ▲ worse and ▼ better only when the change is 10% or more and very unlikely to be chance (stricter than the
+              site-wide check, because many page types are tested at once). A fraction such as 40/{minSamples} means
+              there aren't enough measurements yet to call it.
             </Hint>
           </>
         )}
@@ -158,7 +179,11 @@ export default function Release(props: Props) {
 
 function ReleaseErrors({ errors: e, href }: { errors: NonNullable<Review["errors"]>; href: string }) {
   const share = (x: number | null) => (x === null ? "–" : `${x}%`);
-  const up = e.before.share !== null && e.after.share !== null && e.after.share > e.before.share * 1.25 && e.after.share - e.before.share >= 0.5;
+  const up =
+    e.before.share !== null &&
+    e.after.share !== null &&
+    e.after.share > e.before.share * 1.25 &&
+    e.after.share - e.before.share >= 0.5;
   return (
     <Section
       title="Errors"
@@ -175,7 +200,8 @@ function ReleaseErrors({ errors: e, href }: { errors: NonNullable<Review["errors
             {share(e.before.share)} → {share(e.after.share)}
           </span>{" "}
           <span className="text-sm text-muted-foreground">
-            of page views ({int(e.before.js_views)} of {int(e.before.views)} → {int(e.after.js_views)} of {int(e.after.views)})
+            of page views ({int(e.before.js_views)} of {int(e.before.views)} → {int(e.after.js_views)} of{" "}
+            {int(e.after.views)})
           </span>
           {up && <span className="ml-2 text-sm">▲ up</span>}
         </div>
@@ -201,7 +227,9 @@ function ReleaseErrors({ errors: e, href }: { errors: NonNullable<Review["errors
 }
 
 function ReleaseA11y({ a }: { a: A11yChange }) {
-  const off = a.auto ? null : " Turn on “Scan after each release” in the accessibility settings to scan after every release.";
+  const off = a.auto
+    ? null
+    : " Turn on “Scan after each release” in the accessibility settings to scan after every release.";
   const said: Record<Exclude<A11yChange["state"], "done">, string> = {
     none: `No accessibility scan since this release. The last one was on ${a.before}.${off ?? ""}`,
     first: `The scan on ${a.after} is the site’s first, so there’s nothing to compare it with.`,
@@ -250,17 +278,34 @@ function ReleaseA11y({ a }: { a: A11yChange }) {
                 {a.fixedCount ? <span aria-hidden>▼ </span> : null}
                 {a.fixedCount} fixed
               </h3>
-              {a.fixedCount ? list(a.fixed ?? [], (a.fixedCount ?? 0) - (a.fixed?.length ?? 0)) : <Hint>Nothing fixed.</Hint>}
+              {a.fixedCount ? (
+                list(a.fixed ?? [], (a.fixedCount ?? 0) - (a.fixed?.length ?? 0))
+              ) : (
+                <Hint>Nothing fixed.</Hint>
+              )}
             </div>
           </div>
           {((a.reachedOnlyOnce ?? 0) > 0 || (a.checkedDifferently ?? 0) > 0) && (
             <Hint>
-              Compared on the {a.compared} {a.compared === 1 ? "page" : "pages"} (each device counted) both scans reached and checked the same way
-              {(a.reachedOnlyOnce ?? 0) > 0 && <>; {a.reachedOnlyOnce} only one of them reached {a.reachedOnlyOnce === 1 ? "is" : "are"} left out</>}
-              {(a.checkedDifferently ?? 0) > 0 && <>; {a.checkedDifferently} checked more lightly in one of them {a.checkedDifferently === 1 ? "is" : "are"} left out</>}.
+              Compared on the {a.compared} {a.compared === 1 ? "page" : "pages"} (each device counted) both scans
+              reached and checked the same way
+              {(a.reachedOnlyOnce ?? 0) > 0 && (
+                <>
+                  ; {a.reachedOnlyOnce} only one of them reached {a.reachedOnlyOnce === 1 ? "is" : "are"} left out
+                </>
+              )}
+              {(a.checkedDifferently ?? 0) > 0 && (
+                <>
+                  ; {a.checkedDifferently} checked more lightly in one of them{" "}
+                  {a.checkedDifferently === 1 ? "is" : "are"} left out
+                </>
+              )}
+              .
             </Hint>
           )}
-          {a.alsoAfter && <Hint>Release {a.alsoAfter} also went out before that scan, so some of these may be down to it.</Hint>}
+          {a.alsoAfter && (
+            <Hint>Release {a.alsoAfter} also went out before that scan, so some of these may be down to it.</Hint>
+          )}
           {off && <Hint>{off.trim()}</Hint>}
         </div>
       )}

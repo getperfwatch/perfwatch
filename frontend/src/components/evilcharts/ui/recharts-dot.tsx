@@ -80,30 +80,28 @@ type DotVariantProps = {
   maskId?: string;
 };
 
-const DefaultDot = React.memo(
-  ({ cx, cy, dotId, fillOpacity, gradientUrl, className, maskId }: DotVariantProps) => {
-    const r = 3;
-    return (
-      <g className={className} mask={maskId ? `url(#${maskId})` : undefined}>
-        <defs>
-          <clipPath id={`dot-clip-${dotId}`}>
-            <circle cx={cx} cy={cy} r={r} />
-          </clipPath>
-        </defs>
-        {/* Full-width gradient rectangle clipped to dot shape */}
-        <rect
-          x="0"
-          y={cy - r}
-          width="100%"
-          height={r * 2}
-          fill={gradientUrl}
-          fillOpacity={fillOpacity}
-          clipPath={`url(#dot-clip-${dotId})`}
-        />
-      </g>
-    );
-  },
-);
+const DefaultDot = React.memo(({ cx, cy, dotId, fillOpacity, gradientUrl, className, maskId }: DotVariantProps) => {
+  const r = 3;
+  return (
+    <g className={className} mask={maskId ? `url(#${maskId})` : undefined}>
+      <defs>
+        <clipPath id={`dot-clip-${dotId}`}>
+          <circle cx={cx} cy={cy} r={r} />
+        </clipPath>
+      </defs>
+      {/* Full-width gradient rectangle clipped to dot shape */}
+      <rect
+        x="0"
+        y={cy - r}
+        width="100%"
+        height={r * 2}
+        fill={gradientUrl}
+        fillOpacity={fillOpacity}
+        clipPath={`url(#dot-clip-${dotId})`}
+      />
+    </g>
+  );
+});
 
 DefaultDot.displayName = "DefaultDot";
 

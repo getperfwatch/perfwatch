@@ -39,11 +39,20 @@ export function Section({
   return (
     <Card id={id} className={cn("gap-4 min-w-0", className)}>
       {(title || description || action) && (
-        <CardHeader className={action ? "has-data-[slot=card-action]:grid-cols-1 sm:has-data-[slot=card-action]:grid-cols-[1fr_auto]" : undefined}>
+        <CardHeader
+          className={
+            action
+              ? "has-data-[slot=card-action]:grid-cols-1 sm:has-data-[slot=card-action]:grid-cols-[1fr_auto]"
+              : undefined
+          }
+        >
           {title && <CardTitle>{title}</CardTitle>}
           {description && <CardDescription className="max-w-3xl leading-relaxed">{description}</CardDescription>}
           {action && (
-            <div data-slot="card-action" className="sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:self-start sm:justify-self-end">
+            <div
+              data-slot="card-action"
+              className="sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:self-start sm:justify-self-end"
+            >
               {action}
             </div>
           )}
@@ -55,7 +64,11 @@ export function Section({
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-balance text-muted-foreground">{children}</p>;
+  return (
+    <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-balance text-muted-foreground">
+      {children}
+    </p>
+  );
 }
 
 export function Hint({ children, className }: { children: ReactNode; className?: string }) {
@@ -107,25 +120,49 @@ export function NativeSelect({ className, ...props }: React.ComponentProps<"sele
 }
 
 export function Code({ children, className }: { children: ReactNode; className?: string }) {
-  return <code className={cn("rounded bg-muted px-1.5 py-0.5 font-mono text-[0.8em] break-all", className)}>{children}</code>;
+  return (
+    <code className={cn("rounded bg-muted px-1.5 py-0.5 font-mono text-[0.8em] break-all", className)}>{children}</code>
+  );
 }
 
 export function Tag({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-medium whitespace-nowrap text-muted-foreground", className)}>{children}</span>;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-medium whitespace-nowrap text-muted-foreground",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
 /** A <pre> that keyboard users can tab to and scroll, but only while its content overflows. */
 export function ScrollPre({ className, children, ...props }: ComponentProps<"pre">) {
   const [ref, scrolls] = useScrolls<HTMLPreElement>(children);
   return (
-    <pre ref={ref} tabIndex={scrolls ? 0 : undefined} className={cn("focus-visible:outline-2 focus-visible:outline-ring", className)} {...props}>
+    <pre
+      ref={ref}
+      tabIndex={scrolls ? 0 : undefined}
+      className={cn("focus-visible:outline-2 focus-visible:outline-ring", className)}
+      {...props}
+    >
       {children}
     </pre>
   );
 }
 
 /** A snippet with a copy button. With `masked`, a secret shows as dots (Show reveals it) but copies in full. */
-export function CopyBlock({ text, className, masked }: { text: string; className?: string; masked?: { secret: string } }) {
+export function CopyBlock({
+  text,
+  className,
+  masked,
+}: {
+  text: string;
+  className?: string;
+  masked?: { secret: string };
+}) {
   const [state, setState] = useState<"idle" | "done" | "manual">("idle");
   const [revealed, setRevealed] = useState(false);
   const hide = masked && !revealed && state !== "manual";
@@ -141,9 +178,17 @@ export function CopyBlock({ text, className, masked }: { text: string; className
   };
   return (
     <div className={cn("flex min-w-0 items-start gap-2 rounded-lg border bg-muted/50 p-2 pl-3", className)}>
-      <ScrollPre className="min-w-0 flex-1 overflow-x-auto py-1 font-mono text-xs leading-relaxed whitespace-pre select-all">{shown}</ScrollPre>
+      <ScrollPre className="min-w-0 flex-1 overflow-x-auto py-1 font-mono text-xs leading-relaxed whitespace-pre select-all">
+        {shown}
+      </ScrollPre>
       {masked && (
-        <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 text-xs" onClick={() => setRevealed((r) => !r)}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 shrink-0 text-xs"
+          onClick={() => setRevealed((r) => !r)}
+        >
           {revealed ? "Hide" : "Show"}
         </Button>
       )}
@@ -178,7 +223,12 @@ export function ConfirmAction({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" size={size} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+        <Button
+          type="button"
+          variant="ghost"
+          size={size}
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+        >
           {children}
         </Button>
       </AlertDialogTrigger>
@@ -189,7 +239,9 @@ export function ConfirmAction({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => router.visit(url, { method, data, preserveScroll: true })}>{confirm}</AlertDialogAction>
+          <AlertDialogAction onClick={() => router.visit(url, { method, data, preserveScroll: true })}>
+            {confirm}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -219,7 +271,13 @@ export function PostButton({
       variant={variant}
       size={size}
       disabled={disabled || busy}
-      onClick={() => router.post(url, data ?? {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) })}
+      onClick={() =>
+        router.post(url, data ?? {}, {
+          preserveScroll: true,
+          onStart: () => setBusy(true),
+          onFinish: () => setBusy(false),
+        })
+      }
     >
       {children}
     </Button>
@@ -255,7 +313,13 @@ export function CheckField({
   return (
     <div className="grid gap-1">
       <div className="flex items-start gap-2">
-        <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(v === true)} className="mt-0.5" />
+        <Checkbox
+          id={id}
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={(v) => onChange(v === true)}
+          className="mt-0.5"
+        />
         <Label htmlFor={id} className="leading-snug font-normal">
           {children}
         </Label>
@@ -289,7 +353,10 @@ export function JumpNav({ items }: { items: { id: string; label: string }[] }) {
   }, [ids]);
 
   return (
-    <nav aria-label="On this page" className="sticky top-14 z-[5] -mx-4 border-b bg-background/85 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/70 md:-mx-6 md:px-6">
+    <nav
+      aria-label="On this page"
+      className="sticky top-14 z-[5] -mx-4 border-b bg-background/85 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/70 md:-mx-6 md:px-6"
+    >
       <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {items.map((i) => (
           <li key={i.id} className="shrink-0">
@@ -312,7 +379,15 @@ export function JumpNav({ items }: { items: { id: string; label: string }[] }) {
 }
 
 /** An ⓘ that opens a short explanation on click or tap, so the page itself stays uncluttered. */
-export function InfoTip({ children, label = "What this shows", className }: { children: ReactNode; label?: string; className?: string }) {
+export function InfoTip({
+  children,
+  label = "What this shows",
+  className,
+}: {
+  children: ReactNode;
+  label?: string;
+  className?: string;
+}) {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>

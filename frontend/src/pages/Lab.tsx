@@ -1,59 +1,22 @@
 import { useState } from "react";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  LineChart,
-  ReferenceLine,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { Download, ExternalLink, Film } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePage } from "@inertiajs/react";
 import { AppShell } from "@/layouts/AppShell";
-import {
-  ChartFrame,
-  TipBox,
-  TipRow,
-  markerLines,
-} from "@/components/chart-kit";
+import { ChartFrame, TipBox, TipRow, markerLines, ratingBands } from "@/components/chart-kit";
 import { Empty, Hint, PostButton, Section, Tag } from "@/components/kit";
+import { homeLabel } from "@/components/tables";
 import { LowSample, RatingPill, SHAPE, TEXT } from "@/components/rating";
 import { AppLink } from "@/components/app-link";
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/ui/chart";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  LABELS,
-  int,
-  isLow,
-  maybe,
-  num,
-  rating,
-  value,
-  type Thresholds,
-} from "@/lib/fmt";
+import { LABELS, int, isLow, maybe, num, rating, value, type Thresholds } from "@/lib/fmt";
 import type { Marker, Rating, Row, SharedProps, ShellProps } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BudgetChips, type BudgetCheck } from "@/components/lab-kit";
-import {
-  CompetitorComparison,
-  type CompetitorLab,
-} from "@/components/competitor-lab";
+import { CompetitorComparison, type CompetitorLab } from "@/components/competitor-lab";
 
 type Issue = { title: string; ms?: number; count?: number };
 type LabRow = Row & {
@@ -107,9 +70,7 @@ const scoreRating = (s: unknown): Rating => {
 const bytes = (b: unknown) => {
   const n = num(b);
   if (!n) return "–";
-  return n >= 1048576
-    ? `${(n / 1048576).toFixed(1)} MB`
-    : `${int(n / 1024)} KB`;
+  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${int(n / 1024)} KB`;
 };
 
 const RANK: Record<Rating, number> = { good: 0, ni: 1, poor: 2, none: -1 };
@@ -123,9 +84,8 @@ export default function Lab(props: Props) {
       title="Lab tests"
       intro={
         <>
-          Scheduled Lighthouse tests of speed and accessibility (median of 3
-          runs) every {interval}, next to what real visitors experienced on the
-          same page over the {props.filters.label.toLowerCase()}. Tests use{" "}
+          Scheduled Lighthouse tests of speed and accessibility (median of 3 runs) every {interval}, next to what real
+          visitors experienced on the same page over the {props.filters.label.toLowerCase()}. Tests use{" "}
           {props.throttling === "devtools"
             ? "applied throttling (a really slowed-down browser)"
             : "simulated throttling (the same method as PageSpeed Insights)"}
@@ -137,10 +97,7 @@ export default function Lab(props: Props) {
               {" "}
               Choose the pages
               {psiEnabled ? "" : " or turn on PageSpeed Insights"} in{" "}
-              <AppLink
-                className="text-primary hover:underline"
-                href={routes.settings}
-              >
+              <AppLink className="text-primary hover:underline" href={routes.settings}>
                 settings
               </AppLink>
               .
@@ -169,8 +126,7 @@ export default function Lab(props: Props) {
         <Section>
           <Empty>
             No lab results yet.
-            {runUrl &&
-              " Click “Run tests now”; results appear here after a few minutes."}
+            {runUrl && " Click “Run tests now”; results appear here after a few minutes."}
           </Empty>
         </Section>
       ) : (
@@ -186,10 +142,7 @@ export default function Lab(props: Props) {
           />
         ))
       )}
-      <CompetitorComparison
-        data={props.competitorLab}
-        settingsHref={auth?.admin ? routes.settings : null}
-      />
+      <CompetitorComparison data={props.competitorLab} settingsHref={auth?.admin ? routes.settings : null} />
     </AppShell>
   );
 }
@@ -233,14 +186,12 @@ function LabCard({
   const p = r.psi;
   const labOk = num(r.runs_total) > 0 && !r.error;
   const psiOk = !!p && !p.error;
-  const a11y =
-    labOk && r.a11y_score != null ? r.a11y_score : psiOk ? p!.a11y_score : null;
+  const a11y = labOk && r.a11y_score != null ? r.a11y_score : psiOk ? p!.a11y_score : null;
   const src = labOk ? r : psiOk ? p : null;
   const f = r.field;
 
   // Where the lab and real visitors land in different ratings, say which way and why it usually happens.
-  const gaps: { m: string; worse: boolean; lab: unknown; field: unknown }[] =
-    [];
+  const gaps: { m: string; worse: boolean; lab: unknown; field: unknown }[] = [];
   if (src && f && num(f.views) >= 20) {
     for (const m of ["lcp", "cls", "ttfb"]) {
       const lr = rating(thresholds, m, src[m]);
@@ -251,31 +202,16 @@ function LabCard({
   }
   const list = (set: typeof gaps) =>
     set
-      .map(
-        (g) =>
-          `${LABELS[g.m as "lcp"]} (${value(g.m, g.field)} for visitors, ${value(g.m, g.lab)} in the lab)`,
-      )
+      .map((g) => `${LABELS[g.m as "lcp"]} (${value(g.m, g.field)} for visitors, ${value(g.m, g.lab)} in the lab)`)
       .join(", ")
       .replace(/, ([^,]*)$/, " and $1");
   const worse = gaps.filter((g) => g.worse);
   const better = gaps.filter((g) => !g.worse);
 
-  const opps =
-    labOk && r.opportunities.length
-      ? r.opportunities
-      : psiOk
-        ? p!.opportunities
-        : [];
-  const issues =
-    labOk && r.a11y_score != null
-      ? r.a11y_issues
-      : psiOk
-        ? (p!.a11y_issues ?? [])
-        : [];
+  const opps = labOk && r.opportunities.length ? r.opportunities : psiOk ? p!.opportunities : [];
+  const issues = labOk && r.a11y_score != null ? r.a11y_issues : psiOk ? (p!.a11y_issues ?? []) : [];
   const psiUrl = `https://pagespeed.web.dev/report?${new URLSearchParams({ url: String(r.url), form_factor: r.device === "desktop" ? "desktop" : "mobile" })}`;
-  const pill = (m: string, v: unknown) => (
-    <RatingPill rating={rating(thresholds, m, v)}>{value(m, v)}</RatingPill>
-  );
+  const pill = (m: string, v: unknown) => <RatingPill rating={rating(thresholds, m, v)}>{value(m, v)}</RatingPill>;
   const fewVisits = isLow(f?.views);
 
   return (
@@ -287,6 +223,7 @@ function LabCard({
             href={String(r.url)}
             target="_blank"
             rel="noopener"
+            aria-label={homeLabel(r.path)}
             className="break-all hover:underline"
           >
             {r.path}
@@ -303,7 +240,10 @@ function LabCard({
           {r.debugUrl && (
             <AppLink
               href={String(r.debugUrl)}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-auto min-h-8 shrink whitespace-normal py-1 text-left")}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "h-auto min-h-8 shrink whitespace-normal py-1 text-left",
+              )}
             >
               <Film />
               Filmstrip, waterfall &amp; console
@@ -313,9 +253,7 @@ function LabCard({
       }
       description={
         <>
-          {num(r.runs_total)
-            ? `Last tested ${r.last_run} UTC · ${r.runs_total} tests so far`
-            : "Not lab-tested yet"}
+          {num(r.runs_total) ? `Last tested ${r.last_run} UTC · ${r.runs_total} tests so far` : "Not lab-tested yet"}
           {p && ` · PSI ${p.last_run} UTC`}
         </>
       }
@@ -328,11 +266,7 @@ function LabCard({
       }
     >
       <div className="grid gap-4">
-        {p?.error && (
-          <ErrorLine>
-            Google PageSpeed Insights: {String(p.error).slice(0, 300)}
-          </ErrorLine>
-        )}
+        {p?.error && <ErrorLine>Google PageSpeed Insights: {String(p.error).slice(0, 300)}</ErrorLine>}
         {r.error && <ErrorLine>{String(r.error).slice(0, 300)}</ErrorLine>}
         {labOk && <BudgetChips checks={r.budgets ?? []} />}
         {(labOk || psiOk) && (
@@ -359,12 +293,8 @@ function LabCard({
                           {pill(m, r[m])}
                         </TableCell>
                       ))}
-                      <TableCell className="text-right tabular-nums">
-                        {value("tbt", r.tbt)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs text-muted-foreground">
-                        not measurable
-                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{value("tbt", r.tbt)}</TableCell>
+                      <TableCell className="text-right text-xs text-muted-foreground">not measurable</TableCell>
                       <TableCell className="text-right whitespace-nowrap tabular-nums">
                         {bytes(r.page_bytes)} · {r.requests} requests
                       </TableCell>
@@ -380,7 +310,8 @@ function LabCard({
                           target="_blank"
                           rel="noopener"
                         >
-                          open<span className="sr-only"> the Google PageSpeed Insights report</span> <ExternalLink className="size-3" />
+                          open<span className="sr-only"> the Google PageSpeed Insights report</span>{" "}
+                          <ExternalLink className="size-3" />
                         </a>
                       </TableCell>
                       {["lcp", "cls", "ttfb", "fcp"].map((m) => (
@@ -388,12 +319,8 @@ function LabCard({
                           {pill(m, p![m])}
                         </TableCell>
                       ))}
-                      <TableCell className="text-right tabular-nums">
-                        {value("tbt", p!.tbt)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs text-muted-foreground">
-                        not measurable
-                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{value("tbt", p!.tbt)}</TableCell>
+                      <TableCell className="text-right text-xs text-muted-foreground">not measurable</TableCell>
                       <TableCell className="text-right whitespace-nowrap tabular-nums">
                         {bytes(p!.page_bytes)} · {p!.requests} requests
                       </TableCell>
@@ -409,20 +336,12 @@ function LabCard({
                         {pill(m, f?.[m])}
                       </TableCell>
                     ))}
-                    <TableCell className="text-right text-muted-foreground">
-                      –
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      –
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {pill("inp", f?.inp)}
-                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">–</TableCell>
+                    <TableCell className="text-right text-muted-foreground">–</TableCell>
+                    <TableCell className="text-right">{pill("inp", f?.inp)}</TableCell>
                     <TableCell className="text-right text-xs whitespace-nowrap text-muted-foreground">
                       {f ? `${int(num(f.views))} page views` : "no visits yet"}
-                      {fewVisits && (
-                        <LowSample n={num(f!.views)} className="ml-1.5" />
-                      )}
+                      {fewVisits && <LowSample n={num(f!.views)} className="ml-1.5" />}
                     </TableCell>
                   </TableRow>
                 </TableBody>
@@ -433,28 +352,21 @@ function LabCard({
               <div className="grid gap-1.5 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
                 {worse.length > 0 && (
                   <p>
-                    <strong>Real visitors fare worse than the lab</strong> on{" "}
-                    {list(worse)}. They're likely on slower devices or networks
-                    than the test, or get content the test doesn't:
-                    personalisation, consent banners, cache misses.
+                    <strong>Real visitors fare worse than the lab</strong> on {list(worse)}. They're likely on slower
+                    devices or networks than the test, or get content the test doesn't: personalisation, consent
+                    banners, cache misses.
                   </p>
                 )}
                 {better.length > 0 && (
                   <p>
-                    <strong>The lab is harsher than real visitors</strong> on{" "}
-                    {list(better)}. The lab simulates a slow phone and most
-                    visitors are faster, so go by real visitors here.
+                    <strong>The lab is harsher than real visitors</strong> on {list(better)}. The lab simulates a slow
+                    phone and most visitors are faster, so go by real visitors here.
                   </p>
                 )}
               </div>
             )}
 
-            <History
-              scores={history}
-              weights={weights}
-              deploys={deploys}
-              title={`${r.path}-${r.device}`}
-            />
+            <History scores={history} weights={weights} deploys={deploys} title={`${r.path}-${r.device}`} />
 
             <div className="grid gap-4 lg:grid-cols-2">
               {opps.length > 0 && (
@@ -462,21 +374,14 @@ function LabCard({
                   <h3 className="mb-1.5 text-sm font-medium">
                     Top opportunities{" "}
                     {!(labOk && r.opportunities.length) && (
-                      <span className="font-normal text-muted-foreground">
-                        from Google PSI
-                      </span>
+                      <span className="font-normal text-muted-foreground">from Google PSI</span>
                     )}
                   </h3>
                   <ul className="list-disc space-y-1 pl-5 text-sm">
                     {opps.slice(0, 5).map((o, i) => (
                       <li key={i}>
                         {o.title}
-                        {!!o.ms && (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            · could save about {int(o.ms)} ms
-                          </span>
-                        )}
+                        {!!o.ms && <span className="text-muted-foreground"> · could save about {int(o.ms)} ms</span>}
                       </li>
                     ))}
                   </ul>
@@ -487,9 +392,7 @@ function LabCard({
                   <h3 className="mb-1.5 text-sm font-medium">
                     Accessibility issues{" "}
                     {!(labOk && r.a11y_score != null) && (
-                      <span className="font-normal text-muted-foreground">
-                        from Google PSI
-                      </span>
+                      <span className="font-normal text-muted-foreground">from Google PSI</span>
                     )}
                   </h3>
                   <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -506,9 +409,8 @@ function LabCard({
                     ))}
                   </ul>
                   <Hint className="mt-1.5">
-                    Automated checks catch about a third of accessibility
-                    problems. A perfect score doesn't mean the page is
-                    accessible.
+                    Automated checks catch about a third of accessibility problems. A perfect score doesn't mean the
+                    page is accessible.
                   </Hint>
                 </div>
               )}
@@ -541,13 +443,10 @@ function History({
   title: string;
 }) {
   const initial =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("show") === "weight"
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("show") === "weight"
       ? "weight"
       : "score";
-  const [tab, setTab] = useState<"score" | "weight">(
-    weights.length > 1 ? initial : "score",
-  );
+  const [tab, setTab] = useState<"score" | "weight">(weights.length > 1 ? initial : "score");
   if (scores.length < 2 && weights.length < 2) return null;
   return (
     // Real tab panels, so each tab's aria-controls points at something on the page.
@@ -590,36 +489,18 @@ const WEIGHT_SERIES = [
 ] as const;
 
 const mb = (b: number | null | undefined) =>
-  b == null
-    ? "–"
-    : b >= 1048576
-      ? `${(b / 1048576).toFixed(2)} MB`
-      : `${int(b / 1024)} KB`;
+  b == null ? "–" : b >= 1048576 ? `${(b / 1048576).toFixed(2)} MB` : `${int(b / 1024)} KB`;
 
 /**
  * Bytes transferred per run, stacked by type. Runs from before the split was
  * recorded only have the total, drawn as a dashed line over the stack.
  */
-function WeightHistory({
-  rows,
-  deploys,
-  title,
-}: {
-  rows: Weight[];
-  deploys: Marker[];
-  title: string;
-}) {
+function WeightHistory({ rows, deploys, title }: { rows: Weight[]; deploys: Marker[]; title: string }) {
   const split = rows.some((r) => r.js != null);
   const onlyTotal = rows.some((r) => r.js == null);
   const config = {
-    ...Object.fromEntries(
-      split
-        ? WEIGHT_SERIES.map((s) => [s.key, { label: s.label, color: s.color }])
-        : [],
-    ),
-    ...(onlyTotal
-      ? { total: { label: "Total", color: "var(--muted-foreground)" } }
-      : {}),
+    ...Object.fromEntries(split ? WEIGHT_SERIES.map((s) => [s.key, { label: s.label, color: s.color }]) : []),
+    ...(onlyTotal ? { total: { label: "Total", color: "var(--muted-foreground)" } } : {}),
   };
   const times = rows.map((r) => r.t);
   return (
@@ -639,10 +520,7 @@ function WeightHistory({
       ]}
     >
       <ChartContainer config={config} className="aspect-auto h-52 w-full">
-        <ComposedChart
-          data={rows}
-          margin={{ top: 16, right: 12, left: 0, bottom: 0 }}
-        >
+        <ComposedChart data={rows} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="t"
@@ -654,9 +532,7 @@ function WeightHistory({
           <YAxis
             width={52}
             tickFormatter={(b: number) =>
-              b >= 1048576
-                ? `${(b / 1048576).toFixed(1)} MB`
-                : `${Math.round(b / 1024)} KB`
+              b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`
             }
             tickLine={false}
             axisLine={false}
@@ -693,24 +569,12 @@ function WeightHistory({
               if (!active || !d) return null;
               return (
                 <TipBox title={`${d.t} UTC`}>
-                  <TipRow
-                    label={<strong>Total</strong>}
-                    value={<strong>{mb(d.total)}</strong>}
-                  />
+                  <TipRow label={<strong>Total</strong>} value={<strong>{mb(d.total)}</strong>} />
                   {d.js != null &&
                     [...WEIGHT_SERIES]
                       .reverse()
-                      .map((s) => (
-                        <TipRow
-                          key={s.key}
-                          swatch={s.color}
-                          label={s.label}
-                          value={mb(d[s.key])}
-                        />
-                      ))}
-                  {d.requests != null && (
-                    <TipRow label="Requests" value={int(d.requests)} />
-                  )}
+                      .map((s) => <TipRow key={s.key} swatch={s.color} label={s.label} value={mb(d[s.key])} />)}
+                  {d.requests != null && <TipRow label="Requests" value={int(d.requests)} />}
                 </TipBox>
               );
             }}
@@ -723,25 +587,13 @@ function WeightHistory({
 }
 
 /** Lighthouse solid, Google PSI dashed, accessibility dotted; one 0-100 scale. */
-function ScoreHistory({
-  rows,
-  deploys,
-  title,
-}: {
-  rows: Score[];
-  deploys: Marker[];
-  title: string;
-}) {
+function ScoreHistory({ rows, deploys, title }: { rows: Score[]; deploys: Marker[]; title: string }) {
   const hasPsi = rows.some((r) => r.psi != null);
   const hasA11y = rows.some((r) => r.a11y != null);
   const config = {
     lab: { label: "Lighthouse score", color: "var(--s-lcp)" },
-    ...(hasPsi
-      ? { psi: { label: "Google PSI score", color: "var(--s-inp)" } }
-      : {}),
-    ...(hasA11y
-      ? { a11y: { label: "Accessibility score", color: "var(--s-cls)" } }
-      : {}),
+    ...(hasPsi ? { psi: { label: "Google PSI score", color: "var(--s-inp)" } } : {}),
+    ...(hasA11y ? { a11y: { label: "Accessibility score", color: "var(--s-cls)" } } : {}),
   };
   const times = rows.map((r) => r.t);
   // Where the lab throttling method changed: scores either side aren't like for like.
@@ -759,23 +611,16 @@ function ScoreHistory({
       columns={[
         { label: "Run (UTC)", get: (r) => r.t },
         { label: "Lighthouse", get: (r) => r.lab, num: true },
-        ...(hasPsi
-          ? [{ label: "Google PSI", get: (r: Score) => r.psi, num: true }]
-          : []),
-        ...(hasA11y
-          ? [{ label: "Accessibility", get: (r: Score) => r.a11y, num: true }]
-          : []),
+        ...(hasPsi ? [{ label: "Google PSI", get: (r: Score) => r.psi, num: true }] : []),
+        ...(hasA11y ? [{ label: "Accessibility", get: (r: Score) => r.a11y, num: true }] : []),
         {
           label: "Throttling",
           get: (r: Score) => (r.method ? THROTTLING_LABEL[r.method] : ""),
         },
       ]}
     >
-      <ChartContainer config={config} className="aspect-auto h-52 w-full">
-        <LineChart
-          data={rows}
-          margin={{ top: 16, right: 12, left: 0, bottom: 0 }}
-        >
+      <ChartContainer config={config} className="aspect-auto h-64 w-full">
+        <LineChart data={rows} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="t"
@@ -784,13 +629,9 @@ function ScoreHistory({
             axisLine={false}
             minTickGap={24}
           />
-          <YAxis
-            width={32}
-            domain={[0, 100]}
-            ticks={[0, 25, 50, 75, 100]}
-            tickLine={false}
-            axisLine={false}
-          />
+          <YAxis width={32} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} />
+          {/* Lighthouse's own score colours: 90 and up good, 50 to 89 needs improvement, under 50 poor. */}
+          {ratingBands(90, 50, { higherIsBetter: true, top: 100 })}
           {markerLines(deploys, times)}
           {switches.map((r) => (
             <ReferenceLine
@@ -844,32 +685,14 @@ function ScoreHistory({
               if (!active || !d) return null;
               return (
                 <TipBox title={`${d.t} UTC`}>
-                  <TipRow
-                    swatch="var(--s-lcp)"
-                    label="Lighthouse"
-                    value={d.lab ?? "–"}
-                  />
+                  <TipRow swatch="var(--s-lcp)" label="Lighthouse" value={d.lab ?? "–"} />
                   {d.method && (
                     <div className="text-muted-foreground pt-0.5 text-[11px]">
                       {THROTTLING_LABEL[d.method] ?? d.method}
                     </div>
                   )}
-                  {hasPsi && (
-                    <TipRow
-                      swatch="var(--s-inp)"
-                      dashed
-                      label="Google PSI"
-                      value={d.psi ?? "–"}
-                    />
-                  )}
-                  {hasA11y && (
-                    <TipRow
-                      swatch="var(--s-cls)"
-                      dashed
-                      label="Accessibility"
-                      value={d.a11y ?? "–"}
-                    />
-                  )}
+                  {hasPsi && <TipRow swatch="var(--s-inp)" dashed label="Google PSI" value={d.psi ?? "–"} />}
+                  {hasA11y && <TipRow swatch="var(--s-cls)" dashed label="Accessibility" value={d.a11y ?? "–"} />}
                 </TipBox>
               );
             }}

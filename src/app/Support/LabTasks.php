@@ -245,8 +245,14 @@ class LabTasks
         ", ['site' => $task->site_id, 'task' => $task->id]);
     }
 
-    /** Finish the task if all its results are in (or it timed out), and return it. */
-    public static function refresh(LabTask $task, ?ClickHouse $ch = null): LabTask
+    /** Lab jobs of a finished task, still queued, skip themselves while this is set (lab-worker reads it). */
+    public const STOPPED_PREFIX = 'perf:lab:stopped:';
+
+    /**
+     * Finish the task if all its results are in (or it timed out), and return it.
+     * $stop finishes it now with what's in, as when CI gives up waiting.
+     */
+    public static function refresh(LabTask $task, ?ClickHouse $ch = null, bool $stop = false): LabTask
     {
         if ($task->status !== 'running') {
             return $task;
@@ -256,13 +262,13 @@ class LabTasks
         }
         $ch ??= ClickHouse::make();
         $rows = self::rows($task, $ch);
-        $late = $task->created_at->lt(now()->subMinutes(LabTask::TIMEOUT_MINUTES));
+        $late = $stop || $task->created_at->lt(now()->subMinutes(LabTask::TIMEOUT_MINUTES));
         if (count($rows) < $task->expected && ! $late) {
             return $task;
         }
         // A check with an accessibility step waits for its scans too (they time out on their own).
         $gate = $task->kind === 'check' && isset($task->spec['a11y']) ? LabTask::where('site_id', $task->site_id)->find($task->spec['a11y']) : null;
-        if ($gate && A11y\Scans::refresh($gate, $ch)->status === 'running') {
+        if (! $stop && $gate && A11y\Scans::refresh($gate, $ch)->status === 'running') {
             return $task;
         }
         $result = $task->kind === 'check' ? self::judgeCheck($task, $rows, $ch) : self::judgeExperiment($rows);
@@ -275,6 +281,10 @@ class LabTasks
             'verdict' => $task->kind === 'check' ? ($failed ? 'failed' : 'passed') : null,
             'result' => $result, 'finished_at' => now(),
         ]);
+        if (count($rows) < $task->expected) {
+            // Its jobs still queued would otherwise test whatever staging serves later, such as the next pull request.
+            Redis::setex(self::STOPPED_PREFIX.$task->id, 86400, '1');
+        }
 
         return $task;
     }

@@ -27,6 +27,50 @@ class HardeningTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'self'", (string) $this->get('/login')->headers->get('Content-Security-Policy'));
     }
 
+    public function test_in_production_only_the_setup_link_creates_the_first_admin(): void
+    {
+        $this->app['env'] = 'production';
+        // Laravel only skips the CSRF check while the environment is "testing".
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        config(['perf.setup_token' => str_repeat('ab', 16)]);
+        $form = ['name' => 'Owner', 'email' => 'owner@example.com', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'];
+
+        // No token or the wrong one: the page explains, and posting creates nobody.
+        $this->get('/setup')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Setup')->where('locked', true)->missing('token'));
+        $this->get('/setup?token=nope')->assertInertia(fn (Assert $p) => $p->where('locked', true));
+        $this->post('/setup', $form)->assertSessionHasErrors('token');
+        $this->post('/setup', $form + ['token' => 'nope'])->assertSessionHasErrors('token');
+        $this->assertSame(0, User::count());
+
+        // No SETUP_TOKEN set at all: nobody can, even with an empty token.
+        config(['perf.setup_token' => '']);
+        $this->post('/setup', $form + ['token' => ''])->assertSessionHasErrors('token');
+        $this->assertSame(0, User::count());
+        $this->artisan('perf:setup-link')->assertFailed();
+
+        // The right token: the page carries it, and posting creates the admin.
+        config(['perf.setup_token' => str_repeat('ab', 16)]);
+        $this->artisan('perf:setup-link')->expectsOutput(rtrim(config('app.url'), '/').'/setup?token='.str_repeat('ab', 16))->assertSuccessful();
+        $this->get('/setup?token='.str_repeat('ab', 16))->assertInertia(fn (Assert $p) => $p->where('token', str_repeat('ab', 16))->missing('locked'));
+        $this->post('/setup', $form + ['token' => str_repeat('ab', 16)])->assertRedirect();
+        $this->assertSame('admin', User::where('email', 'owner@example.com')->value('role'));
+
+        // Once someone exists the link is useless.
+        auth()->logout();
+        $this->get('/setup?token='.str_repeat('ab', 16))->assertNotFound();
+        $this->post('/setup', ['email' => 'second@example.com'] + $form + ['token' => str_repeat('ab', 16)])->assertNotFound();
+        $this->assertSame(1, User::count());
+        $this->artisan('perf:setup-link --quiet-if-done')->doesntExpectOutputToContain('setup')->assertSuccessful();
+    }
+
+    public function test_outside_production_setup_needs_no_token(): void
+    {
+        config(['perf.setup_token' => '']);
+        $this->get('/setup')->assertInertia(fn (Assert $p) => $p->component('Setup')->missing('locked'));
+        $this->post('/setup', ['name' => 'Dev', 'email' => 'dev@example.com', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])->assertRedirect();
+        $this->assertSame(1, User::count());
+    }
+
     public function test_only_trusted_proxies_can_set_the_visitor_ip(): void
     {
         Route::get('/_test/ip', fn (Request $r) => response($r->ip()));

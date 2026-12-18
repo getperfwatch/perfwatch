@@ -73,7 +73,7 @@ curl -fsSL https://get.docker.com | sh
 ### 5. Download PerfWatch
 
 ```bash
-git clone https://github.com/benwake1/perfwatch.git /opt/perfwatch
+git clone https://github.com/getperfwatch/perfwatch.git /opt/perfwatch
 cd /opt/perfwatch
 ```
 
@@ -89,7 +89,7 @@ Use your own address:
 
 It checks that everything is ready and creates passwords for the databases. Then it downloads PerfWatch's ready-made images from GitHub's container registry, and the databases' (about 4 GB in all), gets an HTTPS certificate and starts everything. The first time takes a few minutes. When it's finished, it prints your address.
 
-It runs `latest`, the newest version. To stay on one version until you choose to move, put it in front of the command, e.g. `PERFWATCH_VERSION=1.0.0 ./deploy/setup-server.sh perf.yourcompany.com`; the script saves it in `.env`. The versions are on the [Releases page](https://github.com/benwake1/perfwatch/releases).
+It runs `latest`, the newest version. To stay on one version until you choose to move, put it in front of the command, e.g. `PERFWATCH_VERSION=1.0.0 ./deploy/setup-server.sh perf.yourcompany.com`; the script saves it in `.env`. The versions are on the [Releases page](https://github.com/getperfwatch/perfwatch/releases).
 
 > Changed the code, or want to build PerfWatch yourself? Add `--build`: `./deploy/setup-server.sh --build perf.yourcompany.com` builds the images on the server from the folder you cloned. That takes 5 to 10 minutes and more disk.
 
@@ -97,7 +97,7 @@ It runs `latest`, the newest version. To stay on one version until you choose to
 
 ### 7. Create your admin account
 
-Open `https://perf.yourcompany.com` in your browser. The first visit asks you to create the **admin account**. That's you.
+The script ends by printing a **first-visit link**, `https://perf.yourcompany.com/setup?token=…`. Open it in your browser and create the **admin account**. That's you. The link only works until that account exists, so nobody who finds your server first can claim it. Lost it? `docker compose exec app php artisan perf:setup-link` prints it again.
 
 ### 8. Give it your own name (optional)
 
@@ -142,7 +142,7 @@ All of these are on the admin **Settings** page:
 
 ### Keeping it up to date
 
-New versions are listed on the [Releases page](https://github.com/benwake1/perfwatch/releases). To update, log in to the server and run:
+New versions are listed on the [Releases page](https://github.com/getperfwatch/perfwatch/releases). To update, log in to the server and run:
 
 ```bash
 cd /opt/perfwatch
@@ -159,7 +159,7 @@ If you pinned a version with `PERFWATCH_VERSION`, change it in `.env` (or put th
 With [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running:
 
 ```bash
-git clone https://github.com/benwake1/perfwatch.git
+git clone https://github.com/getperfwatch/perfwatch.git
 cd perfwatch
 ./install.sh --demo
 ```
@@ -169,12 +169,28 @@ This creates `.env` with generated secrets and picks a free port. It then downlo
 ### Other ways to install
 
 - **A server that already runs other websites** behind nginx, Caddy or Traefik: [docs/self-hosting.md](docs/self-hosting.md).
-- **Portainer or Coolify:** [docs/self-hosting.md, Portainer, Coolify and other platforms](docs/self-hosting.md#portainer-coolify-and-other-platforms). The images the install scripts use are `ghcr.io/benwake1/perfwatch-app` and `ghcr.io/benwake1/perfwatch-lab-worker`, built from every release; pin one with `PERFWATCH_VERSION=1.0.0`.
+- **Portainer or Coolify:** [docs/self-hosting.md, Portainer, Coolify and other platforms](docs/self-hosting.md#portainer-coolify-and-other-platforms). The images the install scripts use are `ghcr.io/getperfwatch/perfwatch-app` and `ghcr.io/getperfwatch/perfwatch-lab-worker`, built from every release; pin one with `PERFWATCH_VERSION=1.0.0`.
 - **More about the server setup**, including updating from your own machine with `make deploy`, backups and restoring: [DEPLOY.md](DEPLOY.md).
 
 ## Users and sign-in
 
-- **Admins** add sites, change settings and manage users. **Viewers** see dashboards and can run lab tests, staging checks, experiments and user flows. Each viewer sees every site, or only the sites ticked for them on the **Users** page (useful for client logins).
+There are three roles. Only an admin can add people or change anyone's role, and there is always at least one admin. Viewers and accessibility testers see every site, or only the sites ticked for them on the **Users** page (useful for client logins). The Users page shows the same grid.
+
+| Can… | Viewer | Accessibility tester | Admin |
+| --- | :-: | :-: | :-: |
+| See dashboards, real-visitor data, lab results, uptime, releases and reports | Their sites | Their sites | All sites |
+| Run lab tests, staging checks, experiments, user flows and accessibility scans | ✓ | ✓ | ✓ |
+| Download PDF reports and accessibility statements | ✓ | ✓ | ✓ |
+| Add release notes, review releases and dismiss notices | ✓ | ✓ | ✓ |
+| Delete release notes | Their own | Their own | Any |
+| Own account: password, two-factor, weekly email, alerts, API and MCP tokens | ✓ | ✓ | ✓ |
+| Record accessibility results by hand, add screenshot evidence, mark issues | – | ✓ | ✓ |
+| Add, change or delete sites, page templates, targets, budgets, flows, staging and scan URLs | – | – | ✓ |
+| Share links, public status pages, webhooks and monthly report emails | – | – | ✓ |
+| Users and roles, install settings, email, backups, audit log and system status | – | – | ✓ |
+
+For someone who should only look, such as a client, a read-only **share link** to one site (Site settings) needs no account at all.
+
 - Add people on the **Users** page. Each new person gets a temporary password, shown once, and can change it on their account page.
 - **Google or GitHub sign-in (optional):** set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (or the `GITHUB_` pair) in `.env`. Use `APP_URL/auth/google/callback` as the redirect URL. Set `SSO_ALLOWED_DOMAINS=yourcompany.com` to give anyone with that email domain a viewer account on their first sign-in. Then run `docker compose up -d`.
 - **Two-factor:** password sign-ins can add an authenticator app (with one-time recovery codes) on the Account page, and an admin can require it under **Settings**. Google and GitHub sign-ins don't ask for a code; those providers have their own. An admin can reset someone's two-factor on the Users page.
@@ -230,6 +246,7 @@ Each site has its own sidebar, and a filter bar runs across every page: date ran
 | Custom timings | Your own numbers: durations your pages send (`PerfWatch.timing()` or `performance.measure('pw:…')`), with p75, median, trend and a split by any custom dimension |
 | Google CrUX | Your origin, test pages and competitors, with history |
 | Uptime | Optional checks every 1, 5 or 15 minutes: availability, response time, a status strip and outages, with alerts. HTTPS certificate expiry, with warnings 14 and 3 days ahead. An optional public status page at `/s/<secret>` (and `.json`) |
+| Accessibility | Automated WCAG 2.2 checks (axe-core and PerfWatch's own) on your pages, graded A to F, with what needs checking by hand, results recorded by hand, and an accessibility statement. Guidance, not legal advice. [See what the scanner finds on real public sites each week](https://github.com/getperfwatch/perfwatch/tree/a11y-calibration) |
 | Client report | A branded month summary to preview, download as a PDF, or email on the 1st |
 | Install & status | The snippet, platform guides, page types, releases and live data status |
 | Help & glossary | What every page and term means, searchable |
@@ -238,7 +255,7 @@ Install-wide pages for admins: **Users**, **Settings** (CrUX key, email, Slack/T
 
 Alerts: a weekly summary email and regression alerts per person (Account page), plus a Slack, Teams, Discord or other webhook for the whole install, and optionally one per site (Site settings) used as well as or instead of it. Alerts cover real-visitor slowdowns, lab regressions, outages, expiring certificates, and lab budgets or field targets that go from met to missed (once, then again when they're met). Missed targets and budgets also show as notices on the Overview, and missed targets in the weekly email.
 
-Pages and Lab tests download as CSV with the current filters. Single-page-app route changes (soft navigations, Chrome 151+) can be tracked per site. For CI, `integrations/github-action` marks releases or runs a staging check and fails the job when it fails. The monthly client report can be emailed as a PDF on the 1st of each month (Site settings → Monthly report by email). Alert webhooks may only post to public addresses unless `WEBHOOK_ALLOW_PRIVATE=true`. Likewise the lab refuses private and internal addresses (localhost, 10.x, 192.168.x, cloud metadata, Docker services, and names that resolve to them) for every page and file it loads; list a staging host on a private network in `LAB_ALLOW_PRIVATE_HOSTS`.
+Pages and Lab tests download as CSV with the current filters. Single-page-app route changes (soft navigations, Chrome 151+) can be tracked per site. For CI, `integrations/ci/perfwatch.sh` marks releases or runs a staging check, fails the job when it fails, and reports on the pull request; see [integrations/ci](integrations/ci/README.md) for GitHub, Bitbucket and other CI systems. The monthly client report can be emailed as a PDF on the 1st of each month (Site settings → Monthly report by email). Alert webhooks may only post to public addresses unless `WEBHOOK_ALLOW_PRIVATE=true`. Likewise the lab refuses private and internal addresses (localhost, 10.x, 192.168.x, cloud metadata, Docker services, and names that resolve to them) for every page and file it loads; list a staging host on a private network in `LAB_ALLOW_PRIVATE_HOSTS`.
 
 Custom dimensions label page views (`PerfWatch.dimension('plan', 'pro')` or `<meta name="perfwatch:dim:plan" content="pro">`, up to 5) and work as a filter on every dashboard. Keep personal data out of them. The Install page has the snippets.
 
@@ -281,7 +298,7 @@ frontend/            Dashboard pages (React, Inertia, shadcn/ui, Recharts)
 rum/                 rum.js source (web-vitals 6 attribution build + LoAF), bundled with esbuild
 lab-worker/          Lighthouse worker
 deploy/              Server setup, update and backup scripts
-integrations/        GitHub Action for release markers and staging checks
+integrations/        CI script, image and GitHub Action for release markers and staging checks
 ```
 
 ## Useful commands
@@ -303,7 +320,7 @@ docker compose exec app php artisan perf:demo   # add a demo site with synthetic
 
 ## Magento
 
-For Magento stores, install the companion module, [PerfWatch_Meta](https://github.com/benwake1/magento2-perfwatch-meta), from the Magento root:
+For Magento stores, install the companion module, [PerfWatch_Meta](https://github.com/getperfwatch/magento2-perfwatch-meta), from the Magento root:
 
 ```bash
 composer require perfwatch/module-meta

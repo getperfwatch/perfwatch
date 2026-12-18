@@ -27,8 +27,9 @@ class Grade
 
     /**
      * @param  list<string>  $criteria  the criteria to grade against, e.g. Registry::criteriaFor('2.2', 'AA')
-     * @param  array<string, list<string>>  $outcomes  criterion → the rule outcomes seen for it (fail, review, pass, na, and
-     *                                                looked: a hint the scan ran that found nothing, which decides nothing)
+     * @param  array<string, list<string>>  $outcomes  criterion → the rule outcomes seen for it (fail, review, pass, na,
+     *                                                looked: a hint the scan ran that found nothing, which decides nothing, and
+     *                                                absent: the scan counted none of what it's about on any page, so not on these pages)
      * @param  array<string, array{impact: string, types: list<string>, elements: int}>  $failures  criterion → its failing elements
      * @param  int  $typesScanned  page types scanned without an error
      * @param  list<string>  $journeyTypes  page types on a key journey (failures there weigh more)
@@ -81,10 +82,14 @@ class Grade
             $decided = array_diff($scanned[$c] ?? [], ['looked']);
             ($decided || ($f && array_diff($f['types'], [self::BY_HAND]))) && $auto++;
             $hand = $applied[$c] ?? null;
+            // The scan counted none of what the criterion is about on any page: not on these pages, never a pass.
+            $absent = $status === 'untested' && in_array('absent', $seen, true);
             if ($f) {
                 $status = 'fail';
             } elseif ($hand) {
                 $status = $hand;
+            } elseif ($absent) {
+                $status = 'na';
             }
             if ($hand && ($f === null || $hand === 'fail')) {
                 $byHand++;
@@ -109,6 +114,7 @@ class Grade
                 'status' => $status, 'impact' => $f['impact'] ?? null, 'elements' => (int) ($f['elements'] ?? 0),
                 'types' => count($f['types'] ?? []), 'penalty' => round($p, 2), 'byHand' => $hand !== null,
                 'looked' => $status === 'untested' && in_array('looked', $seen, true),
+                'absent' => $absent && ! $f && ! $hand,
             ];
         }
 

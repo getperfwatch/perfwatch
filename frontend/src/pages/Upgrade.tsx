@@ -34,8 +34,10 @@ const PROSE = cn(
   "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-3",
 );
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null);
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const date = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null;
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function Upgrade({ release: r, urls }: Props) {
   const { errors } = usePage<SharedProps>().props;
@@ -80,30 +82,47 @@ export default function Upgrade({ release: r, urls }: Props) {
 
       {!known && (
         <Hint>
-          This build doesn’t know its version (it shows “{r.current}”), so PerfWatch can’t tell whether it’s behind. Builds from the published
-          images, <code className="font-mono text-xs">make deploy</code> and the installers’ <code className="font-mono text-xs">--build</code> all
-          record it.
+          This build doesn’t know its version (it shows “{r.current}”), so PerfWatch can’t tell whether it’s behind.
+          Builds from the published images, <code className="font-mono text-xs">make deploy</code> and the installers’{" "}
+          <code className="font-mono text-xs">--build</code> all record it.
         </Hint>
       )}
 
       {r.newer.length > 0 && (
         <Section
-          title={r.newer.length === 1 ? "What’s new in the update" : `What’s new in the ${r.newer.length} releases since yours`}
+          title={
+            r.newer.length === 1
+              ? "What’s new in the update"
+              : `What’s new in the ${r.newer.length} releases since yours`
+          }
           description="Newest first. Read these before updating: a release may ask for a step of its own."
         >
           <div className="divide-y">
             {r.newer.map((n) => (
               <article key={n.version} className="py-4 first:pt-0 last:pb-0">
                 <header className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h3 className="font-semibold">{n.name === n.version || n.name === `v${n.version}` ? `PerfWatch ${n.version}` : n.name}</h3>
-                  {date(n.published_at) && <span className="text-xs text-muted-foreground">{date(n.published_at)}</span>}
+                  <h3 className="font-semibold">
+                    {n.name === n.version || n.name === `v${n.version}` ? `PerfWatch ${n.version}` : n.name}
+                  </h3>
+                  {date(n.published_at) && (
+                    <span className="text-xs text-muted-foreground">{date(n.published_at)}</span>
+                  )}
                   {n.url && (
-                    <a href={n.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                    <a
+                      href={n.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                    >
                       On GitHub <ExternalLink className="size-3" aria-hidden />
                     </a>
                   )}
                 </header>
-                {n.html ? <div className={PROSE} dangerouslySetInnerHTML={{ __html: n.html }} /> : <p className="text-sm text-muted-foreground">No notes for this release.</p>}
+                {n.html ? (
+                  <div className={PROSE} dangerouslySetInnerHTML={{ __html: n.html }} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">No notes for this release.</p>
+                )}
               </article>
             ))}
           </div>
@@ -141,7 +160,8 @@ const INSTALLS = [
     key: "dev",
     label: "Deployed from a checkout with make deploy",
     note: "Ships the commit you have checked out over SSH, so check out the release tag first.",
-    cmd: (_host: string, _origin: string, version: string | null) => (version ? `git fetch --tags && git checkout v${version} && make deploy` : "make deploy"),
+    cmd: (_host: string, _origin: string, version: string | null) =>
+      version ? `git fetch --tags && git checkout v${version} && make deploy` : "make deploy",
   },
 ] as const;
 
@@ -164,9 +184,9 @@ function HowToUpdate({ version }: { version: string | null }) {
         <div className="grid gap-1.5">
           <div className="text-sm font-medium">Portainer</div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Open the stack and choose <strong>Pull and redeploy</strong> with <strong>Re-pull image</strong> turned on. If the stack pins a version with{" "}
-            <code className="font-mono">PERFWATCH_VERSION</code>, change it to {version ? <code className="font-mono">{version}</code> : "the new version"}{" "}
-            first.
+            Open the stack and choose <strong>Pull and redeploy</strong> with <strong>Re-pull image</strong> turned on.
+            If the stack pins a version with <code className="font-mono">PERFWATCH_VERSION</code>, change it to{" "}
+            {version ? <code className="font-mono">{version}</code> : "the new version"} first.
           </p>
         </div>
       </div>
@@ -208,7 +228,12 @@ function Changelog({ url }: { url: string }) {
       }
     >
       {state === "failed" && <ErrorBox errors={["Couldn’t load the changelog. Try again."]} />}
-      {state === "open" && (html ? <div className={PROSE} dangerouslySetInnerHTML={{ __html: html }} /> : <Empty>No changelog in this build.</Empty>)}
+      {state === "open" &&
+        (html ? (
+          <div className={PROSE} dangerouslySetInnerHTML={{ __html: html }} />
+        ) : (
+          <Empty>No changelog in this build.</Empty>
+        ))}
     </Section>
   );
 }

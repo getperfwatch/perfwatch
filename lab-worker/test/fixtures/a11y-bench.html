@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Benchmark cases</title>
+<script src="data:text/javascript,"></script>
+<style>
+  dt { margin: 4px 0; }
+  .hidden { display: none; }
+  .bad .has-errors { background: #fae1e1; border: 1px solid #df3034; }
+  .good .has-error { border: 3px solid #df3034; }
+  input { width: 160px; }
+</style>
+</head>
+<body>
+<main>
+  <h2>Links</h2>
+  <p>Visit the help pages <a id="lk-dot" href="/help">.</a></p>
+  <p>A link that's a number: page <a id="lk-num" href="/p2">2</a>.</p>
+  <div><a id="lk-pic" href="/panda"><img alt="Red panda" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40"></a>
+  <a id="lk-txt" href="/panda">Red panda</a></div>
+  <div><a id="lk-a" href="/one">One</a> <a id="lk-b" href="/one">One again</a></div>
+
+  <h2>Tables</h2>
+  <table id="tb-noth"><tr><td>Name</td><td>Age</td></tr><tr><td>Beth</td><td>8</td></tr></table>
+  <table id="tb-ok"><tr><th>Name</th><th>Age</th></tr><tr><td>Beth</td><td>8</td></tr></table>
+  <table id="tb-layout"><tr><td><ul><li><a href="/a">Home</a></li></ul></td><td><h3>Welcome</h3></td></tr></table>
+  <table id="tb-pres" role="presentation"><tr><td><ul><li><a href="/b">About</a></li></ul></td><td><h3>Hello</h3></td></tr></table>
+  <table id="tb-outer"><tr><th>Outer</th></tr><tr><td><table id="tb-inner"><tr><th>In</th></tr><tr><td>1</td></tr></table></td></tr></table>
+  <table id="tb-one"><tr><td>Just one cell</td></tr></table>
+
+  <h2>Concertina</h2>
+  <dl class="concertina">
+    <dt id="cc-1">First section</dt><dd>Text one</dd>
+    <dt id="cc-2">Second section</dt><dd>Text two</dd>
+  </dl>
+
+  <h2>Role button</h2>
+  <a id="rb-link" href="#next" role="button">Continue</a>
+  <a id="rb-keyed" href="#k" role="button">Keyed</a>
+  <button id="rb-native">Native</button>
+
+  <h2>Errors shown on load</h2>
+  <form class="errors-colour-only bad">
+    <label>Passport number <input id="er-colour" class="has-errors" name="passport"></label>
+    <label>Name on passport <input id="er-peer" name="pname"></label>
+  </form>
+  <form class="good">
+    <div class="has-error"><label for="er-thick">Expiry</label><input id="er-thick" name="expiry"></div>
+    <div><label for="er-peer2">Issued</label><input id="er-peer2" name="issued"></div>
+    <div class="has-error"><label for="er-msg">Number</label><input id="er-msg" name="num" aria-describedby="er-msg-t"><span id="er-msg-t">Enter your number</span></div>
+  </form>
+</main>
+<script>
+  // A minimal jQuery-like: $.fn.click binds through addEventListener and keeps the events in _data, as jQuery does.
+  (function () {
+    const data = new WeakMap();
+    const $ = (sel) => ({ click(fn) { for (const el of document.querySelectorAll(sel)) { el.addEventListener('click', fn); const d = data.get(el) ?? {}; (d.click ??= []).push(fn); data.set(el, d); } } });
+    $._data = (el, what) => (what === 'events' ? data.get(el) : undefined);
+    window.jQuery = window.$ = $;
+  })();
+  $('.concertina dt').click(function () { this.nextElementSibling.classList.toggle('hidden'); });
+  // A key handler on the document (an Escape handler), so Space has to be tried. Only #rb-keyed handles it.
+  document.addEventListener('keyup', (e) => { if (e.key === 'Escape') document.body.dataset.esc = '1'; });
+  document.getElementById('rb-keyed').addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); e.target.textContent = 'Pressed'; } });
+</script>
+</body>
+</html>

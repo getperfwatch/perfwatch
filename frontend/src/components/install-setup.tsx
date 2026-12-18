@@ -6,7 +6,12 @@ import { cn } from "@/lib/utils";
 
 /** Shared by the install page and a new site's Overview: live status, the snippet and per-platform steps. */
 
-export type Status = { views_24h: number | string; last_seen?: string | null; pages_24h?: number | string; ago?: string | null };
+export type Status = {
+  views_24h: number | string;
+  last_seen?: string | null;
+  pages_24h?: number | string;
+  ago?: string | null;
+};
 
 const ago = (s: string) => {
   const d = Math.round((Date.now() - Date.parse(`${s.replace(" ", "T")}Z`)) / 1000);
@@ -14,7 +19,9 @@ const ago = (s: string) => {
 };
 
 const P = ({ children }: { children: ReactNode }) => <p className="text-sm leading-relaxed">{children}</p>;
-const Steps = ({ children }: { children: ReactNode }) => <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed">{children}</ol>;
+const Steps = ({ children }: { children: ReactNode }) => (
+  <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed">{children}</ol>
+);
 
 export const isReceiving = (s: Status) => num(s.views_24h) > 0;
 
@@ -43,7 +50,11 @@ export function InstallStatus({ status, host, className }: { status: Status; hos
     <div
       role="status"
       aria-live="polite"
-      className={cn("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm", receiving ? "border-good/40 bg-good/10" : "border-ni/40 bg-ni/10", className)}
+      className={cn(
+        "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm",
+        receiving ? "border-good/40 bg-good/10" : "border-ni/40 bg-ni/10",
+        className,
+      )}
     >
       <span className="relative mt-1.5 flex size-2.5 shrink-0">
         {!receiving && <span className="absolute inline-flex size-full animate-ping rounded-full bg-ni opacity-60" />}
@@ -52,12 +63,14 @@ export function InstallStatus({ status, host, className }: { status: Status; hos
       <div>
         {receiving ? (
           <>
-            <strong>Receiving data.</strong> {int(num(status.views_24h))} page views from {int(num(status.pages_24h))} pages in the last 24 hours.
+            <strong>Receiving data.</strong> {int(num(status.views_24h))} page views from {int(num(status.pages_24h))}{" "}
+            pages in the last 24 hours.
             {status.last_seen && ` Last one ${status.ago ?? ago(status.last_seen)}.`}
           </>
         ) : (
           <>
-            <strong>Waiting for the first page view.</strong> Add the snippet, then open any page on {host}. This updates by itself.
+            <strong>Waiting for the first page view.</strong> Add the snippet, then open any page on {host}. This
+            updates by itself.
           </>
         )}
       </div>
@@ -83,7 +96,8 @@ export function SnippetSteps({ snippet, src }: { snippet: string; src: string })
         </div>
         <TabsContent value="html">
           <P>
-            Add the line to your shared layout or header template, just before <Code>&lt;/head&gt;</Code>. One template usually covers the whole site.
+            Add the line to your shared layout or header template, just before <Code>&lt;/head&gt;</Code>. One template
+            usually covers the whole site.
           </P>
         </TabsContent>
         <TabsContent value="gtm" className="grid gap-2">
@@ -93,7 +107,8 @@ export function SnippetSteps({ snippet, src }: { snippet: string; src: string })
             </li>
             <li>Paste the snippet above as the HTML.</li>
             <li>
-              Set the trigger to <strong>Initialization – All Pages</strong> (or All Pages), so it loads as early as possible.
+              Set the trigger to <strong>Initialization – All Pages</strong> (or All Pages), so it loads as early as
+              possible.
             </li>
             <li>
               Save, then <strong>Submit</strong> to publish the container.
@@ -103,8 +118,9 @@ export function SnippetSteps({ snippet, src }: { snippet: string; src: string })
         </TabsContent>
         <TabsContent value="wordpress" className="grid gap-2">
           <P>
-            Easiest: install a header-scripts plugin such as <strong>WPCode</strong>, add a new <strong>Site-wide header</strong> snippet, and paste the line above. Or add
-            this to your theme's <Code>functions.php</Code>:
+            Easiest: install a header-scripts plugin such as <strong>WPCode</strong>, add a new{" "}
+            <strong>Site-wide header</strong> snippet, and paste the line above. Or add this to your theme's{" "}
+            <Code>functions.php</Code>:
           </P>
           <CopyBlock text={`add_action('wp_head', function () {\n    echo '${snippet}';\n}, 1);`} />
         </TabsContent>
@@ -122,18 +138,21 @@ export function SnippetSteps({ snippet, src }: { snippet: string; src: string })
         </TabsContent>
         <TabsContent value="magento" className="grid gap-2">
           <P>
-            Recommended: install the <strong>PerfWatch_Meta</strong> module (<Code>perfwatch/module-meta</Code>). In the admin, go to{" "}
-            <strong>Stores → Configuration → PerfWatch → Tracking</strong>, paste the snippet into <strong>Tracking Snippet</strong>, set <strong>Add the Snippet</strong>{" "}
-            to Yes and flush the cache. It also lets PerfWatch through the Content Security Policy that Magento 2.4.7+ enforces on checkout, and tags every page with
-            its type, currency and whether it can be served from the full-page cache, plus the order on the success page for <strong>Conversions</strong>.
+            Recommended: install the <strong>PerfWatch_Meta</strong> module (<Code>perfwatch/module-meta</Code>). In the
+            admin, go to <strong>Stores → Configuration → PerfWatch → Tracking</strong>, paste the snippet into{" "}
+            <strong>Tracking Snippet</strong>, set <strong>Add the Snippet</strong> to Yes and flush the cache. It also
+            lets PerfWatch through the Content Security Policy that Magento 2.4.7+ enforces on checkout, and tags every
+            page with its type, currency and whether it can be served from the full-page cache, plus the order on the
+            success page for <strong>Conversions</strong>.
           </P>
           <P>
-            The same page shows whether page views are arriving. To mark releases, save the deploy token under <strong>Releases</strong> and run{" "}
-            <Code>bin/magento perfwatch:release</Code> at the end of each deploy.
+            The same page shows whether page views are arriving. To mark releases, save the deploy token under{" "}
+            <strong>Releases</strong> and run <Code>bin/magento perfwatch:release</Code> at the end of each deploy.
           </P>
           <P>
-            Without the module: go to <strong>Content → Design → Configuration</strong>, edit your store view, open <strong>HTML Head → Scripts and Style Sheets</strong>,
-            paste the snippet and save, then flush the cache. On Magento 2.4.7+ also add this server to <Code>script-src</Code> and <Code>connect-src</Code> in a{" "}
+            Without the module: go to <strong>Content → Design → Configuration</strong>, edit your store view, open{" "}
+            <strong>HTML Head → Scripts and Style Sheets</strong>, paste the snippet and save, then flush the cache. On
+            Magento 2.4.7+ also add this server to <Code>script-src</Code> and <Code>connect-src</Code> in a{" "}
             <Code>csp_whitelist.xml</Code>, or checkout page views are blocked.
           </P>
         </TabsContent>
@@ -141,10 +160,12 @@ export function SnippetSteps({ snippet, src }: { snippet: string; src: string })
           <P>
             Add it once in your root layout (<Code>app/layout.tsx</Code>) with Next.js's <Code>Script</Code> component:
           </P>
-          <CopyBlock text={`import Script from 'next/script';\n\n// inside <html>…<body>\n<Script src="${src}" strategy="afterInteractive" />`} />
+          <CopyBlock
+            text={`import Script from 'next/script';\n\n// inside <html>…<body>\n<Script src="${src}" strategy="afterInteractive" />`}
+          />
           <Hint>
-            For other single-page apps, put the snippet in <Code>index.html</Code>. PerfWatch measures each full page load. Route changes inside the app aren't measured
-            separately yet.
+            For other single-page apps, put the snippet in <Code>index.html</Code>. PerfWatch measures each full page
+            load. Route changes inside the app aren't measured separately yet.
           </Hint>
         </TabsContent>
       </Tabs>

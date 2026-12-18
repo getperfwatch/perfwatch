@@ -45,43 +45,6 @@ class SiteController extends Controller
             ->with('status', "Added {$site->name}. Add the snippet below to the site; this page shows when data starts arriving.");
     }
 
-    /** A GitHub Actions workflow that marks each release and, when a staging host is set, checks staging first. */
-    private function workflow(Site $site, string $base): string
-    {
-        $staging = $site->staging_hosts[0] ?? null;
-        $check = $staging ? <<<YAML
-
-      - name: PerfWatch staging check
-        run: |
-          id=\$(curl -fsS -X POST $base/api/checks -H "Authorization: Bearer \$PERFWATCH_TOKEN" \\
-            -d base_url=https://$staging -d release=\$GITHUB_SHA | jq -r .id)
-          while :; do
-            out=\$(curl -fsS "$base/api/checks/\$id?wait=1&format=text" -H "Authorization: Bearer \$PERFWATCH_TOKEN")
-            [ "\$(echo "\$out" | head -1)" != running ] && break
-          done
-          echo "\$out"
-          [ "\$(echo "\$out" | head -1)" = passed ]
-
-YAML : '';
-
-        return <<<YAML
-# .github/workflows/perfwatch.yml
-# Add the site's deploy token as a repository secret named PERFWATCH_TOKEN.
-name: PerfWatch
-on:
-  push:
-    branches: [main]
-jobs:
-  perfwatch:
-    runs-on: ubuntu-latest
-    env:
-      PERFWATCH_TOKEN: \${{ secrets.PERFWATCH_TOKEN }}
-    steps:{$check}
-      - name: Mark the release
-        run: curl -fsS -X POST $base/api/deploys -H "Authorization: Bearer \$PERFWATCH_TOKEN" -d release=\$GITHUB_SHA
-YAML;
-    }
-
     public function edit(Request $request, Site $site)
     {
         [$f, $m, $common] = $this->setup($request, $site, 'settings', options: false);
@@ -95,7 +58,7 @@ YAML;
         return Inertia::render('SiteSettings', $this->shell($f, $common) + $this->formProps($site) + [
             'snippet' => $site->snippet($base),
             'deployCmd' => "curl -X POST $base/api/deploys -H \"Authorization: Bearer {$site->deploy_token}\" -d release=\$GIT_SHA",
-            'workflow' => $this->workflow($site, $base),
+            'ci' => \App\Support\CiTemplates::all($site, $base), 'ciScript' => $base.'/ci/perfwatch.sh',
             'pageTypes' => $types,
             'templates' => $site->templates->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'pattern' => $t->pattern, 'owner' => $t->owner,
                 'destroyUrl' => route('template.destroy', [$site, $t], false)])->values(),

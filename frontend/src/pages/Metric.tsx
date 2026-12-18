@@ -2,7 +2,18 @@ import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/layouts/AppShell";
 import { ChartContainer, ChartLegend, ChartLegendContent, type ChartConfig } from "@/components/ui/chart";
-import { ChartFrame, PHASE_COLOURS, RatingPatterns, TipBox, TipRow, markerLines, ratingFill, useDrill } from "@/components/chart-kit";
+import {
+  ChartFrame,
+  PHASE_COLOURS,
+  RatingPatterns,
+  TipBox,
+  TipRow,
+  markerLines,
+  ratingBands,
+  ratingFill,
+  ratingSwatch,
+  useDrill,
+} from "@/components/chart-kit";
 import { Code, Empty, Hint, Section, Tag } from "@/components/kit";
 import { LowSample, RatingBar, RatingPill, SHAPE, TEXT } from "@/components/rating";
 import { LinkRow, RowLink, ScriptsTable, SplitTable, trimUrl } from "@/components/tables";
@@ -10,7 +21,21 @@ import { AppLink } from "@/components/app-link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHashTab } from "@/hooks/use-hash-tab";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FIXES, LABELS, NAMES, delta, int, isLow, maybe, num, rating, shortLabel, split, value, type Thresholds } from "@/lib/fmt";
+import {
+  FIXES,
+  LABELS,
+  NAMES,
+  delta,
+  int,
+  isLow,
+  maybe,
+  num,
+  rating,
+  shortLabel,
+  split,
+  value,
+  type Thresholds,
+} from "@/lib/fmt";
 import { Lightbulb } from "lucide-react";
 import { metricPath, withFilters } from "@/lib/filters";
 import type { Metric as M, Row, ShellProps } from "@/lib/types";
@@ -38,14 +63,16 @@ type Props = ShellProps & {
 const th = (m: string, x: number) => (m === "cls" ? String(x) : x >= 1000 ? `${x / 1000} s` : `${x} ms`);
 
 /** Compact axis label. */
-const axis = (m: string, v: number) => (m === "cls" ? v.toFixed(2) : v >= 1000 ? `${+(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`);
+const axis = (m: string, v: number) =>
+  m === "cls" ? v.toFixed(2) : v >= 1000 ? `${+(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`;
 
 export default function MetricPage(props: Props) {
   const { metric, summary, previous, thresholds, filters, routes } = props;
   const [goodT, poorT] = thresholds[metric];
   const path = metricPath(routes, metric);
   const hasWhy =
-    ((metric === "lcp" || metric === "inp") && num(props.parts?.n) > 0) || (metric === "cls" && !!props.elements?.length);
+    ((metric === "lcp" || metric === "inp") && num(props.parts?.n) > 0) ||
+    (metric === "cls" && !!props.elements?.length);
   const [tab, pick] = useHashTab(hasWhy ? ["time", "where", "why"] : ["time", "where"]);
 
   return (
@@ -63,7 +90,8 @@ export default function MetricPage(props: Props) {
       <p className="flex items-start gap-2 rounded-xl border border-dashed px-4 py-3 text-sm leading-relaxed text-muted-foreground">
         <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <span>
-          <strong className="font-medium text-foreground">Usually fixed by</strong> {FIXES[metric]} The tabs below show when, where and why it's slow on your site.
+          <strong className="font-medium text-foreground">Usually fixed by</strong> {FIXES[metric]} The tabs below show
+          when, where and why it's slow on your site.
         </span>
       </p>
 
@@ -82,13 +110,19 @@ export default function MetricPage(props: Props) {
             >
               <OverTime {...props} path={path} />
             </Section>
-            <Section className="xl:col-span-2" title="Distribution" description="How many page views fall at each value. Plain bars are good, striped need improvement, cross-hatched are poor.">
+            <Section
+              className="xl:col-span-2"
+              title="Distribution"
+              description="How many page views fall at each value. Plain bars are good, striped need improvement, cross-hatched are poor."
+            >
               <Histogram metric={metric} rows={props.histogram} thresholds={thresholds} />
             </Section>
           </div>
         </TabsContent>
         <TabsContent value="where" className="flex flex-col gap-5">
-          <p className="text-sm text-muted-foreground">The busiest few in each breakdown. Click a row to filter the whole dashboard to it.</p>
+          <p className="text-sm text-muted-foreground">
+            The busiest few in each breakdown. Click a row to filter the whole dashboard to it.
+          </p>
           <div className="grid gap-5 lg:grid-cols-2">
             {props.splits.map((s) => (
               <Section key={s.label} title={`By ${s.label.toLowerCase()}`}>
@@ -100,7 +134,9 @@ export default function MetricPage(props: Props) {
                     rows={s.rows}
                     sparks={s.sparks}
                     thresholds={thresholds}
-                    hrefFor={(v) => (s.key && v !== "(not set)" ? `${withFilters(path, filters, { [s.key]: v })}#where` : null)}
+                    hrefFor={(v) =>
+                      s.key && v !== "(not set)" ? `${withFilters(path, filters, { [s.key]: v })}#where` : null
+                    }
                   />
                 ) : (
                   <Empty>No data.</Empty>
@@ -111,9 +147,11 @@ export default function MetricPage(props: Props) {
         </TabsContent>
         {hasWhy && (
           <TabsContent value="why" className="flex flex-col gap-5">
-              {metric === "lcp" && num(props.parts?.n) > 0 && <LcpDetails {...props} path={path} />}
-              {metric === "inp" && num(props.parts?.n) > 0 && <InpDetails {...props} path={path} />}
-              {metric === "cls" && !!props.elements?.length && <ClsElements elements={props.elements} thresholds={thresholds} />}
+            {metric === "lcp" && num(props.parts?.n) > 0 && <LcpDetails {...props} path={path} />}
+            {metric === "inp" && num(props.parts?.n) > 0 && <InpDetails {...props} path={path} />}
+            {metric === "cls" && !!props.elements?.length && (
+              <ClsElements elements={props.elements} thresholds={thresholds} />
+            )}
           </TabsContent>
         )}
       </Tabs>
@@ -121,7 +159,17 @@ export default function MetricPage(props: Props) {
   );
 }
 
-function Headline({ metric, summary, previous, thresholds }: { metric: M; summary: Row; previous: Row; thresholds: Thresholds }) {
+function Headline({
+  metric,
+  summary,
+  previous,
+  thresholds,
+}: {
+  metric: M;
+  summary: Row;
+  previous: Row;
+  thresholds: Thresholds;
+}) {
   const s = split(summary, metric);
   const v = summary[metric];
   const r = rating(thresholds, metric, v);
@@ -131,7 +179,12 @@ function Headline({ metric, summary, previous, thresholds }: { metric: M; summar
       <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
         <div>
           <div className="text-xs text-muted-foreground">75th percentile</div>
-          <div className={cn("flex items-baseline gap-2 text-4xl font-semibold tracking-tight tabular-nums", s.n ? TEXT[r] : "text-muted-foreground")}>
+          <div
+            className={cn(
+              "flex items-baseline gap-2 text-4xl font-semibold tracking-tight tabular-nums",
+              s.n ? TEXT[r] : "text-muted-foreground",
+            )}
+          >
             {s.n ? value(metric, v) : "–"}
             {s.n > 0 && (
               <span className="text-base" aria-hidden>
@@ -166,7 +219,16 @@ function Headline({ metric, summary, previous, thresholds }: { metric: M; summar
   );
 }
 
-type TrendPoint = { t: string; p75: number | null; prev: number | null; pt: string; n: number; good: number | null; ni: number | null; poor: number | null };
+type TrendPoint = {
+  t: string;
+  p75: number | null;
+  prev: number | null;
+  pt: string;
+  n: number;
+  good: number | null;
+  ni: number | null;
+  poor: number | null;
+};
 
 function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, path }: Props & { path: string }) {
   const [goodT, poorT] = thresholds[metric];
@@ -189,6 +251,9 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
       }),
     [trend, previousTrend, metric],
   );
+  // The axis always reaches a fifth past the poor threshold, so all three bands show and a good line sits
+  // visibly far from poor; values above that stretch it further, plus 10%. The bands stop at the same top.
+  const top = Math.max(poorT * 1.2, ...data.flatMap((d) => [(d.p75 ?? 0) * 1.1, (d.prev ?? 0) * 1.1]));
   if (!data.length) return <Empty>No page views in this period yet.</Empty>;
   const times = data.map((d) => d.t);
   const hasPrev = data.some((d) => d.prev !== null);
@@ -199,8 +264,8 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
   };
   const shareConfig: ChartConfig = {
     good: { label: "Good", color: "var(--good)" },
-    ni: { label: "Needs improvement", color: "var(--ni)" },
-    poor: { label: "Poor", color: "var(--poor)" },
+    ni: { label: "Needs improvement", color: "var(--ni)", icon: ratingSwatch("share", "ni") },
+    poor: { label: "Poor", color: "var(--poor)", icon: ratingSwatch("share", "poor") },
   };
   const onClick = (s: { activeTooltipIndex?: unknown } | null) => drill(data[Number(s?.activeTooltipIndex)]?.t);
   const pct = (v: number | null) => (v == null ? null : `${Math.round(v)}%`);
@@ -220,8 +285,17 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
         { label: "Views", get: (d) => d.n, num: true },
       ]}
     >
-      <ChartContainer config={lineConfig} className="aspect-auto h-60 w-full" style={drillable ? { cursor: "zoom-in" } : undefined}>
-        <LineChart data={data} margin={{ top: 16, right: 12, left: 4, bottom: 0 }} syncId="metric-trend" onClick={onClick}>
+      <ChartContainer
+        config={lineConfig}
+        className="aspect-auto h-80 w-full"
+        style={drillable ? { cursor: "zoom-in" } : undefined}
+      >
+        <LineChart
+          data={data}
+          margin={{ top: 16, right: 12, left: 4, bottom: 0 }}
+          syncId="metric-trend"
+          onClick={onClick}
+        >
           <CartesianGrid vertical={false} />
           <XAxis dataKey="t" tickFormatter={shortLabel} tickLine={false} axisLine={false} minTickGap={24} />
           <YAxis
@@ -229,13 +303,52 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
             tickLine={false}
             axisLine={false}
             tickFormatter={(v: number) => axis(metric, v)}
-            domain={[0, (max: number) => Math.max(max, goodT) * 1.1]}
+            domain={[0, top]}
           />
-          <ReferenceLine y={goodT} stroke="var(--good)" strokeDasharray="3 3" label={{ value: `good ≤ ${th(metric, goodT)}`, position: "insideBottomRight", fill: "var(--muted-foreground)", fontSize: 10 }} />
-          <ReferenceLine y={poorT} stroke="var(--poor)" strokeDasharray="3 3" label={{ value: `poor > ${th(metric, poorT)}`, position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 10 }} />
+          {ratingBands(goodT, poorT, { top })}
+          <ReferenceLine
+            y={goodT}
+            stroke="var(--good)"
+            strokeDasharray="3 3"
+            label={{
+              value: `good ≤ ${th(metric, goodT)}`,
+              position: "insideBottomRight",
+              fill: "var(--muted-foreground)",
+              fontSize: 10,
+            }}
+          />
+          <ReferenceLine
+            y={poorT}
+            stroke="var(--poor)"
+            strokeDasharray="3 3"
+            label={{
+              value: `poor > ${th(metric, poorT)}`,
+              position: "insideTopRight",
+              fill: "var(--muted-foreground)",
+              fontSize: 10,
+            }}
+          />
           {markerLines(deploys, times)}
-          {hasPrev && <Line dataKey="prev" stroke="var(--color-prev)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />}
-          <Line dataKey="p75" stroke="var(--color-p75)" strokeWidth={2} dot={data.length < 40 ? { r: 2.5, strokeWidth: 0, fill: "var(--color-p75)" } : false} activeDot={{ r: 4 }} connectNulls isAnimationActive={false} />
+          {hasPrev && (
+            <Line
+              dataKey="prev"
+              stroke="var(--color-prev)"
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+              dot={false}
+              connectNulls
+              isAnimationActive={false}
+            />
+          )}
+          <Line
+            dataKey="p75"
+            stroke="var(--color-p75)"
+            strokeWidth={2}
+            dot={data.length < 40 ? { r: 2.5, strokeWidth: 0, fill: "var(--color-p75)" } : false}
+            activeDot={{ r: 4 }}
+            connectNulls
+            isAnimationActive={false}
+          />
           <Tooltip
             cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
             content={({ active, payload }) => {
@@ -243,8 +356,19 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
               if (!active || !d) return null;
               return (
                 <TipBox title={d.t}>
-                  <TipRow swatch={color} label="p75" value={`${value(metric, d.p75)} ${d.p75 != null ? SHAPE[rating(thresholds, metric, d.p75)] : ""}`} />
-                  {hasPrev && <TipRow swatch="var(--muted-foreground)" dashed label={`before (${d.pt})`} value={value(metric, d.prev)} />}
+                  <TipRow
+                    swatch={color}
+                    label="p75"
+                    value={`${value(metric, d.p75)} ${d.p75 != null ? SHAPE[rating(thresholds, metric, d.p75)] : ""}`}
+                  />
+                  {hasPrev && (
+                    <TipRow
+                      swatch="var(--muted-foreground)"
+                      dashed
+                      label={`before (${d.pt})`}
+                      value={value(metric, d.prev)}
+                    />
+                  )}
                   <TipRow label="views" value={int(d.n)} />
                 </TipBox>
               );
@@ -253,15 +377,39 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
           <ChartLegend content={<ChartLegendContent />} />
         </LineChart>
       </ChartContainer>
-      <ChartContainer config={shareConfig} className="aspect-auto h-40 w-full" style={drillable ? { cursor: "zoom-in" } : undefined}>
-        <BarChart data={data} margin={{ top: 4, right: 12, left: 4, bottom: 0 }} syncId="metric-trend" onClick={onClick} barCategoryGap="12%">
+      <ChartContainer
+        config={shareConfig}
+        className="aspect-auto h-48 w-full"
+        style={drillable ? { cursor: "zoom-in" } : undefined}
+      >
+        <BarChart
+          data={data}
+          margin={{ top: 4, right: 12, left: 4, bottom: 0 }}
+          syncId="metric-trend"
+          onClick={onClick}
+          barCategoryGap="12%"
+        >
           <RatingPatterns prefix="share" />
           <CartesianGrid vertical={false} />
           <XAxis dataKey="t" tickFormatter={shortLabel} tickLine={false} axisLine={false} minTickGap={24} />
-          <YAxis width={52} tickLine={false} axisLine={false} domain={[0, 100]} ticks={[0, 50, 100]} tickFormatter={(v: number) => `${v}%`} />
+          <YAxis
+            width={52}
+            tickLine={false}
+            axisLine={false}
+            domain={[0, 100]}
+            ticks={[0, 50, 100]}
+            tickFormatter={(v: number) => `${v}%`}
+          />
           <Bar dataKey="good" stackId="s" fill="var(--good)" maxBarSize={28} isAnimationActive={false} />
           <Bar dataKey="ni" stackId="s" fill="url(#share-ni)" maxBarSize={28} isAnimationActive={false} />
-          <Bar dataKey="poor" stackId="s" fill="url(#share-poor)" maxBarSize={28} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar
+            dataKey="poor"
+            stackId="s"
+            fill="url(#share-poor)"
+            maxBarSize={28}
+            radius={[3, 3, 0, 0]}
+            isAnimationActive={false}
+          />
           <Tooltip
             cursor={{ fill: "var(--muted)", opacity: 0.5 }}
             content={({ active, payload }) => {
@@ -290,12 +438,17 @@ function Histogram({ metric, rows, thresholds }: { metric: M; rows: Row[]; thres
   if (total < 20)
     return (
       <Empty>
-        Only {total} page view{total === 1 ? "" : "s"} in this range. The distribution appears from 20; try a longer range.
+        Only {total} page view{total === 1 ? "" : "s"} in this range. The distribution appears from 20; try a longer
+        range.
       </Empty>
     );
   const data = rows.map((r, i) => {
     const b = num(r.bucket);
-    return { label: value(metric, b) + (i === rows.length - 1 ? "+" : ""), n: num(r.n), r: b < goodT ? "good" : b < poorT ? "ni" : "poor" };
+    return {
+      label: value(metric, b) + (i === rows.length - 1 ? "+" : ""),
+      n: num(r.n),
+      r: b < goodT ? "good" : b < poorT ? "ni" : "poor",
+    };
   });
   return (
     <ChartFrame
@@ -307,12 +460,21 @@ function Histogram({ metric, rows, thresholds }: { metric: M; rows: Row[]; thres
         { label: "Rating", get: (d) => d.r },
       ]}
     >
-      <ChartContainer config={{ n: { label: "Page views", color: "var(--good)" } }} className="aspect-auto h-[26rem] w-full xl:h-[25rem]">
+      <ChartContainer
+        config={{ n: { label: "Page views", color: "var(--good)" } }}
+        className="aspect-auto h-[26rem] w-full xl:h-[25rem]"
+      >
         <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap={2}>
           <RatingPatterns prefix="hist" />
           <CartesianGrid vertical={false} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={12} />
-          <YAxis width={44} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v: number) => int(v)} />
+          <YAxis
+            width={44}
+            tickLine={false}
+            axisLine={false}
+            allowDecimals={false}
+            tickFormatter={(v: number) => int(v)}
+          />
           <Bar dataKey="n" radius={[3, 3, 0, 0]} isAnimationActive={false}>
             {data.map((d, i) => (
               <Cell key={i} fill={ratingFill("hist", d.r)} />
@@ -339,9 +501,16 @@ function Histogram({ metric, rows, thresholds }: { metric: M; rows: Row[]; thres
 /** Horizontal bar split into phases with their ms, plus a legend underneath. */
 function PhaseBar({ parts, keys, prefix = "" }: { parts: Row; keys: string[]; prefix?: string }) {
   const vals = keys.map((k) => num(parts[prefix + k]));
-  const sum = Math.max(1, vals.reduce((a, b) => a + b, 0));
+  const sum = Math.max(
+    1,
+    vals.reduce((a, b) => a + b, 0),
+  );
   return (
-    <div className="flex h-7 w-full gap-0.5 overflow-hidden rounded-md" role="img" aria-label={keys.map((k, i) => `${k.replace("_", " ")} ${vals[i]} ms`).join(", ")}>
+    <div
+      className="flex h-7 w-full gap-0.5 overflow-hidden rounded-md"
+      role="img"
+      aria-label={keys.map((k, i) => `${k.replace("_", " ")} ${vals[i]} ms`).join(", ")}
+    >
       {vals.map((v, i) =>
         v > 0 ? (
           <div
@@ -371,7 +540,23 @@ function PhaseLegend({ names }: { names: string[] }) {
   );
 }
 
-function PartsTrend({ rows, keys, names, deploys, filters, path, filename }: { rows: Row[]; keys: string[]; names: string[]; deploys: Props["deploys"]; filters: Props["filters"]; path: string; filename: string }) {
+function PartsTrend({
+  rows,
+  keys,
+  names,
+  deploys,
+  filters,
+  path,
+  filename,
+}: {
+  rows: Row[];
+  keys: string[];
+  names: string[];
+  deploys: Props["deploys"];
+  filters: Props["filters"];
+  path: string;
+  filename: string;
+}) {
   const { drillable, drill } = useDrill(filters, path);
   const data = rows.map((r) => {
     const p: Record<string, string | number | null> = { t: String(r.t).slice(0, 16), n: num(r.n) };
@@ -384,16 +569,38 @@ function PartsTrend({ rows, keys, names, deploys, filters, path, filename }: { r
       rows={data}
       filename={filename}
       hint={drillable ? "Click a slot to zoom into that time." : undefined}
-      columns={[{ label: "Time", get: (d) => d.t }, ...keys.map((k, i) => ({ label: `${names[i]} (ms)`, get: (d: (typeof data)[number]) => d[k], num: true }))]}
+      columns={[
+        { label: "Time", get: (d) => d.t },
+        ...keys.map((k, i) => ({ label: `${names[i]} (ms)`, get: (d: (typeof data)[number]) => d[k], num: true })),
+      ]}
     >
-      <ChartContainer config={config} className="aspect-auto h-56 w-full" style={drillable ? { cursor: "zoom-in" } : undefined}>
-        <BarChart data={data} margin={{ top: 16, right: 12, left: 4, bottom: 0 }} onClick={(s) => drill(String(data[Number(s?.activeTooltipIndex)]?.t ?? ""))}>
+      <ChartContainer
+        config={config}
+        className="aspect-auto h-56 w-full"
+        style={drillable ? { cursor: "zoom-in" } : undefined}
+      >
+        <BarChart
+          data={data}
+          margin={{ top: 16, right: 12, left: 4, bottom: 0 }}
+          onClick={(s) => drill(String(data[Number(s?.activeTooltipIndex)]?.t ?? ""))}
+        >
           <CartesianGrid vertical={false} />
           <XAxis dataKey="t" tickFormatter={shortLabel} tickLine={false} axisLine={false} minTickGap={24} />
           <YAxis width={52} tickLine={false} axisLine={false} tickFormatter={(v: number) => axis("ms", v)} />
-          {markerLines(deploys, data.map((d) => String(d.t)))}
+          {markerLines(
+            deploys,
+            data.map((d) => String(d.t)),
+          )}
           {keys.map((k, i) => (
-            <Bar key={k} dataKey={k} stackId="s" fill={`var(--color-${k})`} maxBarSize={28} radius={i === keys.length - 1 ? [3, 3, 0, 0] : 0} isAnimationActive={false} />
+            <Bar
+              key={k}
+              dataKey={k}
+              stackId="s"
+              fill={`var(--color-${k})`}
+              maxBarSize={28}
+              radius={i === keys.length - 1 ? [3, 3, 0, 0] : 0}
+              isAnimationActive={false}
+            />
           ))}
           <Tooltip
             cursor={{ fill: "var(--muted)", opacity: 0.5 }}
@@ -404,7 +611,12 @@ function PartsTrend({ rows, keys, names, deploys, filters, path, filename }: { r
               return (
                 <TipBox title={d.t}>
                   {[...keys].reverse().map((k) => (
-                    <TipRow key={k} swatch={PHASE_COLOURS[keys.indexOf(k)]} label={names[keys.indexOf(k)]} value={d[k] == null ? "–" : `${int(num(d[k]))} ms`} />
+                    <TipRow
+                      key={k}
+                      swatch={PHASE_COLOURS[keys.indexOf(k)]}
+                      label={names[keys.indexOf(k)]}
+                      value={d[k] == null ? "–" : `${int(num(d[k]))} ms`}
+                    />
                   ))}
                   <div className="mt-1 border-t pt-1">
                     <TipRow label="Total" value={`${int(total)} ms`} />
@@ -420,7 +632,12 @@ function PartsTrend({ rows, keys, names, deploys, filters, path, filename }: { r
   );
 }
 
-const LCP_PARTS: Record<string, string> = { ttfb: "Time to first byte", load_delay: "Resource load delay", load_time: "Resource load time", render_delay: "Element render delay" };
+const LCP_PARTS: Record<string, string> = {
+  ttfb: "Time to first byte",
+  load_delay: "Resource load delay",
+  load_time: "Resource load time",
+  render_delay: "Element render delay",
+};
 const LCP_ADVICE: Record<string, string> = {
   ttfb: ": look at server response and caching.",
   load_delay: ": the LCP image is discovered late. Preload it or remove lazy-loading.",
@@ -443,7 +660,8 @@ function LcpDetails(props: Props & { path: string }) {
         title="Where LCP time goes"
         description={
           <>
-            Average time in each phase. For slow page views the biggest part is <strong className="text-foreground">{LCP_PARTS[big].toLowerCase()}</strong>
+            Average time in each phase. For slow page views the biggest part is{" "}
+            <strong className="text-foreground">{LCP_PARTS[big].toLowerCase()}</strong>
             {LCP_ADVICE[big]}
           </>
         }
@@ -462,7 +680,15 @@ function LcpDetails(props: Props & { path: string }) {
             <div className="mt-3 grid gap-1">
               <h3 className="text-sm font-medium">Over time</h3>
               <Hint>Average of each phase per slot. After a release, the part that grew is where to look.</Hint>
-              <PartsTrend rows={partsTrend} keys={keys} names={Object.values(LCP_PARTS)} deploys={props.deploys} filters={props.filters} path={props.path} filename="lcp-parts" />
+              <PartsTrend
+                rows={partsTrend}
+                keys={keys}
+                names={Object.values(LCP_PARTS)}
+                deploys={props.deploys}
+                filters={props.filters}
+                path={props.path}
+                filename="lcp-parts"
+              />
             </div>
           )}
         </div>
@@ -537,7 +763,11 @@ function LcpDetails(props: Props & { path: string }) {
   );
 }
 
-const INP_PARTS: Record<string, string> = { input_delay: "Input delay", processing: "Processing", presentation: "Presentation delay" };
+const INP_PARTS: Record<string, string> = {
+  input_delay: "Input delay",
+  processing: "Processing",
+  presentation: "Presentation delay",
+};
 const INP_ADVICE: Record<string, string> = {
   input_delay: ": the main thread was busy when the visitor clicked, usually with other scripts.",
   processing: ": the event handlers themselves are slow. Check the scripts below.",
@@ -554,7 +784,8 @@ function InpDetails(props: Props & { path: string }) {
         title="Where interaction time goes"
         description={
           <>
-            For slow interactions the biggest part is <strong className="text-foreground">{INP_PARTS[big].toLowerCase()}</strong>
+            For slow interactions the biggest part is{" "}
+            <strong className="text-foreground">{INP_PARTS[big].toLowerCase()}</strong>
             {INP_ADVICE[big]}
           </>
         }
@@ -565,13 +796,24 @@ function InpDetails(props: Props & { path: string }) {
           {partsTrend.filter((r) => num(r.n)).length > 1 && (
             <div className="mt-3 grid gap-1">
               <h3 className="text-sm font-medium">Over time, all interactions</h3>
-              <PartsTrend rows={partsTrend} keys={keys} names={Object.values(INP_PARTS)} deploys={props.deploys} filters={filters} path={props.path} filename="inp-phases" />
+              <PartsTrend
+                rows={partsTrend}
+                keys={keys}
+                names={Object.values(INP_PARTS)}
+                deploys={props.deploys}
+                filters={filters}
+                path={props.path}
+                filename="inp-phases"
+              />
             </div>
           )}
         </div>
       </Section>
 
-      <Section title="Interactions by element" description="What visitors clicked or typed into, most slow interactions first.">
+      <Section
+        title="Interactions by element"
+        description="What visitors clicked or typed into, most slow interactions first."
+      >
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -599,8 +841,17 @@ function InpDetails(props: Props & { path: string }) {
                   <TableCell>
                     <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
                       {keys.map((k, j) => {
-                        const tot = Math.max(1, keys.reduce((s, x) => s + num(e[x]), 0));
-                        return <span key={k} className="h-full rounded-full" style={{ width: `${(100 * num(e[k])) / tot}%`, background: PHASE_COLOURS[j] }} />;
+                        const tot = Math.max(
+                          1,
+                          keys.reduce((s, x) => s + num(e[x]), 0),
+                        );
+                        return (
+                          <span
+                            key={k}
+                            className="h-full rounded-full"
+                            style={{ width: `${(100 * num(e[k])) / tot}%`, background: PHASE_COLOURS[j] }}
+                          />
+                        );
                       })}
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground tabular-nums">
@@ -629,7 +880,10 @@ function InpDetails(props: Props & { path: string }) {
           description={
             <>
               The script that ran longest during each interaction, grouped by host.{" "}
-              <AppLink className="text-primary underline-offset-4 hover:underline" href={withFilters(routes.third, filters)}>
+              <AppLink
+                className="text-primary underline-offset-4 hover:underline"
+                href={withFilters(routes.third, filters)}
+              >
                 All scripts and third parties
               </AppLink>
             </>
@@ -644,7 +898,10 @@ function InpDetails(props: Props & { path: string }) {
 
 function ClsElements({ elements, thresholds }: { elements: Row[]; thresholds: Thresholds }) {
   return (
-    <Section title="Elements that shift" description="The element that moved most in each page view's largest layout shift. Give it a fixed size, or reserve space before content loads above it.">
+    <Section
+      title="Elements that shift"
+      description="The element that moved most in each page view's largest layout shift. Give it a fixed size, or reserve space before content loads above it."
+    >
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>

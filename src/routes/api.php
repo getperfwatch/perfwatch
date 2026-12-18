@@ -20,4 +20,5 @@ Route::post('/deploys', DeployController::class)->middleware('throttle:60,1');
 Route::middleware('throttle:60,1')->group(function () {
     Route::post('/checks', [CheckController::class, 'store']);
     Route::get('/checks/{id}', [CheckController::class, 'show'])->whereUuid('id')->name('api.check');
+    Route::delete('/checks/{id}', [CheckController::class, 'destroy'])->whereUuid('id');
 });

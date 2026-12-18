@@ -49,9 +49,15 @@ export default function Checks(props: Props) {
       title="Staging checks"
       intro={
         <>
-          Before a release, test staging the way the lab tests production: {props.paths === 0 ? "the same pages (none are set up for lab tests yet)" : props.paths === 1 ? "the same page" : `the same ${props.paths} pages`} on{" "}
-          {props.devices.join(" and ")}{tests > 0 && ` (${tests === 1 ? "1 test" : `${tests} tests`}, three runs each)`}. A page fails if it’s clearly slower than production’s recent lab tests
-          (the same rules as lab alerts)
+          Before a release, test staging the way the lab tests production:{" "}
+          {props.paths === 0
+            ? "the same pages (none are set up for lab tests yet)"
+            : props.paths === 1
+              ? "the same page"
+              : `the same ${props.paths} pages`}{" "}
+          on {props.devices.join(" and ")}
+          {tests > 0 && ` (${tests === 1 ? "1 test" : `${tests} tests`}, three runs each)`}. A page fails if it’s
+          clearly slower than production’s recent lab tests (the same rules as lab alerts)
           {props.budgetCount === 0
             ? ""
             : props.budgetCount === 1
@@ -90,7 +96,9 @@ export default function Checks(props: Props) {
                         {c.status !== "running" && <span className="text-xs text-muted-foreground">{c.summary}</span>}
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{c.spec.base?.replace(/^https?:\/\//, "")}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {c.spec.base?.replace(/^https?:\/\//, "")}
+                    </TableCell>
                     <TableCell className="text-right text-sm whitespace-nowrap text-muted-foreground" title={c.at}>
                       {c.ago}
                     </TableCell>
@@ -106,13 +114,15 @@ export default function Checks(props: Props) {
       {staging && (
         <Section
           title="Run it from CI"
-          description="Add this step after deploying to staging and before releasing. It waits for the result (usually 3 to 8 minutes), prints a line per page, and fails the build if any page fails. Store the token as a secret named PERFWATCH_TOKEN; it’s the same one the deploy marker uses."
+          description="Add this step after deploying to staging and before releasing. It waits for the result (usually 3 to 8 minutes), prints a line per page, and fails the build if any page fails. Store the token as a secret named PERFWATCH_TOKEN; it’s the same one the deploy marker uses. It doesn’t stop another deploy to staging mid-check: lock that in your CI, as the configs under Site settings → Install do."
         >
           <CopyBlock text={staging.ci} />
           <Hint className="mt-3">
-            The API: <Code>POST /api/checks</Code> with <Code>base_url</Code>, and optionally <Code>release</Code>, <Code>paths[]</Code>, <Code>devices[]</Code> and <Code>a11y=1</Code>{" "}
-            for the accessibility step. Then{" "}
-            <Code>GET /api/checks/&#123;id&#125;</Code> for JSON, with <Code>?wait=1</Code> to hold up to 25 seconds for the result.
+            The API: <Code>POST /api/checks</Code> with <Code>base_url</Code>, and optionally <Code>release</Code>,{" "}
+            <Code>paths[]</Code>, <Code>devices[]</Code> and <Code>a11y=1</Code> for the accessibility step. Then{" "}
+            <Code>GET /api/checks/&#123;id&#125;</Code> for JSON, with <Code>?wait=1</Code> to hold up to 25 seconds for
+            the result, and <Code>DELETE /api/checks/&#123;id&#125;</Code> to stop waiting and finish it with
+            what&rsquo;s in.
           </Hint>
         </Section>
       )}
@@ -124,7 +134,14 @@ function RunForm({ url, hosts }: { url: string; hosts: string[] }) {
   const staging = hosts.slice(1);
   const form = useForm({ base_url: staging[0] ? `https://${staging[0]}` : "", release: "", a11y: false });
   return (
-    <Section title="Check now" description={staging.length ? undefined : "No staging host is set up yet, so only production can be checked. An admin can add one below."}>
+    <Section
+      title="Check now"
+      description={
+        staging.length
+          ? undefined
+          : "No staging host is set up yet, so only production can be checked. An admin can add one below."
+      }
+    >
       <form
         className="grid items-start gap-3 sm:grid-cols-[1fr_14rem_auto]"
         onSubmit={(e) => {
@@ -132,11 +149,26 @@ function RunForm({ url, hosts }: { url: string; hosts: string[] }) {
           form.post(url);
         }}
       >
-        <Field label="Site address to test" htmlFor="c-base" error={form.errors.base_url} hint={`Allowed: ${hosts.join(", ")}`}>
-          <Input id="c-base" value={form.data.base_url} placeholder={`https://${hosts[0]}`} onChange={(e) => form.setData("base_url", e.target.value)} />
+        <Field
+          label="Site address to test"
+          htmlFor="c-base"
+          error={form.errors.base_url}
+          hint={`Allowed: ${hosts.join(", ")}`}
+        >
+          <Input
+            id="c-base"
+            value={form.data.base_url}
+            placeholder={`https://${hosts[0]}`}
+            onChange={(e) => form.setData("base_url", e.target.value)}
+          />
         </Field>
         <Field label="Release (optional)" htmlFor="c-release" error={form.errors.release}>
-          <Input id="c-release" value={form.data.release} placeholder="v2.14 or a commit" onChange={(e) => form.setData("release", e.target.value)} />
+          <Input
+            id="c-release"
+            value={form.data.release}
+            placeholder="v2.14 or a commit"
+            onChange={(e) => form.setData("release", e.target.value)}
+          />
         </Field>
         {/* An empty label row, so the button lines up with the inputs whatever hint or error is under them. */}
         <div className="grid gap-1.5">
@@ -173,15 +205,39 @@ function StagingSettings({ s }: { s: Staging }) {
         className="grid gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          form.put(s.url, { preserveScroll: true, onSuccess: () => form.setData({ ...form.data, password: "", remove_auth: false }) });
+          form.put(s.url, {
+            preserveScroll: true,
+            onSuccess: () => form.setData({ ...form.data, password: "", remove_auth: false }),
+          });
         }}
       >
-        <Field label="Staging hosts" htmlFor="s-hosts" error={form.errors.hosts} hint="One per line, like staging.example.com. A pasted URL is fine.">
-          <Textarea id="s-hosts" rows={3} value={form.data.hosts} onChange={(e) => form.setData("hosts", e.target.value)} placeholder="staging.example.com" />
+        <Field
+          label="Staging hosts"
+          htmlFor="s-hosts"
+          error={form.errors.hosts}
+          hint="One per line, like staging.example.com. A pasted URL is fine."
+        >
+          <Textarea
+            id="s-hosts"
+            rows={3}
+            value={form.data.hosts}
+            onChange={(e) => form.setData("hosts", e.target.value)}
+            placeholder="staging.example.com"
+          />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Login username" htmlFor="s-user" error={form.errors.username} hint="Leave empty if staging is open.">
-            <Input id="s-user" autoComplete="off" value={form.data.username} onChange={(e) => form.setData("username", e.target.value)} />
+          <Field
+            label="Login username"
+            htmlFor="s-user"
+            error={form.errors.username}
+            hint="Leave empty if staging is open."
+          >
+            <Input
+              id="s-user"
+              autoComplete="off"
+              value={form.data.username}
+              onChange={(e) => form.setData("username", e.target.value)}
+            />
           </Field>
           <Field
             label="Login password"

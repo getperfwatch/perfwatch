@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use GuzzleHttp\Handler\CurlHandler;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -102,9 +103,17 @@ class ClickHouse
         )).']';
     }
 
+    /**
+     * One curl handler per PHP worker. It keeps idle connections to ClickHouse open,
+     * so queries reuse them instead of opening a new connection each time; under load,
+     * closed connections pile up in TIME_WAIT until the container runs out of local
+     * ports and queries fail with "Failed to connect". Http::fake() still applies on top.
+     */
+    private static ?CurlHandler $handler = null;
+
     private function client()
     {
-        return Http::timeout(30)->withHeaders([
+        return Http::timeout(30)->setHandler(self::$handler ??= new CurlHandler)->withHeaders([
             'X-ClickHouse-User' => $this->user,
             'X-ClickHouse-Key' => $this->password,
         ]);

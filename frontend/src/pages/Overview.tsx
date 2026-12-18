@@ -18,8 +18,23 @@ import { metricPath, withFilters } from "@/lib/filters";
 import type { Metric, Notice, Rating, Row, SharedProps, ShellProps } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Target = { type: string; metric: Metric; value: number; p75: number | null; n: number; met: boolean | null; over: number | null };
-type Insight = { level: "good" | "ni" | "poor"; title: string; detail: string; metric: Metric | null; filter: Record<string, string>; page: string | null };
+type Target = {
+  type: string;
+  metric: Metric;
+  value: number;
+  p75: number | null;
+  n: number;
+  met: boolean | null;
+  over: number | null;
+};
+type Insight = {
+  level: "good" | "ni" | "poor";
+  title: string;
+  detail: string;
+  metric: Metric | null;
+  filter: Record<string, string>;
+  page: string | null;
+};
 
 type SetupCheck = { id: string; title: string; detail: string; href: string | null; action: string | null };
 
@@ -40,7 +55,16 @@ type Props = ShellProps & {
   notices: Notice[];
   /** Install problems seen in the data, for signed-in people. */
   setupChecks?: SetupCheck[];
-  accessibility: { grade: string; score: number; failing: number; review: number; label: string; pages: number; ago: string; href: string } | null;
+  accessibility: {
+    grade: string;
+    score: number;
+    failing: number;
+    review: number;
+    label: string;
+    pages: number;
+    ago: string;
+    href: string;
+  } | null;
 };
 
 const PREV_KEY = "pw.showprev";
@@ -79,7 +103,10 @@ function SetupChecks({ checks, site }: { checks: SetupCheck[]; site: string | nu
   const shown = checks.filter((c) => !hidden.includes(c.id));
   if (shown.length === 0) return null;
   return (
-    <section aria-labelledby="setup-checks" className="grid gap-2 rounded-lg border border-ni/40 bg-ni/5 px-4 py-3 text-sm">
+    <section
+      aria-labelledby="setup-checks"
+      className="grid gap-2 rounded-lg border border-ni/40 bg-ni/5 px-4 py-3 text-sm"
+    >
       <h2 id="setup-checks" className="flex items-center gap-2 font-semibold">
         <Wrench className="size-4 text-ni" aria-hidden /> Setup {shown.length === 1 ? "check" : "checks"}
       </h2>
@@ -96,7 +123,13 @@ function SetupChecks({ checks, site }: { checks: SetupCheck[]; site: string | nu
                   {c.action ?? "Fix it"}
                 </AppLink>
               )}
-              <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => hide(c.id)} aria-label={`Hide “${c.title}”`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={() => hide(c.id)}
+                aria-label={`Hide “${c.title}”`}
+              >
                 Hide
               </Button>
             </div>
@@ -111,26 +144,47 @@ function SetupChecks({ checks, site }: { checks: SetupCheck[]; site: string | nu
 function AccessibilityStrip({ a }: { a: NonNullable<Props["accessibility"]> }) {
   const tone = a.grade === "A" || a.grade === "B" ? "text-good" : a.grade === "C" ? "text-ni" : "text-poor";
   return (
-    <section aria-labelledby="a11y-strip" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-3 text-sm">
+    <section
+      aria-labelledby="a11y-strip"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-3 text-sm"
+    >
       <h2 id="a11y-strip" className="font-semibold">
         Accessibility: <span className={tone}>grade {a.grade}</span>
       </h2>
       <span className="text-muted-foreground">
-        {a.score}/100 at {a.label} · {a.failing} {a.failing === 1 ? "criterion fails" : "criteria fail"}, {a.review} to check · {a.pages} pages scanned {a.ago}
+        {a.score}/100 at {a.label} · {a.failing} {a.failing === 1 ? "criterion fails" : "criteria fail"}, {a.review} to
+        check · {a.pages} pages scanned {a.ago}
       </span>
       <AppLink href={a.href} className="text-primary underline underline-offset-2">
         See what to fix
       </AppLink>
-      <InfoTip label="About this grade">Automated checks only, so guidance rather than legal advice: some criteria need a person to check.</InfoTip>
+      <InfoTip label="About this grade">
+        Automated checks only, so guidance rather than legal advice: some criteria need a person to check.
+      </InfoTip>
     </section>
   );
 }
 
 function Dashboard(props: Props) {
-  const { summary, previous, targets, trend, previousTrend, heatmap, pageTypes, countries, insights, notices, routes, filters, thresholds } = props;
+  const {
+    summary,
+    previous,
+    targets,
+    trend,
+    previousTrend,
+    heatmap,
+    pageTypes,
+    countries,
+    insights,
+    notices,
+    routes,
+    filters,
+    thresholds,
+  } = props;
   const { auth } = usePage<SharedProps>().props;
   const path = routes.overview;
-  const metricHref = (m: string, changes: Record<string, string | null> = {}) => withFilters(metricPath(routes, m), filters, changes);
+  const metricHref = (m: string, changes: Record<string, string | null> = {}) =>
+    withFilters(metricPath(routes, m), filters, changes);
   const r = (m: string, v: unknown) => rating(thresholds, m, v);
 
   const ratings = CORE.map((m) => (num(summary[`${m}_n`]) ? r(m, summary[m]) : "none"));
@@ -157,12 +211,7 @@ function Dashboard(props: Props) {
     }
   };
 
-  const verdictText =
-    assessment === "good"
-      ? "Passed"
-      : assessment === "poor"
-        ? "Failed"
-        : "Not enough data yet";
+  const verdictText = assessment === "good" ? "Passed" : assessment === "poor" ? "Failed" : "Not enough data yet";
   const missed = targets.filter((t) => t.met !== true);
   const attention = notices.length + insights.length;
   const [allAttention, setAllAttention] = useState(false);
@@ -177,10 +226,11 @@ function Dashboard(props: Props) {
       title="Overview"
       intro={
         <>
-          <span title={v.title}>{v.text}</span> page views across {int(num(summary.pages))} pages, {filters.label.toLowerCase()}.{" "}
+          <span title={v.title}>{v.text}</span> page views across {int(num(summary.pages))} pages,{" "}
+          {filters.label.toLowerCase()}.{" "}
           <InfoTip label="How these numbers work">
-            Every value is the 75th percentile (p75): three quarters of page views were this fast or faster. It's the same measure Google uses for
-            Core Web Vitals, and it comes from your real visitors, not a test browser.
+            Every value is the 75th percentile (p75): three quarters of page views were this fast or faster. It's the
+            same measure Google uses for Core Web Vitals, and it comes from your real visitors, not a test browser.
           </InfoTip>
         </>
       }
@@ -208,20 +258,30 @@ function Dashboard(props: Props) {
             )}
           </span>
           <InfoTip label="How the assessment works">
-            A site passes when LCP, INP and CLS are all rated good, which means at least 75% of page views were good for each. FCP and TTFB don't count
-            towards it, but they often explain a slow LCP.
+            A site passes when LCP, INP and CLS are all rated good, which means at least 75% of page views were good for
+            each. FCP and TTFB don't count towards it, but they often explain a slow LCP.
             {lowVerdict && " There are too few page views to rely on this yet, so it could easily change."}
           </InfoTip>
         </div>
         {/* Three core cards to a row, then the two supporting ones: no card left on its own at any width. */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-6 xl:grid-cols-5">
           {ALL.map((m) => (
-            <MetricCard key={m} m={m} summary={summary} previous={previous} rating={r(m, summary[m])} href={metricHref(m)} core={CORE.includes(m)} />
+            <MetricCard
+              key={m}
+              m={m}
+              summary={summary}
+              previous={previous}
+              rating={r(m, summary[m])}
+              href={metricHref(m)}
+              core={CORE.includes(m)}
+            />
           ))}
         </div>
       </section>
 
-      {props.setupChecks && props.setupChecks.length > 0 && <SetupChecks checks={props.setupChecks} site={props.site.id} />}
+      {props.setupChecks && props.setupChecks.length > 0 && (
+        <SetupChecks checks={props.setupChecks} site={props.site.id} />
+      )}
 
       {props.accessibility && <AccessibilityStrip a={props.accessibility} />}
 
@@ -232,7 +292,9 @@ function Dashboard(props: Props) {
             <CardTitle className="flex items-center gap-2">
               What needs attention
               {attention > 0 && (
-                <span className="rounded-full bg-ni/15 px-2 py-0.5 text-xs font-medium text-ni tabular-nums">{attention}</span>
+                <span className="rounded-full bg-ni/15 px-2 py-0.5 text-xs font-medium text-ni tabular-nums">
+                  {attention}
+                </span>
               )}
             </CardTitle>
           </CardHeader>
@@ -247,7 +309,12 @@ function Dashboard(props: Props) {
                   <NoticeItem key={n.id} n={n} />
                 ))}
                 {shownInsights.map((i, k) => {
-                  const href = i.page === "third" ? withFilters(routes.third, filters) : i.metric ? metricHref(i.metric, i.filter) : null;
+                  const href =
+                    i.page === "third"
+                      ? withFilters(routes.third, filters)
+                      : i.metric
+                        ? metricHref(i.metric, i.filter)
+                        : null;
                   return (
                     <li key={k} className="flex gap-3">
                       <StateIcon state={i.level} />
@@ -268,7 +335,12 @@ function Dashboard(props: Props) {
                 })}
                 {attention > SHOW && (
                   <li>
-                    <Button variant="ghost" size="sm" className="-ml-2 text-muted-foreground" onClick={() => setAllAttention(!allAttention)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-2 text-muted-foreground"
+                      onClick={() => setAllAttention(!allAttention)}
+                    >
                       {allAttention ? "Show fewer" : `Show all ${attention}`}
                     </Button>
                   </li>
@@ -318,7 +390,8 @@ function Dashboard(props: Props) {
                         >
                           <StateIcon state={state} className="mt-0" />
                           <span className="min-w-0 flex-1 truncate">
-                            <span className="font-medium">{t.type === "*" ? "Whole site" : t.type}</span> · {LABELS[t.metric]}
+                            <span className="font-medium">{t.type === "*" ? "Whole site" : t.type}</span> ·{" "}
+                            {LABELS[t.metric]}
                           </span>
                           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                             {t.p75 === null ? "no data" : `${value(t.metric, t.p75)} / ${value(t.metric, t.value)}`}
@@ -346,20 +419,28 @@ function Dashboard(props: Props) {
           <CardTitle className="flex items-center gap-1.5">
             Good experiences over time
             <InfoTip label="About this chart">
-              Share of page views rated good, per metric. A metric passes when at least 75% of views are good. Vertical lines are releases; dashed ones
-              marked ✎ are notes.
+              Share of page views rated good, per metric. A metric passes when at least 75% of views are good. Vertical
+              lines are releases; dashed ones marked ✎ are notes.
             </InfoTip>
           </CardTitle>
           {previousTrend.length > 0 && (
             <CardAction>
               <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                <Checkbox checked={showPrev} onCheckedChange={(c) => togglePrev(c === true)} /> Compare with previous period
+                <Checkbox checked={showPrev} onCheckedChange={(c) => togglePrev(c === true)} /> Compare with previous
+                period
               </label>
             </CardAction>
           )}
         </CardHeader>
         <CardContent>
-          <GoodShareChart rows={trend} previous={previousTrend} showPrevious={showPrev} markers={props.deploys} filters={filters} path={path} />
+          <GoodShareChart
+            rows={trend}
+            previous={previousTrend}
+            showPrevious={showPrev}
+            markers={props.deploys}
+            filters={filters}
+            path={path}
+          />
         </CardContent>
       </Card>
 
@@ -376,7 +457,8 @@ function Dashboard(props: Props) {
               {auth?.admin && (
                 <>
                   {" "}
-                  Page types come from the page's <code className="rounded bg-muted px-1 text-xs">page-type</code> meta tag, your{" "}
+                  Page types come from the page's <code className="rounded bg-muted px-1 text-xs">page-type</code> meta
+                  tag, your{" "}
                   <a className="text-primary underline" href={routes.settings}>
                     template rules
                   </a>
@@ -439,7 +521,21 @@ function Dashboard(props: Props) {
   );
 }
 
-function MetricCard({ m, summary, previous, rating: rt, href, core }: { m: Metric; summary: Row; previous: Row; rating: Rating; href: string; core: boolean }) {
+function MetricCard({
+  m,
+  summary,
+  previous,
+  rating: rt,
+  href,
+  core,
+}: {
+  m: Metric;
+  summary: Row;
+  previous: Row;
+  rating: Rating;
+  href: string;
+  core: boolean;
+}) {
   const s = split(summary, m);
   const chg = delta(summary, previous, m);
   const low = isLow(s.n);
@@ -458,10 +554,14 @@ function MetricCard({ m, summary, previous, rating: rt, href, core }: { m: Metri
         <CardHeader className="px-4">
           <CardDescription className="flex items-center justify-between gap-2">
             <span className="truncate">
-              <span className="font-semibold text-foreground">{LABELS[m]}</span> · <span title={NAMES[m]}>{PLAIN[m]}</span>
+              <span className="font-semibold text-foreground">{LABELS[m]}</span> ·{" "}
+              <span title={NAMES[m]}>{PLAIN[m]}</span>
             </span>
             {core && (
-              <span className="shrink-0 text-[10px] font-medium tracking-wide text-muted-foreground/80 uppercase" title="Counts towards the Core Web Vitals pass">
+              <span
+                className="shrink-0 text-[10px] font-medium tracking-wide text-muted-foreground/80 uppercase"
+                title="Counts towards the Core Web Vitals pass"
+              >
                 Core
               </span>
             )}
@@ -482,7 +582,9 @@ function MetricCard({ m, summary, previous, rating: rt, href, core }: { m: Metri
             {low ? (
               <LowSample n={s.n} />
             ) : changed ? (
-              <span className={cn("inline-flex items-center gap-0.5 font-medium", chg! < 0 ? "text-good" : "text-poor")}>
+              <span
+                className={cn("inline-flex items-center gap-0.5 font-medium", chg! < 0 ? "text-good" : "text-poor")}
+              >
                 {chg! > 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
                 {Math.round(Math.abs(chg!))}% {chg! < 0 ? "faster" : "slower"}
               </span>
@@ -502,7 +604,15 @@ function MetricCard({ m, summary, previous, rating: rt, href, core }: { m: Metri
 
 const BAR: Record<Rating, string> = { good: "bg-good", ni: "bg-ni", poor: "bg-poor", none: "bg-transparent" };
 
-function Heatmap({ rows, metricHref, r }: { rows: Row[]; metricHref: (m: string, c?: Record<string, string>) => string; r: (m: string, v: unknown) => Rating }) {
+function Heatmap({
+  rows,
+  metricHref,
+  r,
+}: {
+  rows: Row[];
+  metricHref: (m: string, c?: Record<string, string>) => string;
+  r: (m: string, v: unknown) => Rating;
+}) {
   const [m, setM] = useState<Metric>("lcp");
   const sum = (key: "type" | "device") => {
     const totals = new Map<string, number>();
@@ -512,7 +622,12 @@ function Heatmap({ rows, metricHref, r }: { rows: Row[]; metricHref: (m: string,
   const types = sum("type");
   const devices = sum("device");
   const cell = new Map(rows.map((row) => [`${row.type}|${row.device}`, row]));
-  const tint: Record<Rating, string> = { good: "bg-good/10 hover:bg-good/20", ni: "bg-ni/10 hover:bg-ni/20", poor: "bg-poor/10 hover:bg-poor/20", none: "" };
+  const tint: Record<Rating, string> = {
+    good: "bg-good/10 hover:bg-good/20",
+    ni: "bg-ni/10 hover:bg-ni/20",
+    poor: "bg-poor/10 hover:bg-poor/20",
+    none: "",
+  };
 
   return (
     <Card>
@@ -520,8 +635,8 @@ function Heatmap({ rows, metricHref, r }: { rows: Row[]; metricHref: (m: string,
         <CardTitle className="flex items-center gap-1.5">
           Where it's slow: page type × device
           <InfoTip label="About this table">
-            p75 for each combination, coloured by rating. Click a cell to see that metric for just those visits. Cells with fewer than 5 page views are left
-            blank.
+            p75 for each combination, coloured by rating. Click a cell to see that metric for just those visits. Cells
+            with fewer than 5 page views are left blank.
           </InfoTip>
         </CardTitle>
         <CardAction>
@@ -565,7 +680,11 @@ function Heatmap({ rows, metricHref, r }: { rows: Row[]; metricHref: (m: string,
                   const rt = r(m, c[m]);
                   const href = metricHref(m, { type: t, device: d });
                   return (
-                    <td key={d} className={cn("cursor-pointer rounded-md px-2 py-2 text-center transition-colors", tint[rt])} onClick={() => visit(href)}>
+                    <td
+                      key={d}
+                      className={cn("cursor-pointer rounded-md px-2 py-2 text-center transition-colors", tint[rt])}
+                      onClick={() => visit(href)}
+                    >
                       <AppLink href={href} className="flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
                         <span className={cn("inline-flex items-center gap-1 font-medium tabular-nums", TEXT[rt])}>
                           <span aria-hidden className="text-[0.6rem]">
@@ -659,7 +778,11 @@ function SetupScreen({ shell, setup }: { shell: ShellProps; setup: Setup }) {
               <span
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-                  done ? "bg-good text-background" : i === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                  done
+                    ? "bg-good text-background"
+                    : i === 0
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground",
                 )}
               >
                 {done ? <Check className="size-4" /> : i + 1}
@@ -680,7 +803,9 @@ function SetupScreen({ shell, setup }: { shell: ShellProps; setup: Setup }) {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Your snippet</CardTitle>
-            <CardDescription>Paste it as high in the &lt;head&gt; as you can. Pick your platform for exact steps.</CardDescription>
+            <CardDescription>
+              Paste it as high in the &lt;head&gt; as you can. Pick your platform for exact steps.
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid min-w-0 gap-4">
             <SnippetSteps snippet={setup.snippet} src={setup.src} />
@@ -692,7 +817,11 @@ function SetupScreen({ shell, setup }: { shell: ShellProps; setup: Setup }) {
           </CardHeader>
           <CardContent className="grid gap-1 text-sm">
             {[
-              { href: routes.lab, title: "Run a lab test", detail: "Test your home page in a lab browser. No snippet needed." },
+              {
+                href: routes.lab,
+                title: "Run a lab test",
+                detail: "Test your home page in a lab browser. No snippet needed.",
+              },
               { href: routes.help, title: "What the numbers mean", detail: "LCP, INP and CLS in plain English." },
               { href: routes.install, title: "More install options", detail: "Page types, releases, custom timings." },
             ].map((l) => (
@@ -729,25 +858,35 @@ function HowToRead() {
     }
   };
   return (
-    <section aria-label="How to read this page" className="relative rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 pr-12">
+    <section
+      aria-label="How to read this page"
+      className="relative rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 pr-12"
+    >
       <h2 className="text-sm font-semibold">How to read this page</h2>
       <ul className="mt-1.5 grid gap-1 text-sm text-muted-foreground md:grid-cols-3 md:gap-4">
         <li>
-          <strong className="font-medium text-foreground">Three numbers decide pass or fail:</strong> loading (LCP), responsiveness (INP) and visual
-          stability (CLS). The other two help explain them.
+          <strong className="font-medium text-foreground">Three numbers decide pass or fail:</strong> loading (LCP),
+          responsiveness (INP) and visual stability (CLS). The other two help explain them.
         </li>
         <li>
-          <strong className="font-medium text-foreground">Each number is the 75th percentile:</strong> three in four visits were this fast or faster.
-          That's how Google judges a site.
+          <strong className="font-medium text-foreground">Each number is the 75th percentile:</strong> three in four
+          visits were this fast or faster. That's how Google judges a site.
         </li>
         <li>
           <strong className="font-medium text-foreground">
-            <span className="text-good">●</span> good, <span className="text-ni">■</span> needs work, <span className="text-poor">▲</span> poor.
+            <span className="text-good">●</span> good, <span className="text-ni">■</span> needs work,{" "}
+            <span className="text-poor">▲</span> poor.
           </strong>{" "}
           Click any card to see where it's slow and why.
         </li>
       </ul>
-      <Button variant="ghost" size="icon" className="absolute top-2 right-2 size-8 text-muted-foreground" onClick={close} aria-label="Dismiss: I know how to read this">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="absolute top-2 right-2 size-8 text-muted-foreground"
+        onClick={close}
+        aria-label="Dismiss: I know how to read this"
+      >
         <X />
       </Button>
     </section>

@@ -61,7 +61,15 @@ export function ScoreBadge({ v, className }: { v: unknown; className?: string })
 export type Status = "running" | "done" | "timed_out";
 
 /** Running, passed or failed, as a small pill. */
-export function StatusPill({ status, verdict, className }: { status: Status | string; verdict?: string | null; className?: string }) {
+export function StatusPill({
+  status,
+  verdict,
+  className,
+}: {
+  status: Status | string;
+  verdict?: string | null;
+  className?: string;
+}) {
   const running = status === "running";
   const failed = verdict === "failed" || status === "timed_out";
   const passed = verdict === "passed" || (status === "done" && !verdict);
@@ -69,12 +77,32 @@ export function StatusPill({ status, verdict, className }: { status: Status | st
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        running ? "text-muted-foreground" : failed ? "border-poor/40 bg-poor/10 text-poor" : passed ? "border-good/40 bg-good/10 text-good" : "text-muted-foreground",
+        running
+          ? "text-muted-foreground"
+          : failed
+            ? "border-poor/40 bg-poor/10 text-poor"
+            : passed
+              ? "border-good/40 bg-good/10 text-good"
+              : "text-muted-foreground",
         className,
       )}
     >
-      {running ? <Loader2 className="size-3 animate-spin" aria-hidden /> : failed ? <X className="size-3" aria-hidden /> : <Check className="size-3" aria-hidden />}
-      {running ? "Running" : verdict === "failed" ? "Failed" : verdict === "passed" ? "Passed" : status === "timed_out" ? "Didn’t finish" : "Done"}
+      {running ? (
+        <Loader2 className="size-3 animate-spin" aria-hidden />
+      ) : failed ? (
+        <X className="size-3" aria-hidden />
+      ) : (
+        <Check className="size-3" aria-hidden />
+      )}
+      {running
+        ? "Running"
+        : verdict === "failed"
+          ? "Failed"
+          : verdict === "passed"
+            ? "Passed"
+            : status === "timed_out"
+              ? "Didn’t finish"
+              : "Done"}
     </span>
   );
 }
@@ -88,7 +116,14 @@ export function usePollWhile(running: boolean, ms = 8000) {
   }, [running, ms]);
 }
 
-export type BudgetCheck = { metric: string; label: string; limit: number; value: number | null; pass: boolean | null; text: string };
+export type BudgetCheck = {
+  metric: string;
+  label: string;
+  limit: number;
+  value: number | null;
+  pass: boolean | null;
+  text: string;
+};
 
 /** Pass/fail chips for a run's lab budgets. */
 export function BudgetChips({ checks }: { checks: BudgetCheck[] }) {
@@ -96,20 +131,29 @@ export function BudgetChips({ checks }: { checks: BudgetCheck[] }) {
   const failed = checks.filter((c) => c.pass === false).length;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="font-medium">{failed ? `${failed} of ${checks.length} budgets missed` : `All ${checks.length} budgets met`}</span>
+      <span className="font-medium">
+        {failed ? `${failed} of ${checks.length} budgets missed` : `All ${checks.length} budgets met`}
+      </span>
       {checks.map((c) => (
         <span
           key={c.metric}
           className={cn(
             "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs tabular-nums",
-            c.pass === false ? "border-poor/40 bg-poor/10 text-poor" : c.pass ? "border-good/40 bg-good/10 text-good" : "text-muted-foreground",
+            c.pass === false
+              ? "border-poor/40 bg-poor/10 text-poor"
+              : c.pass
+                ? "border-good/40 bg-good/10 text-good"
+                : "text-muted-foreground",
           )}
         >
-          {c.pass === false ? <X className="size-3" aria-label="Missed" /> : c.pass ? <Check className="size-3" aria-label="Met" /> : null}
+          {c.pass === false ? (
+            <X className="size-3" aria-label="Missed" />
+          ) : c.pass ? (
+            <Check className="size-3" aria-label="Met" />
+          ) : null}
           {c.text}
         </span>
       ))}
     </div>
   );
 }
-

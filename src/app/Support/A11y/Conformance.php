@@ -70,6 +70,7 @@ class Conformance
                 'fail' => [$c['byHand'] || $c['types'] >= max(1, $in['types']) ? 'not' : 'partial', self::failRemarks($fails, $hand, $c, $in['types'])],
                 'na' => ['na', $hand ?? match (true) {
                     isset($absent[$c['id']]) => 'The site has no '.lcfirst($features[$absent[$c['id']]]['label']).'.',
+                    isset($in['absent'][$c['id']]) => $in['absent'][$c['id']],
                     in_array($c['id'], self::MEDIA, true) => "No video or audio found on the {$in['pages']} ".($in['pages'] === 1 ? 'page' : 'pages').' scanned.',
                     default => 'Not on the pages scanned.',
                 }],

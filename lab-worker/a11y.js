@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as constants from 'lighthouse/core/config/constants.js';
 import { blockedMessage, createGuard } from './ipguard.js';
-import { intercept, withPage } from './tasks.js';
-import { keyboardWalk, pageStates, reflow, screenshots, textSpacing } from './a11y-checks.js';
-import { auth, hoverContent, media, onInput, orientation, reducedMotion, startRecorder, statusAtLoad, statusCollect, targetSizeEnhanced } from './a11y-behaviour.js';
-import { clickables, dialogs, formErrors, gestures, keyShortcuts, labelInNameCheck, nonText, pointerAndMotion, widgetKeys } from './a11y-input.js';
+import { intercept, withPage, MOUSE_FLAGS } from './tasks.js';
+import { keyboardWalk, pageStates, reflow, resizeText, screenshots, textSpacing } from './a11y-checks.js';
+import { auth, hoverContent, judgeMotion, media, motionInTabs, onInput, orientation, reducedMotion, startRecorder, statusAtLoad, statusCollect, targetSizeEnhanced } from './a11y-behaviour.js';
+import { autocompletePurpose, clickables, colourOnly, dialogs, formErrors, gestures, keyShortcuts, labelInNameCheck, nonText, pointerAndMotion, widgetKeys } from './a11y-input.js';
 import { pageSummary, textChecks } from './a11y-text.js';
 import { flashes } from './a11y-flashes.js';
 import { contrastPixels } from './a11y-contrast.js';
@@ -27,6 +27,16 @@ export const AXE_VERSION = require('axe-core/package.json').version;
 
 /** WCAG 2.0, 2.1 and 2.2 at A, AA and AAA (axe has only a few AAA rules). Best-practice rules are left out: they aren't WCAG. */
 export const TAGS = ['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag21aaa', 'wcag22a', 'wcag22aa', 'wcag22aaa'];
+
+/**
+ * A few of axe's best-practice rules, run by name and reported for review, never as failures: each points at a
+ * WCAG criterion a person then judges (a page with no h1 may still be well structured). The rest of best-practice
+ * (landmarks, region) would fire on most pages, so it stays off.
+ */
+export const BEST_PRACTICE = {
+  'page-has-heading-one': 'wcag131', 'empty-heading': 'wcag131', 'heading-order': 'wcag131', 'empty-table-header': 'wcag131',
+  'presentation-role-conflict': 'wcag131', 'accesskeys': 'wcag211', 'tabindex': 'wcag243', 'image-redundant-alt': 'wcag111',
+};
 
 export const VIEWPORTS = {
   desktop: { width: 1366, height: 768, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
@@ -249,9 +259,18 @@ export function toA11yRows(job, results, { error = '', ms = 0, finalUrl = null }
  * same component matches across pages even when its text differs.
  */
 /* c8 ignore start */
-async function inPage({ tags, maxNodes }) {
+async function inPage({ tags, maxNodes, best = {} }) {
   // css-orientation-lock (1.3.4) is experimental in axe, so off unless asked for.
   const results = await window.axe.run(document, { runOnly: { type: 'tag', values: tags }, rules: { 'css-orientation-lock': { enabled: true } }, resultTypes: ['violations', 'incomplete'] });
+  const looked = [];
+  if (Object.keys(best).length) {
+    // Best-practice rules: what they find is for a person to judge, under the criterion it bears on.
+    const bp = await window.axe.run(document, { runOnly: { type: 'rule', values: Object.keys(best) }, resultTypes: ['violations', 'incomplete'] });
+    const withTag = (r) => ({ ...r, tags: [...r.tags, best[r.id]] });
+    results.incomplete.push(...bp.violations.map(withTag), ...bp.incomplete.map(withTag));
+    // Nothing found is not a pass: they look, they don't judge.
+    looked.push(...bp.passes.map(withTag));
+  }
   const find = (target) => {
     let root = document;
     let el = null;
@@ -281,18 +300,124 @@ async function inPage({ tags, maxNodes }) {
   }
   // Passed and not-applicable rules: ids and tags only, for coverage.
   const slim = (l) => l.map((r) => ({ id: r.id, tags: r.tags, impact: r.impact }));
-  return { testEngine: results.testEngine, violations: results.violations, incomplete: results.incomplete, passes: slim(results.passes), inapplicable: slim(results.inapplicable), looked: [] };
+  return { testEngine: results.testEngine, violations: results.violations, incomplete: results.incomplete, passes: slim(results.passes), inapplicable: slim(results.inapplicable), looked: slim(looked) };
 }
 /* c8 ignore stop */
 
+/**
+ * Chat widgets and ad networks, blocked during scans: they load late and at
+ * random, move the page about and differ run to run, and they aren't the
+ * site's own pages. Each scan records which it blocked (signals.quieted).
+ */
+export const NOISE_HOSTS = [
+  // Chat
+  'intercom.io', 'intercomcdn.com', 'drift.com', 'driftt.com', 'zdassets.com', 'zopim.com', 'livechatinc.com', 'tawk.to', 'crisp.chat',
+  'usemessages.com', 'freshchat.com', 'tidio.co', 'tidiochat.com', 'olark.com', 'gorgias.chat', 'smooch.io', 'liveperson.net', 'lpsnmedia.net',
+  // Ads
+  'doubleclick.net', 'googlesyndication.com', 'googleadservices.com', 'adservice.google.com', 'amazon-adsystem.com', 'criteo.com', 'criteo.net',
+  'taboola.com', 'outbrain.com', 'rubiconproject.com', 'pubmatic.com', 'adnxs.com', 'casalemedia.com', 'openx.net', 'teads.tv', 'moatads.com',
+];
+export const isNoise = (host) => NOISE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+
+/** The guard, also failing requests to NOISE_HOSTS (never the page being scanned) and noting their hosts in `quieted`. */
+export function quietGuard(guard, url) {
+  let own = '';
+  try { own = new URL(url).hostname; } catch {}
+  const quieted = new Set();
+  return Object.assign(Object.create(guard), {
+    quieted,
+    async decide(u, type = '') {
+      let host = '';
+      try { host = new URL(u).hostname.toLowerCase(); } catch {}
+      if (host && host !== own && isNoise(host)) { quieted.add(host); return { blocked: true, reason: 'chat or ads', host }; }
+      return guard.decide(u, type);
+    },
+  });
+}
+
+/**
+ * Hold the page still, so two runs see the same thing: animations jump to
+ * their end (endless ones pause), playing videos pause (marked, so the media
+ * check still knows they played) and the page is told it's hidden, which stops
+ * most auto-advancing carousels. Checks that need motion (reduced motion,
+ * flashes) reload the page first, which undoes all of this.
+ */
+/* c8 ignore start */
+function steadyInPage() {
+  const out = { finished: 0, paused: 0, videos: 0 };
+  const paused = [];
+  for (const a of document.getAnimations?.() ?? []) {
+    try {
+      if (a.effect?.getComputedTiming?.().endTime === Infinity) { a.pause(); paused.push(a); } else { a.finish(); out.finished++; }
+    } catch {
+      try { a.pause(); paused.push(a); } catch {}
+    }
+  }
+  out.paused = paused.length;
+  window.__pwPaused = [...(window.__pwPaused ?? []), ...paused];
+  for (const v of document.querySelectorAll('video')) if (!v.paused) { v.dataset.pwPlaying = '1'; v.pause(); out.videos++; }
+  try {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  } catch {}
+  return out;
+}
+
+/** Undo steadyInPage for a check that measures motion: endless animations, videos and timers run again. */
+function unsteadyInPage() {
+  for (const a of window.__pwPaused ?? []) try { a.play(); } catch {}
+  window.__pwPaused = [];
+  for (const v of document.querySelectorAll('video[data-pw-playing]')) v.play().catch(() => {});
+  delete document.hidden;
+  delete document.visibilityState;
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+/* c8 ignore stop */
+
+export async function unsteady(page) {
+  await page.evaluate(unsteadyInPage).catch(() => {});
+}
+
+/** Run fn with the page moving again (it measures motion), then hold it still. */
+export async function moving(page, fn) {
+  await unsteady(page);
+  try {
+    return await fn();
+  } finally {
+    await steady(page);
+  }
+}
+
+export async function steady(page) {
+  try {
+    const r = await page.evaluate(steadyInPage);
+    await new Promise((res) => setTimeout(res, 100));
+    return r;
+  } catch {
+    return null;
+  }
+}
+
 /** Scan one page at one viewport. Returns axe's (trimmed) results and the address the page ended on. */
-export async function scanPage(url, device, { auth = null, guard = createGuard(), userAgentMarker = 'PerfWatch-Lab', extras = true, interact = true, flashes: recordFlashes = false, heavy = true, tier = null, log = () => {} } = {}) {
+export async function scanPage(url, device, { auth = null, guard: outer = createGuard(), userAgentMarker = 'PerfWatch-Lab', extras = true, interact = true, flashes: recordFlashes = false, heavy = true, tier = null, log = () => {} } = {}) {
+  const guard = quietGuard(outer, url);
   return withPage(async (page) => {
-    await intercept(page, { auth, url, guard });
-    await page.setViewport(VIEWPORTS[device] ?? VIEWPORTS.desktop);
-    await page.setUserAgent(`${constants.userAgents[device === 'mobile' ? 'mobile' : 'desktop']} ${userAgentMarker}`);
-    // axe goes in through DevTools, which a page's Content-Security-Policy doesn't block, but its own scripts would be.
-    await page.setBypassCSP(true);
+    const prepare = async (p) => {
+      await intercept(p, { auth, url, guard });
+      await p.setViewport(VIEWPORTS[device] ?? VIEWPORTS.desktop);
+      // Phones report 5 touch points; Puppeteer's hasTouch reports 1, and some sites check for more.
+      if (device === 'mobile') await (await p.createCDPSession()).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      await p.setUserAgent(`${constants.userAgents[device === 'mobile' ? 'mobile' : 'desktop']} ${userAgentMarker}`);
+      // axe goes in through DevTools, which a page's Content-Security-Policy doesn't block, but its own scripts would be.
+      await p.setBypassCSP(true);
+      return p;
+    };
+    await prepare(page);
+    // Another tab set up the same way (other tabs are guarded too): reduced motion measures there. In a window of its
+    // own, opened in the background: a new tab in this window would put the scanned page behind it, and a page that
+    // isn't in front draws no frames, so screenshots wait and focus goes.
+    const openTab = async () => prepare(await page.browser().newPage({ type: 'window', background: true }));
     let res;
     try {
       res = await page.goto(url, { waitUntil: 'networkidle2', timeout: LOAD_TIMEOUT });
@@ -303,14 +428,18 @@ export async function scanPage(url, device, { auth = null, guard = createGuard()
     if (!res) throw new Error('The page did not answer');
     if (res.status() >= 400) throw new Error(`The page answered ${res.status()}`);
     const settled = await settle(page);
+    const still = await steady(page);
     await page.evaluate(axe());
-    const runAxe = () => page.evaluate(inPage, { tags: TAGS, maxNodes: MAX_NODES_PER_RULE });
+    const runAxe = () => page.evaluate(inPage, { tags: TAGS, maxNodes: MAX_NODES_PER_RULE, best: BEST_PRACTICE });
     const results = await runAxe();
-    results.signals = { ...results.signals, settled };
+    // What the page took the device to be: a desktop with a mouse, or a phone with touch.
+    const input = await page.evaluate(() => ({ hover: matchMedia('(hover: hover)').matches, fine: matchMedia('(pointer: fine)').matches, touch: navigator.maxTouchPoints })).catch(() => null);
+    results.signals = { ...results.signals, settled, steady: still, input };
     const finalUrl = page.url();
-    if (extras) await runExtras(page, device, results, runAxe, log, { interact, flashes: recordFlashes, tier: tierOf({ tier, heavy }), url: finalUrl });
+    if (extras) await runExtras(page, device, results, runAxe, log, { interact, flashes: recordFlashes, tier: tierOf({ tier, heavy }), url: finalUrl, openTab });
+    if (guard.quieted.size) results.signals.quieted = [...guard.quieted].sort().slice(0, 20);
     return { results, finalUrl };
-  }, { guard });
+  }, { guard, flags: MOUSE_FLAGS });
 }
 
 /**
@@ -341,12 +470,13 @@ export const STEP_MS = 20000;
  * page for the checks the app makes across pages (navigation, names, help),
  * then page states (menu open, cookie banner answered) while noting text
  * that appears.
- * Desktop: sign-in fields, a keyboard walk (focus, on-focus), label in name, clickable
- * elements the keyboard can't reach, content on
- * hover, the text checks (headings, abbreviations, reading level, layout),
- * text spacing, pictures of failing elements, changing controls (when
+ * Desktop: sign-in fields, a keyboard walk (focus, on-focus), label in name, autocomplete
+ * values, clickable elements the keyboard can't reach, content on
+ * hover, the text checks (headings, abbreviations, reading level, layout,
+ * language, reading order), text spacing, then (not light pages) the page
+ * zoomed to 200% and links told apart only by colour, pictures of failing elements, changing controls (when
  * the site allows it: `interact`), disclosures, tabs and dialogs used with keys (not light pages),
- * then reduced motion, which reloads the page.
+ * then reduced motion (measured in a tab of its own from the start; without one, a reload here).
  * Then (desktop) form errors when interaction is allowed, a reload if forms
  * were submitted, single-key shortcuts, pointer and motion listeners,
  * gestures (both devices) and non-text contrast. Last, flashes, when the
@@ -355,10 +485,13 @@ export const STEP_MS = 20000;
  * How much of that runs is the page's `tier` (see TIERS): the slow checks look
  * at what a template does, so a scan doesn't repeat them on every page of a type.
  */
-export async function runExtras(page, device, results, runAxe, log = () => {}, { interact = true, flashes: recordFlashes = false, heavy = true, tier = null, url = page.url(), stepMs = STEP_MS } = {}) {
+export async function runExtras(page, device, results, runAxe, log = () => {}, { interact = true, flashes: recordFlashes = false, heavy = true, tier = null, url = page.url(), stepMs = STEP_MS, openTab = null } = {}) {
   const ctx = { url };
   tier = tierOf({ tier, heavy });
   const slow = (step) => (tier === 'full' ? [step] : []);
+  // Reduced motion loads the page in another tab from the start, while the checks below use this one.
+  const motion = device !== 'mobile' && tier === 'full' && openTab ? motionInTabs(openTab, url) : null;
+  motion?.catch(() => {}); // its step reports the error
   // Not on light pages: what a template does when it's used, which earlier pages of the type have shown.
   const used = (...s) => (tier === 'light' ? [] : s);
   results.looked ??= [];
@@ -369,21 +502,28 @@ export async function runExtras(page, device, results, runAxe, log = () => {}, {
     ['target size (enhanced)', () => targetSizeEnhanced(page, results)],
     ['page summary', () => pageSummary(page, results)],
     // Before anything opens menus or outlines elements: text axe couldn't judge, measured from pixels.
-    ['contrast over images', () => contrastPixels(page, results)],
+    // It tells text over moving backgrounds (left to a person) from still ones, so it sees the page move.
+    ['contrast over images', () => moving(page, () => contrastPixels(page, results))],
   ];
   // On light pages only the recorder starts (status messages need it): no menus or drawers opened.
   const states = ['page states', async () => { await startRecorder(page); if (tier !== 'light') await pageStates(page, results, runAxe); }];
   const collect = ['status messages (what appeared)', () => statusCollect(page, results, ctx)];
   // After forms were submitted (empty, nothing sent), start again from the page as it loads.
-  const reload = ['reload', async () => { if (ctx.reload) await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 }); }];
+  const reload = ['reload', async () => { if (ctx.reload) { await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 }); await steady(page); } }];
   const swipes = ['gestures', () => gestures(page, results)];
   const steps = device === 'mobile'
     ? [...first, states, collect, swipes, ...used(['orientation', () => orientation(page, results, VIEWPORTS.mobile)]), ['reflow', () => reflow(page, results)]]
-    : [...first, ['sign-in', () => auth(page, results)], ['keyboard', () => keyboardWalk(page, results, ctx)], ['label in name', () => labelInNameCheck(page, results)], ['clickable', () => clickables(page, results)], ...slow(['hover', () => hoverContent(page, results)]),
-      ['text', () => textChecks(page, results)], ['text spacing', () => textSpacing(page, results)], ...used(['screenshots', () => screenshots(page, results)]), states,
+    : [...first, ['sign-in', () => auth(page, results)], ['keyboard', () => keyboardWalk(page, results, ctx)], ['label in name', () => labelInNameCheck(page, results)], ['autocomplete', () => autocompletePurpose(page, results)], ['clickable', () => clickables(page, results)], ...slow(['hover', () => hoverContent(page, results)]),
+      ['text', () => textChecks(page, results)], ['text spacing', () => textSpacing(page, results)], ...used(['resize text', () => resizeText(page, results)], ['colour only', () => colourOnly(page, results)]),
+      ...used(['screenshots', () => screenshots(page, results)]), states,
       ...(interact ? used(['changing controls', () => onInput(page, results, ctx)], ['form errors', () => formErrors(page, results, ctx)]) : []), collect, ...used(['widget keys', () => widgetKeys(page, results)], ['dialogs', () => dialogs(page, results, ctx)]), ...used(reload),
       ...slow(['key shortcuts', () => keyShortcuts(page, results)]), ['pointer and motion', () => pointerAndMotion(page, results)], swipes,
-      ['non-text contrast', () => nonText(page, results, ctx)], ...slow(['reduced motion', () => reducedMotion(page, results, ctx)]),
+      ['non-text contrast', () => nonText(page, results, ctx)],
+      // It measures the page's motion, so on a fresh load: a held-still page doesn't move, and starting it again doesn't
+      // bring back everything (Spiegel). In a scan that's a tab of its own, started with the checks; else a reload here.
+      ...slow(['reduced motion', motion
+        ? async () => judgeMotion(results, await motion)
+        : async () => { await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 }); await reducedMotion(page, results, ctx); }]),
       ...(recordFlashes && tier !== 'light' ? [['flashes', async () => {
         // Only where something moved or there's video or audio: it's the slowest check.
         const media = (results.incomplete ?? []).some((r) => r.id === 'pw-media');
@@ -395,9 +535,10 @@ export async function runExtras(page, device, results, runAxe, log = () => {}, {
     const t0 = Date.now();
     let timer;
     try {
-      await Promise.race([fn(), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`over ${stepMs / 1000}s`)), stepMs); })]);
+      await Promise.race([fn(), new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error(`over ${stepMs / 1000}s`), { timedOut: true })), stepMs); })]);
     } catch (e) {
       log(`a11y ${name} check skipped`, e.message);
+      (results.signals.unfinished ??= {})[name] = timedOut(e) ? 'timed out' : String(e.message ?? e).slice(0, 160);
     } finally {
       clearTimeout(timer);
       results.signals.steps[name] = Date.now() - t0;
@@ -405,13 +546,80 @@ export async function runExtras(page, device, results, runAxe, log = () => {}, {
   }
 }
 
-/** A queued scan job → rows. Never throws: a failed page is a row with its error. */
-export async function handleA11y(job, scan = scanPage, { log = () => {} } = {}) {
-  const t0 = Date.now();
-  try {
-    const { results, finalUrl } = await scan(job.url, job.device, { auth: job.auth ?? null, interact: job.interact !== false, flashes: job.flashes === true, tier: tierOf(job), log });
-    return toA11yRows(job, results, { ms: Date.now() - t0, finalUrl });
-  } catch (e) {
-    return toA11yRows(job, null, { error: e.message || 'Scan failed', ms: Date.now() - t0 });
+const timedOut = (e) => e?.timedOut === true;
+
+/** Steps that ran over their time limit: a busy page or a slow network, which a second run may not meet. */
+export const timedOutSteps = (results) => Object.entries(results?.signals?.unfinished ?? {}).filter(([, why]) => why === 'timed out').map(([name]) => name);
+
+/** A page is scanned again when it didn't load, or when more than this many of its checks ran out of time. */
+export const RETRY_TIMEOUTS = 2;
+
+/** Errors a second try won't change: the page refused, or the guard blocked it. */
+const FINAL = /answered 4\d\d|Blocked:|private address|not allowed/i;
+
+export const RETRY_NOTE = 'Result changed between two runs of this page: it failed on one and not on the other, so check it by hand.';
+
+/**
+ * Two runs of one page as one result. The run with fewer unfinished checks is
+ * the base; rules it has no outcome for (their check didn't finish) come from
+ * the other run. A rule that failed on one run and not on the other is never
+ * a pass: its failures become "needs review" with RETRY_NOTE.
+ */
+export function mergeRuns(a, b) {
+  const unfinished = (r) => Object.keys(r.signals?.unfinished ?? {}).length;
+  const [base, other] = unfinished(a) < unfinished(b) ? [a, b] : [b, a];
+  const LISTS = ['violations', 'incomplete', 'passes', 'inapplicable', 'looked'];
+  const out = Object.fromEntries(LISTS.map((l) => [l, [...(base[l] ?? [])]]));
+  const mine = new Map(ruleOutcomes(base).map((r) => [r.id, r.outcome]));
+  const theirs = new Map(ruleOutcomes(other).map((r) => [r.id, r.outcome]));
+  const note = (rule) => ({ ...rule, nodes: (rule.nodes ?? []).map((n) => ({ ...n, failureSummary: `${n.failureSummary ? `${n.failureSummary}\n` : ''}${RETRY_NOTE}` })) });
+  const changed = [];
+  for (const [id, o] of theirs) {
+    const m = mine.get(id);
+    if (m === undefined) {
+      for (const l of LISTS) out[l].push(...(other[l] ?? []).filter((r) => r.id === id));
+    } else if ((m === 'fail') !== (o === 'fail')) {
+      changed.push(id);
+      const failed = (m === 'fail' ? base : other).violations.filter((r) => r.id === id).map(note);
+      for (const l of LISTS) out[l] = out[l].filter((r) => r.id !== id);
+      out.incomplete.push(...failed);
+    }
   }
+  const left = Object.fromEntries(Object.entries(base.signals?.unfinished ?? {}).filter(([name]) => name in (other.signals?.unfinished ?? {})));
+  return {
+    ...base,
+    ...out,
+    readout: base.readout?.length ? base.readout : other.readout,
+    signals: { ...other.signals, ...base.signals, unfinished: Object.keys(left).length ? left : undefined, retried: { changed } },
+  };
+}
+
+/** A queued scan job → rows. Never throws: a failed page is a row with its error. A page that fails to load, or whose checks time out, is scanned once more. */
+export async function handleA11y(job, scan = scanPage, { log = () => {}, retryDelay = 3000 } = {}) {
+  const t0 = Date.now();
+  const once = async () => {
+    try {
+      return await scan(job.url, job.device, { auth: job.auth ?? null, interact: job.interact !== false, flashes: job.flashes === true, tier: tierOf(job), log });
+    } catch (e) {
+      return { error: e.message || 'Scan failed' };
+    }
+  };
+  const first = await once();
+  const slow = first.error ? [] : timedOutSteps(first.results);
+  const again = first.error ? !FINAL.test(first.error) : slow.length > RETRY_TIMEOUTS;
+  if (!again) return first.error ? toA11yRows(job, null, { error: first.error, ms: Date.now() - t0 }) : toA11yRows(job, first.results, { ms: Date.now() - t0, finalUrl: first.finalUrl });
+  const why = first.error ?? `${slow.length} checks ran out of time (${slow.join(', ')})`;
+  log('a11y scanning again', job.device, job.url, why);
+  if (retryDelay) await new Promise((r) => setTimeout(r, retryDelay));
+  const second = await once();
+  if (second.error && first.error) return toA11yRows(job, null, { error: second.error, ms: Date.now() - t0 });
+  const retried = { why: String(why).slice(0, 300) };
+  if (first.error || second.error) {
+    const ok = first.error ? second : first;
+    ok.results.signals = { ...ok.results.signals, retried: { ...retried, ...(second.error ? { again: second.error.slice(0, 300) } : {}) } };
+    return toA11yRows(job, ok.results, { ms: Date.now() - t0, finalUrl: ok.finalUrl });
+  }
+  const results = mergeRuns(first.results, second.results);
+  results.signals.retried = { ...retried, ...results.signals.retried };
+  return toA11yRows(job, results, { ms: Date.now() - t0, finalUrl: second.finalUrl ?? first.finalUrl });
 }

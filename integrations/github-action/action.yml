@@ -20,7 +20,7 @@ inputs:
     required: false
     default: ""
   base-url:
-    description: "check mode: the staging address to test, e.g. https://staging.example.com. Its host must be listed under Staging checks in the site's settings."
+    description: "check mode: the staging address to test, e.g. https://staging.example.com. Its host must be listed on the site's Staging checks page."
     required: false
     default: ""
   paths:
@@ -39,6 +39,10 @@ inputs:
     description: "check mode: how long to wait for the result before failing."
     required: false
     default: "20"
+  github-token:
+    description: "check mode: token used to comment the result on the pull request. Needs permissions: pull-requests: write in the workflow; without it the result still goes to the job summary."
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   status:
@@ -54,68 +58,22 @@ runs:
     - id: run
       shell: bash
       env:
-        PW_URL: ${{ inputs.url }}
-        PW_TOKEN: ${{ inputs.token }}
+        PERFWATCH_URL: ${{ inputs.url }}
+        PERFWATCH_TOKEN: ${{ inputs.token }}
+        PERFWATCH_RELEASE: ${{ inputs.release }}
+        PERFWATCH_BASE_URL: ${{ inputs.base-url }}
+        PERFWATCH_PATHS: ${{ inputs.paths }}
+        PERFWATCH_DEVICES: ${{ inputs.devices }}
+        PERFWATCH_TIMEOUT: ${{ inputs.timeout-minutes }}
+        PERFWATCH_A11Y: ${{ inputs.accessibility }}
+        PERFWATCH_GITHUB_TOKEN: ${{ inputs.github-token }}
         PW_MODE: ${{ inputs.mode }}
-        PW_RELEASE: ${{ inputs.release || github.sha }}
-        PW_BASE_URL: ${{ inputs.base-url }}
-        PW_PATHS: ${{ inputs.paths }}
-        PW_DEVICES: ${{ inputs.devices }}
-        PW_TIMEOUT: ${{ inputs.timeout-minutes }}
-        PW_A11Y: ${{ inputs.accessibility }}
+        PW_SCRIPT: ${{ github.action_path }}/../ci/perfwatch.sh
       run: |
         set -euo pipefail
-        api="${PW_URL%/}/api"
-        auth=(-H "Authorization: Bearer $PW_TOKEN" -H "Accept: application/json")
-
-        if [ "$PW_MODE" = "deploy" ]; then
-          curl -fsS -X POST "$api/deploys" "${auth[@]}" --data-urlencode "release=$PW_RELEASE" > /dev/null
-          echo "Marked release $PW_RELEASE in PerfWatch."
-          echo "status=recorded" >> "$GITHUB_OUTPUT"
-          exit 0
+        # The script sits next to this action. A copy of action.yml on its own gets it from the PerfWatch server.
+        if [ ! -f "$PW_SCRIPT" ]; then
+          PW_SCRIPT="$RUNNER_TEMP/perfwatch.sh"
+          curl -fsS "${PERFWATCH_URL%/}/ci/perfwatch.sh" -o "$PW_SCRIPT"
         fi
-        if [ "$PW_MODE" != "check" ]; then
-          echo "::error::mode must be deploy or check, not '$PW_MODE'"; exit 1
-        fi
-        if [ -z "$PW_BASE_URL" ]; then
-          echo "::error::check mode needs base-url (the staging address to test)"; exit 1
-        fi
-
-        args=(--data-urlencode "base_url=$PW_BASE_URL" --data-urlencode "release=$PW_RELEASE")
-        for p in $PW_PATHS; do args+=(--data-urlencode "paths[]=$p"); done
-        for d in $PW_DEVICES; do args+=(--data-urlencode "devices[]=$d"); done
-        if [ "$PW_A11Y" = "true" ]; then args+=(--data-urlencode "a11y=1"); fi
-        if [ "$PW_A11Y" = "warn" ]; then args+=(--data-urlencode "a11y=warn"); fi
-
-        body=$(curl -sS -X POST "$api/checks" "${auth[@]}" "${args[@]}" -w '\n%{http_code}')
-        code=${body##*$'\n'}; body=${body%$'\n'*}
-        if [ "$code" != "202" ]; then
-          echo "::error::PerfWatch refused the check ($code): $body"; exit 1
-        fi
-        id=$(printf '%s' "$body" | jq -r .id)
-        report=$(printf '%s' "$body" | jq -r .report_url)
-        echo "report_url=$report" >> "$GITHUB_OUTPUT"
-        echo "Started staging check $id: $report"
-
-        deadline=$(( $(date +%s) + PW_TIMEOUT * 60 ))
-        while :; do
-          # Each request holds for up to 25 seconds while the check runs.
-          out=$(curl -fsS "$api/checks/$id?wait=1&format=text" "${auth[@]}")
-          status=$(printf '%s\n' "$out" | head -1)
-          [ "$status" != "running" ] && break
-          if [ "$(date +%s)" -ge "$deadline" ]; then
-            echo "::error::Staging check still running after $PW_TIMEOUT minutes: $report"; exit 1
-          fi
-        done
-
-        printf '%s\n' "$out" | tail -n +2
-        echo "status=$status" >> "$GITHUB_OUTPUT"
-        {
-          echo "### PerfWatch staging check: $status"
-          echo '```'
-          printf '%s\n' "$out" | tail -n +2
-          echo '```'
-        } >> "$GITHUB_STEP_SUMMARY"
-        if [ "$status" != "passed" ]; then
-          echo "::error::Staging check failed. Report: $report"; exit 1
-        fi
+        sh "$PW_SCRIPT" "$PW_MODE"

@@ -8,7 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ShellProps } from "@/lib/types";
 
-type Brand = { agency: string; accent: string; contact: string; intro: string; logo: string | null; icon: string | null; dashboard: boolean; url: string };
+type Brand = {
+  agency: string;
+  accent: string;
+  contact: string;
+  intro: string;
+  logo: string | null;
+  icon: string | null;
+  dashboard: boolean;
+  url: string;
+};
 
 type Props = ShellProps & {
   months: { value: string; label: string }[];
@@ -28,14 +37,30 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Ask for the PDF, then poll until the worker has printed it and save it. */
 async function downloadPdf(url: string, month: string, filename: string): Promise<void> {
-  const headers = { Accept: "application/json", "Content-Type": "application/json", "X-XSRF-TOKEN": xsrf(), "X-Requested-With": "XMLHttpRequest" };
-  const start = await fetch(url, { method: "POST", headers, body: JSON.stringify({ month }), credentials: "same-origin" });
-  if (!start.ok) throw new Error(start.status === 429 ? "Too many reports at once. Try again in a minute." : "Couldn’t start the report.");
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    "X-XSRF-TOKEN": xsrf(),
+    "X-Requested-With": "XMLHttpRequest",
+  };
+  const start = await fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ month }),
+    credentials: "same-origin",
+  });
+  if (!start.ok)
+    throw new Error(
+      start.status === 429 ? "Too many reports at once. Try again in a minute." : "Couldn’t start the report.",
+    );
   const { url: poll } = (await start.json()) as { url: string };
   const until = Date.now() + 3 * 60 * 1000;
   while (Date.now() < until) {
     await wait(2500);
-    const res = await fetch(poll, { headers: { Accept: "application/pdf, application/json" }, credentials: "same-origin" });
+    const res = await fetch(poll, {
+      headers: { Accept: "application/pdf, application/json" },
+      credentials: "same-origin",
+    });
     if (res.status === 202) continue;
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -87,7 +112,12 @@ export default function Report(props: Props) {
               </option>
             ))}
           </NativeSelect>
-          <a href={props.previewUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <a
+            href={props.previewUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
             Open <ExternalLink />
           </a>
           <Button size="sm" onClick={download} disabled={busy}>
@@ -96,11 +126,18 @@ export default function Report(props: Props) {
         </div>
       }
     >
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
       <div className="overflow-hidden rounded-xl border bg-[#e5e5ea]">
         <iframe key={props.previewUrl} src={props.previewUrl} title="Report preview" className="h-[80vh] w-full" />
       </div>
-      <Hint>The PDF is printed by the lab worker’s Chrome, so it waits behind a lab test that’s already running (usually under a minute). Screenshots and filmstrips come from the latest lab test of the month for each page.</Hint>
+      <Hint>
+        The PDF is printed by the lab worker’s Chrome, so it waits behind a lab test that’s already running (usually
+        under a minute). Screenshots and filmstrips come from the latest lab test of the month for each page.
+      </Hint>
       {props.brand && <BrandForm brand={props.brand} />}
     </AppShell>
   );
@@ -129,7 +166,10 @@ function BrandForm({ brand }: { brand: Brand }) {
     dashboard: brand.dashboard,
   });
   return (
-    <Section title="Branding" description="Your agency’s name, colour and logo on every site’s report, and if you like on the dashboard, emails and alerts too. Admins only.">
+    <Section
+      title="Branding"
+      description="Your agency’s name, colour and logo on every site’s report, and if you like on the dashboard, emails and alerts too. Admins only."
+    >
       <form
         className="grid gap-4 sm:grid-cols-2"
         onSubmit={(e) => {
@@ -145,22 +185,74 @@ function BrandForm({ brand }: { brand: Brand }) {
           });
         }}
       >
-        <Field label="Agency name" htmlFor="b-agency" error={form.errors.agency} hint="Shown on the cover and in the footer when there’s no logo.">
-          <Input id="b-agency" value={form.data.agency} placeholder="Acme Digital" onChange={(e) => form.setData("agency", e.target.value)} />
+        <Field
+          label="Agency name"
+          htmlFor="b-agency"
+          error={form.errors.agency}
+          hint="Shown on the cover and in the footer when there’s no logo."
+        >
+          <Input
+            id="b-agency"
+            value={form.data.agency}
+            placeholder="Acme Digital"
+            onChange={(e) => form.setData("agency", e.target.value)}
+          />
         </Field>
-        <Field label="Accent colour" htmlFor="b-accent" error={form.errors.accent} hint="Used for the cover, headings and charts.">
+        <Field
+          label="Accent colour"
+          htmlFor="b-accent"
+          error={form.errors.accent}
+          hint="Used for the cover, headings and charts."
+        >
           <div className="flex gap-2">
-            <input type="color" aria-label="Pick a colour" value={form.data.accent} onChange={(e) => form.setData("accent", e.target.value)} className="h-9 w-12 cursor-pointer rounded-md border bg-transparent p-1" />
-            <Input id="b-accent" value={form.data.accent} onChange={(e) => form.setData("accent", e.target.value)} className="font-mono" />
+            <input
+              type="color"
+              aria-label="Pick a colour"
+              value={form.data.accent}
+              onChange={(e) => form.setData("accent", e.target.value)}
+              className="h-9 w-12 cursor-pointer rounded-md border bg-transparent p-1"
+            />
+            <Input
+              id="b-accent"
+              value={form.data.accent}
+              onChange={(e) => form.setData("accent", e.target.value)}
+              className="font-mono"
+            />
           </div>
         </Field>
-        <Field label="Contact line" htmlFor="b-contact" error={form.errors.contact} hint="For example an email or website, on the cover.">
-          <Input id="b-contact" value={form.data.contact} placeholder="hello@example.com" onChange={(e) => form.setData("contact", e.target.value)} />
+        <Field
+          label="Contact line"
+          htmlFor="b-contact"
+          error={form.errors.contact}
+          hint="For example an email or website, on the cover."
+        >
+          <Input
+            id="b-contact"
+            value={form.data.contact}
+            placeholder="hello@example.com"
+            onChange={(e) => form.setData("contact", e.target.value)}
+          />
         </Field>
-        <Field label="Logo" htmlFor="b-logo" error={form.errors.logo} hint="PNG, JPG, WebP or SVG, up to 200 KB. A wide logo on a transparent background looks best.">
+        <Field
+          label="Logo"
+          htmlFor="b-logo"
+          error={form.errors.logo}
+          hint="PNG, JPG, WebP or SVG, up to 200 KB. A wide logo on a transparent background looks best."
+        >
           <div className="flex items-center gap-3">
-            {brand.logo && !form.data.remove_logo && <img src={brand.logo} alt="Current logo" className="h-9 max-w-32 rounded border bg-white object-contain p-1" />}
-            <Input id="b-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(e) => form.setData("logo", e.target.files?.[0] ?? null)} />
+            {brand.logo && !form.data.remove_logo && (
+              <img
+                src={brand.logo}
+                alt="Current logo"
+                className="h-9 max-w-32 rounded border bg-white object-contain p-1"
+              />
+            )}
+            <Input
+              id="b-logo"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              onChange={(e) => form.setData("logo", e.target.files?.[0] ?? null)}
+            />
           </div>
           {brand.logo && (
             <CheckField id="b-remove" checked={form.data.remove_logo} onChange={(v) => form.setData("remove_logo", v)}>
@@ -168,13 +260,29 @@ function BrandForm({ brand }: { brand: Brand }) {
             </CheckField>
           )}
         </Field>
-        <Field label="Square icon" htmlFor="b-icon" error={form.errors.icon} hint="For the dashboard’s sidebar, the sign-in page and the browser tab. PNG, WebP or SVG, square, up to 100 KB. Without one, the standard mark is shown in your accent colour.">
+        <Field
+          label="Square icon"
+          htmlFor="b-icon"
+          error={form.errors.icon}
+          hint="For the dashboard’s sidebar, the sign-in page and the browser tab. PNG, WebP or SVG, square, up to 100 KB. Without one, the standard mark is shown in your accent colour."
+        >
           <div className="flex items-center gap-3">
-            {brand.icon && !form.data.remove_icon && <img src={brand.icon} alt="Current icon" className="size-9 rounded-lg border object-contain" />}
-            <Input id="b-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(e) => form.setData("icon", e.target.files?.[0] ?? null)} />
+            {brand.icon && !form.data.remove_icon && (
+              <img src={brand.icon} alt="Current icon" className="size-9 rounded-lg border object-contain" />
+            )}
+            <Input
+              id="b-icon"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              onChange={(e) => form.setData("icon", e.target.files?.[0] ?? null)}
+            />
           </div>
           {brand.icon && (
-            <CheckField id="b-remove-icon" checked={form.data.remove_icon} onChange={(v) => form.setData("remove_icon", v)}>
+            <CheckField
+              id="b-remove-icon"
+              checked={form.data.remove_icon}
+              onChange={(v) => form.setData("remove_icon", v)}
+            >
               Remove the icon
             </CheckField>
           )}
@@ -184,12 +292,24 @@ function BrandForm({ brand }: { brand: Brand }) {
             Use this branding for the dashboard too
           </CheckField>
           <Hint>
-            Replaces the PerfWatch name, mark and blue accent everywhere people see them: the sidebar, the sign-in page, the browser tab, emails and alerts.
-            The accent is made lighter or darker where needed so it stays visible in light and dark mode.
+            Replaces the PerfWatch name, mark and blue accent everywhere people see them: the sidebar, the sign-in page,
+            the browser tab, emails and alerts. The accent is made lighter or darker where needed so it stays visible in
+            light and dark mode.
           </Hint>
         </div>
-        <Field label="Introduction" htmlFor="b-intro" error={form.errors.intro} className="sm:col-span-2" hint="Replaces the standard paragraph at the top of the summary page. Leave empty for the standard one.">
-          <Textarea id="b-intro" rows={3} value={form.data.intro} onChange={(e) => form.setData("intro", e.target.value)} />
+        <Field
+          label="Introduction"
+          htmlFor="b-intro"
+          error={form.errors.intro}
+          className="sm:col-span-2"
+          hint="Replaces the standard paragraph at the top of the summary page. Leave empty for the standard one."
+        >
+          <Textarea
+            id="b-intro"
+            rows={3}
+            value={form.data.intro}
+            onChange={(e) => form.setData("intro", e.target.value)}
+          />
         </Field>
         <div className="sm:col-span-2">
           <Button type="submit" disabled={form.processing}>

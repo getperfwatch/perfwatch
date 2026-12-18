@@ -64,6 +64,8 @@ elif [ -n "$url" ] && ! [[ "$(get_env APP_PORT)" =~ ^127\.0\.0\.1: ]]; then
   echo "Note: .env already exists and APP_PORT isn't bound to 127.0.0.1, so the port is open to the network." >&2
   echo "      Set APP_PORT=127.0.0.1:<port> in .env if a proxy on this machine fronts PerfWatch." >&2
 fi
+# The first-visit link's secret, so whoever finds this server first can't create the admin account.
+get_env SETUP_TOKEN | grep -q . || set_env SETUP_TOKEN "$(rand_hex)"
 if [ -n "$url" ]; then
   set_env APP_URL "$url"
   case "$url" in https://*) set_env SESSION_SECURE_COOKIE true ;; *) set_env SESSION_SECURE_COOKIE false ;; esac
@@ -90,6 +92,8 @@ else
   docker compose up -d --remove-orphans
 fi
 # Prebuilt PerfWatch images no container uses any more, e.g. the previous version.
+docker image prune -af --filter "label=org.opencontainers.image.source=https://github.com/getperfwatch/perfwatch" >/dev/null 2>&1 || true
+# Images from before the project moved to the getperfwatch organisation.
 docker image prune -af --filter "label=org.opencontainers.image.source=https://github.com/benwake1/perfwatch" >/dev/null 2>&1 || true
 
 bind="$(get_env APP_PORT)"; bind="${bind:-8080}"
@@ -109,6 +113,8 @@ fi
 if [ "$demo" = 1 ]; then
   docker compose exec -T app php artisan perf:demo
 fi
+# While there's no account: the link that creates the admin (nothing once one exists).
+setup_link="$(docker compose exec -T app php artisan perf:setup-link --quiet-if-done 2>/dev/null | tr -d '\r' | grep -E '^https?://' || true)"
 
 if [ -n "$url" ]; then
   cat <<EOF
@@ -116,8 +122,10 @@ if [ -n "$url" ]; then
 PerfWatch is running on 127.0.0.1:${port}.
 
 Point your reverse proxy at http://127.0.0.1:${port} for $(get_env APP_URL)
-(examples for nginx, Caddy and Traefik are in docs/self-hosting.md), then open
-$(get_env APP_URL) and create your admin account.
+(examples for nginx, Caddy and Traefik are in docs/self-hosting.md), then create
+your admin account at:
+
+  ${setup_link:-$(get_env APP_URL)}
 
 EOF
 else
@@ -127,8 +135,10 @@ PerfWatch is running.
 
   Dashboard:  http://localhost:${port}
 
-Next steps: open the dashboard and create your admin account, then click
+Next steps: create your admin account at the link below, then click
 "Add site" and paste the snippet it gives you into your site.
+
+  First visit: ${setup_link:-http://localhost:${port}}
 
   Try demo data:   docker compose exec app php artisan perf:demo
   CrUX data:       add a Google CrUX API key under Settings in the dashboard

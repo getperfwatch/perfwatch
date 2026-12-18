@@ -184,6 +184,11 @@ function hideText(ids, on) {
   return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
 }
 
+/** Two frames drawn: what scrolled into view has been laid out and painted. */
+function frames() {
+  return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+}
+
 function cleanUp() {
   for (const el of document.querySelectorAll('[data-pw-cc]')) { el.removeAttribute('data-pw-cc'); el.removeAttribute('data-pw-cc-on'); }
   document.getElementById('pw-cc-style')?.remove();
@@ -260,7 +265,9 @@ export async function contrastPixels(page, results) {
       while (left.length) {
         const first = left[0];
         await page.evaluate((y) => window.scrollTo(0, y), Math.max(0, first.top - vh * 0.25));
-        await pause(150);
+        // Two frames and a moment for sticky headers and lazy content (a fixed 150 ms before).
+        await page.evaluate(frames);
+        await pause(50);
         const group = left.filter((e) => e.top >= first.top - 1 && e.top + e.height <= first.top + vh * 0.7);
         const ids = (group.length ? group : [first]).map((e) => e.i);
         const { rects, sx, sy } = await page.evaluate(lines, ids);
@@ -273,7 +280,7 @@ export async function contrastPixels(page, results) {
           clip.width = Math.ceil(Math.max(...all.map((r) => r.x + r.w))) - clip.x;
           clip.height = Math.ceil(Math.max(...all.map((r) => r.y + r.h))) - clip.y;
           // The clip is in page coordinates.
-          const shot = async () => decodePng(Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, x: clip.x + sx, y: clip.y + sy, scale: 1 } })).data, 'base64'));
+          const shot = async () => decodePng(Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, clip: { ...clip, x: clip.x + sx, y: clip.y + sy, scale: 1 } })).data, 'base64'));
           const as = await shot();
           await page.evaluate(hideText, ids2, true);
           let bare;

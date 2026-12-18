@@ -126,4 +126,8 @@ return [
         'page_min_views_recent' => (int) env('NOTICE_PAGE_MIN_VIEWS_RECENT', 50),
         'page_min_views_baseline' => (int) env('NOTICE_PAGE_MIN_VIEWS_BASELINE', 150),
     ],
+
+    // The first-visit link's secret: /setup needs it in production until the first user exists. The install
+    // scripts write it to .env and print APP_URL/setup?token=… (php artisan perf:setup-link prints it again).
+    'setup_token' => env('SETUP_TOKEN'),
 ];

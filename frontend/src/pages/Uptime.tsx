@@ -1,30 +1,12 @@
 import { useState } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/layouts/AppShell";
 import { AppLink } from "@/components/app-link";
 import { ChartFrame, TipBox, TipRow } from "@/components/chart-kit";
 import { Code, Empty, Hint, Section, Tag } from "@/components/kit";
 import { Card } from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/ui/chart";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { int } from "@/lib/fmt";
 import { cn } from "@/lib/utils";
 import type { ShellProps } from "@/lib/types";
@@ -73,11 +55,7 @@ type Props = ShellProps & {
 };
 
 const pctText = (p: number | null) =>
-  p === null
-    ? "–"
-    : p === 100
-      ? "100%"
-      : `${p >= 99 ? p.toFixed(2) : p.toFixed(1)}%`;
+  p === null ? "–" : p === 100 ? "100%" : `${p >= 99 ? p.toFixed(2) : p.toFixed(1)}%`;
 
 /** "45 seconds", "12 minutes", "3 h 5 min", "2 days 4 h". */
 function duration(s: number): string {
@@ -138,12 +116,7 @@ export default function Uptime(props: Props) {
       {(enabled || report) && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Card
-              className={cn(
-                "gap-1 px-4 py-4",
-                state === "down" && "border-[var(--poor)]",
-              )}
-            >
+            <Card className={cn("gap-1 px-4 py-4", state === "down" && "border-[var(--poor)]")}>
               <div className="text-xs text-muted-foreground">Now</div>
               <div className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
                 <span
@@ -157,13 +130,7 @@ export default function Uptime(props: Props) {
                         : "bg-muted-foreground/40",
                   )}
                 />
-                {state === "up"
-                  ? "Up"
-                  : state === "down"
-                    ? "Down"
-                    : enabled
-                      ? "Waiting"
-                      : "Off"}
+                {state === "up" ? "Up" : state === "down" ? "Down" : enabled ? "Waiting" : "Off"}
               </div>
               <div className="text-xs text-muted-foreground">
                 {state && since
@@ -173,19 +140,12 @@ export default function Uptime(props: Props) {
                     : "Checks are turned off."}
                 {lastCheck && ` · last checked ${lastCheck}`}
               </div>
-              {state === "down" && lastError && (
-                <div className="text-xs">{lastError}</div>
-              )}
+              {state === "down" && lastError && <div className="text-xs">{lastError}</div>}
             </Card>
             {(["24h", "7d", "30d"] as const).map((k) => (
               <Card key={k} className="gap-1 px-4 py-4">
                 <div className="text-xs text-muted-foreground">
-                  Available,{" "}
-                  {k === "24h"
-                    ? "last 24 hours"
-                    : k === "7d"
-                      ? "last 7 days"
-                      : "last 30 days"}
+                  Available, {k === "24h" ? "last 24 hours" : k === "7d" ? "last 7 days" : "last 30 days"}
                 </div>
                 <div className="text-3xl font-semibold tracking-tight tabular-nums">
                   {pctText(report?.availability[k] ?? null)}
@@ -204,20 +164,14 @@ export default function Uptime(props: Props) {
             title="Response time"
             description={
               <>
-                Time for PerfWatch to get{" "}
-                <Code>{url.replace(/^https?:\/\/[^/]+/, "") || "/"}</Code> from
-                this server, following redirects, every{" "}
-                {interval === 1 ? "minute" : `${interval} minutes`}. This is not
-                what visitors wait for (see Time to First Byte for that) but it
-                shows when the server slows down for everyone.
+                Time for PerfWatch to get <Code>{url.replace(/^https?:\/\/[^/]+/, "") || "/"}</Code> from this server,
+                following redirects, every {interval === 1 ? "minute" : `${interval} minutes`}. This is not what
+                visitors wait for (see Time to First Byte for that) but it shows when the server slows down for
+                everyone.
               </>
             }
           >
-            <div
-              className="mb-3 flex flex-wrap gap-1"
-              role="group"
-              aria-label="Period"
-            >
+            <div className="mb-3 flex flex-wrap gap-1" role="group" aria-label="Period">
               {Object.entries(windows).map(([k, label]) => (
                 <AppLink
                   key={k}
@@ -225,9 +179,7 @@ export default function Uptime(props: Props) {
                   aria-current={k === window ? "page" : undefined}
                   className={cn(
                     "rounded-md border px-2.5 py-1 text-xs",
-                    k === window
-                      ? "bg-primary text-primary-foreground"
-                      : "hover:bg-muted",
+                    k === window ? "bg-primary text-primary-foreground" : "hover:bg-muted",
                   )}
                 >
                   {label}
@@ -240,11 +192,7 @@ export default function Uptime(props: Props) {
               <ResponseChart series={report.series} />
             )}
             {report && report.series.length > 0 && (
-              <StatusStrip
-                series={report.series}
-                bucket={report.bucket}
-                days={report.days}
-              />
+              <StatusStrip series={report.series} bucket={report.bucket} days={report.days} />
             )}
           </Section>
 
@@ -262,30 +210,20 @@ export default function Uptime(props: Props) {
                       <TableHead>Started</TableHead>
                       <TableHead>Back</TableHead>
                       <TableHead className="text-right">Length</TableHead>
-                      <TableHead className="text-right">
-                        Failed checks
-                      </TableHead>
+                      <TableHead className="text-right">Failed checks</TableHead>
                       <TableHead>Error</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {report.outages.map((o) => (
                       <TableRow key={o.start}>
-                        <TableCell className="whitespace-nowrap tabular-nums">
-                          {when(o.start)}
-                        </TableCell>
+                        <TableCell className="whitespace-nowrap tabular-nums">{when(o.start)}</TableCell>
                         <TableCell className="whitespace-nowrap tabular-nums">
                           {o.end ? when(o.end) : <Tag>still down</Tag>}
                         </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
-                          {duration(o.seconds)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {int(o.checks)}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {o.error}
-                        </TableCell>
+                        <TableCell className="text-right whitespace-nowrap">{duration(o.seconds)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{int(o.checks)}</TableCell>
+                        <TableCell className="text-muted-foreground">{o.error}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -322,51 +260,30 @@ function ResponseChart({ series }: { series: Point[] }) {
       ]}
     >
       <ChartContainer config={config} className="aspect-auto h-60 w-full">
-        <LineChart
-          data={series}
-          margin={{ top: 12, right: 12, left: 0, bottom: 0 }}
-        >
+        <LineChart data={series} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="t"
             tickLine={false}
             axisLine={false}
             minTickGap={32}
-            tickFormatter={(t: string) =>
-              multiDay ? t.slice(5, 10) : t.slice(11, 16)
-            }
+            tickFormatter={(t: string) => (multiDay ? t.slice(5, 10) : t.slice(11, 16))}
           />
-          <YAxis
-            width={64}
-            tickFormatter={(v) => `${int(v)} ms`}
-            tickLine={false}
-            axisLine={false}
-          />
+          <YAxis width={64} tickFormatter={(v) => `${int(v)} ms`} tickLine={false} axisLine={false} />
           <Tooltip
             content={({ active, payload }) => {
               const p = active && (payload?.[0]?.payload as Point | undefined);
               if (!p) return null;
               return (
                 <TipBox title={when(p.t)}>
-                  <TipRow
-                    swatch="var(--s-ttfb)"
-                    label="Average"
-                    value={p.avg == null ? "–" : `${int(p.avg)} ms`}
-                  />
+                  <TipRow swatch="var(--s-ttfb)" label="Average" value={p.avg == null ? "–" : `${int(p.avg)} ms`} />
                   <TipRow
                     swatch="var(--muted-foreground)"
                     dashed
                     label="95th percentile"
                     value={p.p95 == null ? "–" : `${int(p.p95)} ms`}
                   />
-                  <TipRow
-                    label="Checks"
-                    value={
-                      p.failed
-                        ? `${p.checks} (${p.failed} failed)`
-                        : String(p.checks)
-                    }
-                  />
+                  <TipRow label="Checks" value={p.failed ? `${p.checks} (${p.failed} failed)` : String(p.checks)} />
                 </TipBox>
               );
             }}
@@ -396,22 +313,13 @@ function ResponseChart({ series }: { series: Point[] }) {
 }
 
 /** "2026-11-22 15:30:00" for a Unix time, the way ClickHouse sends bucket times. */
-const slot = (sec: number) =>
-  new Date(sec * 1000).toISOString().slice(0, 19).replace("T", " ");
+const slot = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 19).replace("T", " ");
 
 /**
  * One block per period across the whole window: green when every check
  * answered, red with a stripe when any failed, empty when there were none.
  */
-function StatusStrip({
-  series,
-  bucket,
-  days,
-}: {
-  series: Point[];
-  bucket: number;
-  days: number;
-}) {
+function StatusStrip({ series, bucket, days }: { series: Point[]; bucket: number; days: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const byT = new Map(series.map((p) => [p.t.slice(0, 19), p]));
   const now = Math.floor(Date.now() / 1000);
@@ -439,11 +347,7 @@ function StatusStrip({
             <div
               key={start}
               onMouseEnter={() => setHover(i)}
-              className={cn(
-                "min-w-px flex-1",
-                !p && "bg-muted",
-                hover === i && "opacity-70",
-              )}
+              className={cn("min-w-px flex-1", !p && "bg-muted", hover === i && "opacity-70")}
               style={
                 p
                   ? {
@@ -494,16 +398,11 @@ function CertLine({ cert }: { cert: NonNullable<Props["cert"]> }) {
         ? "border-[var(--ni)] text-[var(--ni)]"
         : "text-muted-foreground";
   const left =
-    days < 0
-      ? "expired"
-      : days === 0
-        ? "less than a day left"
-        : `${days} ${days === 1 ? "day" : "days"} left`;
+    days < 0 ? "expired" : days === 0 ? "less than a day left" : `${days} ${days === 1 ? "day" : "days"} left`;
   return (
     <div className={cn("rounded-lg border px-4 py-2.5 text-sm", tone)}>
-      HTTPS certificate {days < 0 ? "expired" : "expires"} {cert.expires} (
-      {left}){cert.issuer && `, issued by ${cert.issuer}`}. PerfWatch warns at
-      14 days, 3 days and on expiry.
+      HTTPS certificate {days < 0 ? "expired" : "expires"} {cert.expires} ({left})
+      {cert.issuer && `, issued by ${cert.issuer}`}. PerfWatch warns at 14 days, 3 days and on expiry.
     </div>
   );
 }

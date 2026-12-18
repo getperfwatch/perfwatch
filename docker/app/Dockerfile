@@ -28,8 +28,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
     && install-php-extensions pdo_pgsql redis pcntl intl zip opcache
-# Don't announce the PHP version in every response (X-Powered-By).
-RUN echo "expose_php = Off" > "$PHP_INI_DIR/conf.d/zz-perfwatch.ini"
+# Don't announce the PHP version in every response (X-Powered-By). Let uploads
+# reach the app's own limit: sitemap files may be up to 20 MB, and PHP's
+# defaults (2 MB a file, 8 MB a request) turned bigger ones away first.
+RUN printf 'expose_php = Off\nupload_max_filesize = 20M\npost_max_size = 25M\n' > "$PHP_INI_DIR/conf.d/zz-perfwatch.ini"
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # rclone copies backups to S3-compatible storage or Google Drive.
 COPY --from=rclone/rclone:1.68.2 /usr/local/bin/rclone /usr/local/bin/rclone
@@ -46,13 +48,16 @@ RUN composer create-project "laravel/laravel:${LARAVEL_VERSION}" /tmp/laravel \
     && rm -rf /app/tests /app/database/database.sqlite /app/resources/views/welcome.blade.php
 WORKDIR /app
 
-# Google / GitHub sign-in; Sanctum tokens; the MCP server for AI assistants; the IP-to-country reader.
-RUN composer require "laravel/socialite:^5.0" "inertiajs/inertia-laravel:^3.0" "laravel/sanctum:^4.5" "laravel/mcp:^1.2" "maxmind-db/reader:^1.15" --update-no-dev --no-scripts --no-interaction --no-progress
+# Google / GitHub sign-in; Sanctum tokens; the MCP server for AI assistants; the IP-to-country reader;
+# Octane, which runs Laravel in FrankenPHP's worker mode (see docker/app/Caddyfile).
+RUN composer require "laravel/socialite:^5.0" "inertiajs/inertia-laravel:^3.0" "laravel/sanctum:^4.5" "laravel/mcp:^1.2" "maxmind-db/reader:^1.15" "laravel/octane:^2.26" --update-no-dev --no-scripts --no-interaction --no-progress
 
 # Our application code overlays the skeleton (routes, bootstrap, app/, views, migrations).
 COPY src/ /app/
 # Not in public/: /rum.js is a route that puts the site's settings in front of it.
 COPY --from=rum /rum/dist/rum.js /app/resources/rum/rum.js
+# The CI script, served at /ci/perfwatch.sh.
+COPY integrations/ci/perfwatch.sh /app/resources/ci/perfwatch.sh
 COPY --from=frontend /frontend/dist /app/public/build
 # The ClickHouse tables, created by "php artisan perf:schema" when the app starts.
 COPY docker/clickhouse/init.sql /app/database/clickhouse/schema.sql
@@ -65,10 +70,12 @@ RUN composer dump-autoload --optimize --no-dev \
 
 COPY docker/app/entrypoint.sh /usr/local/bin/perfwatch-entrypoint
 RUN chmod +x /usr/local/bin/perfwatch-entrypoint
+# Worker mode: Laravel boots once per worker instead of once per request.
+COPY docker/app/Caddyfile /etc/frankenphp/Caddyfile
 
 EXPOSE 8080
 ENTRYPOINT ["perfwatch-entrypoint"]
-CMD ["frankenphp", "php-server", "--listen", ":8080", "--root", "/app/public"]
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
 
 # 3. Test image: the app plus PHPUnit. Run with "make test"; never deployed.
 FROM app AS test

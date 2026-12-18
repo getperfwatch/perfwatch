@@ -43,11 +43,7 @@ import {
   type BrushProps,
   type EvilBrushRange,
 } from "@/components/evilcharts/ui/recharts-brush";
-import {
-  ChartLegend,
-  ChartLegendContent,
-  type ChartLegendVariant,
-} from "@/components/evilcharts/ui/recharts-legend";
+import { ChartLegend, ChartLegendContent, type ChartLegendVariant } from "@/components/evilcharts/ui/recharts-legend";
 import { ChartDot, type DotVariant } from "@/components/evilcharts/ui/recharts-dot";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -105,9 +101,7 @@ function useAreaChart() {
   const context = use(AreaChartContext);
 
   if (!context) {
-    throw new Error(
-      "Area chart parts (<Area />, <XAxis />, …) must be used within <EvilAreaChart />",
-    );
+    throw new Error("Area chart parts (<Area />, <XAxis />, …) must be used within <EvilAreaChart />");
   }
 
   return context;
@@ -219,16 +213,7 @@ export function EvilAreaChart<
       selectedDataKey,
       selectDataKey,
     }),
-    [
-      config,
-      curveType,
-      animationType,
-      isStacked,
-      isExpanded,
-      isLoading,
-      selectedDataKey,
-      selectDataKey,
-    ],
+    [config, curveType, animationType, isStacked, isExpanded, isLoading, selectedDataKey, selectDataKey],
   );
 
   return (
@@ -268,9 +253,7 @@ export function EvilAreaChart<
           {...chartProps}
         >
           {brush.chartChildren}
-          {isLoading && (
-            <LoadingArea chartId={chartId} curveType={curveType} onShimmerExit={onShimmerExit} />
-          )}
+          {isLoading && <LoadingArea chartId={chartId} curveType={curveType} onShimmerExit={onShimmerExit} />}
         </RechartsAreaChart>
       </ChartContainer>
     </AreaChartContext>
@@ -334,9 +317,7 @@ function Area({
 
   // The reveal is an animated SVG mask — heavier than a static chart — so
   // `"none"` and the OS reduce-motion preference both opt out of it.
-  const revealType: AreaAnimationType = shouldReduceMotion
-    ? "none"
-    : (animationType ?? defaultAnimation);
+  const revealType: AreaAnimationType = shouldReduceMotion ? "none" : (animationType ?? defaultAnimation);
   const maskId = revealType === "none" ? undefined : `${id}-reveal-mask`;
 
   const isSelected = selectedDataKey === dataKey;
@@ -420,25 +401,13 @@ type XAxisProps = ComponentProps<typeof RechartsXAxis>;
  * forwards every Recharts XAxis prop, so `dataKey`, `tickFormatter`, etc. are
  * passed straight through. Hidden automatically while the chart is loading.
  */
-function XAxis({
-  tickLine = false,
-  axisLine = false,
-  tickMargin = 8,
-  minTickGap = 8,
-  ...props
-}: XAxisProps) {
+function XAxis({ tickLine = false, axisLine = false, tickMargin = 8, minTickGap = 8, ...props }: XAxisProps) {
   const { isLoading } = useAreaChart();
 
   if (isLoading) return null;
 
   return (
-    <RechartsXAxis
-      tickLine={tickLine}
-      axisLine={axisLine}
-      tickMargin={tickMargin}
-      minTickGap={minTickGap}
-      {...props}
-    />
+    <RechartsXAxis tickLine={tickLine} axisLine={axisLine} tickMargin={tickMargin} minTickGap={minTickGap} {...props} />
   );
 }
 
@@ -505,9 +474,7 @@ function Tooltip({ variant, roundness, defaultIndex, cursor = true }: TooltipPro
     <ChartTooltip
       defaultIndex={defaultIndex}
       cursor={cursor ? { strokeDasharray: "3 3", strokeWidth: STROKE_WIDTH } : false}
-      content={
-        <ChartTooltipContent selected={selectedDataKey} roundness={roundness} variant={variant} />
-      }
+      content={<ChartTooltipContent selected={selectedDataKey} roundness={roundness} variant={variant} />}
     />
   );
 }
@@ -523,12 +490,7 @@ type LegendProps = {
  * The series legend. When `isClickable` is set, each entry toggles selection of
  * its series, driving the shared selection state read by every <Area />.
  */
-function Legend({
-  variant,
-  align = "right",
-  verticalAlign = "top",
-  isClickable = false,
-}: LegendProps) {
+function Legend({ variant, align = "right", verticalAlign = "top", isClickable = false }: LegendProps) {
   const { selectedDataKey, selectDataKey } = useAreaChart();
 
   return (
@@ -557,9 +519,7 @@ const getOpacity = (selectedDataKey: string | null, dataKey: string) => {
     return { fill: 0.8, stroke: 1, dot: 1 };
   }
 
-  return selectedDataKey === dataKey
-    ? { fill: 0.8, stroke: 1, dot: 1 }
-    : { fill: 0.1, stroke: 0.3, dot: 0.3 };
+  return selectedDataKey === dataKey ? { fill: 0.8, stroke: 1, dot: 1 } : { fill: 0.1, stroke: 0.3, dot: 0.3 };
 };
 
 // Resolves the SVG paint reference for an area's fill based on its variant
@@ -589,22 +549,12 @@ const resolveDots = (
 
     if (child.type === Dot) {
       const { variant } = (child as ReactElement<DotProps>).props;
-      dot = (
-        <ChartDot
-          type={variant}
-          dataKey={dataKey}
-          chartId={id}
-          fillOpacity={dotOpacity}
-          maskId={maskId}
-        />
-      );
+      dot = <ChartDot type={variant} dataKey={dataKey} chartId={id} fillOpacity={dotOpacity} maskId={maskId} />;
     }
 
     if (child.type === ActiveDot) {
       const { variant } = (child as ReactElement<DotProps>).props;
-      activeDot = (
-        <ChartDot type={variant} dataKey={dataKey} chartId={id} fillOpacity={dotOpacity} />
-      );
+      activeDot = <ChartDot type={variant} dataKey={dataKey} chartId={id} fillOpacity={dotOpacity} />;
     }
   });
 
@@ -631,13 +581,7 @@ const AnimatedDashedStroke = () => {
         repeatCount="indefinite"
         keyTimes="0;0.5;1"
       />
-      <animate
-        attributeName="stroke-dashoffset"
-        values="0; -6"
-        dur="1s"
-        repeatCount="indefinite"
-        keyTimes="0;1"
-      />
+      <animate attributeName="stroke-dashoffset" values="0; -6" dur="1s" repeatCount="indefinite" keyTimes="0;1" />
     </>
   );
 };
@@ -682,25 +626,9 @@ const RevealMask = ({ id, type }: { id: string; type: RevealAnimationType }) => 
       {type === "edges-in" ? (
         <>
           {/* left half wipes inward from the left edge toward the centre */}
-          <motion.rect
-            {...reveal}
-            x="0"
-            y="0"
-            width="50%"
-            height="100%"
-            fill="white"
-            style={{ originX: 0 }}
-          />
+          <motion.rect {...reveal} x="0" y="0" width="50%" height="100%" fill="white" style={{ originX: 0 }} />
           {/* right half wipes inward from the right edge toward the centre */}
-          <motion.rect
-            {...reveal}
-            x="50%"
-            y="0"
-            width="50%"
-            height="100%"
-            fill="white"
-            style={{ originX: 1 }}
-          />
+          <motion.rect {...reveal} x="50%" y="0" width="50%" height="100%" fill="white" style={{ originX: 1 }} />
         </>
       ) : (
         <motion.rect
@@ -771,12 +699,7 @@ const GradientPattern = ({ id, dataKey }: StyleProps) => {
         <rect width="100%" height="100%" fill={`url(#${id}-vertical-fade)`} />
       </mask>
       <pattern id={`${id}-gradient`} patternUnits="userSpaceOnUse" width="100%" height="100%">
-        <rect
-          width="100%"
-          height="100%"
-          fill={`url(#${id}-colors-${dataKey})`}
-          mask={`url(#${id}-gradient-mask)`}
-        />
+        <rect width="100%" height="100%" fill={`url(#${id}-colors-${dataKey})`} mask={`url(#${id}-gradient-mask)`} />
       </pattern>
     </>
   );
@@ -793,12 +716,7 @@ const ReverseGradientPattern = ({ id, dataKey }: StyleProps) => {
       <mask id={`${id}-gradient-reverse-mask`}>
         <rect width="100%" height="100%" fill={`url(#${id}-vertical-fade-reverse)`} />
       </mask>
-      <pattern
-        id={`${id}-gradient-reverse`}
-        patternUnits="userSpaceOnUse"
-        width="100%"
-        height="100%"
-      >
+      <pattern id={`${id}-gradient-reverse`} patternUnits="userSpaceOnUse" width="100%" height="100%">
         <rect
           width="100%"
           height="100%"
@@ -822,12 +740,7 @@ const SolidPattern = ({ id, dataKey }: StyleProps) => {
         <rect width="100%" height="100%" fill={`url(#${id}-solid-fade)`} />
       </mask>
       <pattern id={`${id}-solid`} patternUnits="userSpaceOnUse" width="100%" height="100%">
-        <rect
-          width="100%"
-          height="100%"
-          fill={`url(#${id}-colors-${dataKey})`}
-          mask={`url(#${id}-solid-mask)`}
-        />
+        <rect width="100%" height="100%" fill={`url(#${id}-colors-${dataKey})`} mask={`url(#${id}-solid-mask)`} />
       </pattern>
     </>
   );
@@ -850,12 +763,7 @@ const LinesPattern = ({ id, dataKey }: StyleProps) => {
         <rect width="100%" height="100%" fill={`url(#${id}-lines-texture)`} fillOpacity="0.3" />
       </mask>
       <pattern id={`${id}-lines`} patternUnits="userSpaceOnUse" width="100%" height="100%">
-        <rect
-          width="100%"
-          height="100%"
-          fill={`url(#${id}-colors-${dataKey})`}
-          mask={`url(#${id}-lines-mask)`}
-        />
+        <rect width="100%" height="100%" fill={`url(#${id}-colors-${dataKey})`} mask={`url(#${id}-lines-mask)`} />
       </pattern>
     </>
   );
@@ -865,26 +773,14 @@ const LinesPattern = ({ id, dataKey }: StyleProps) => {
 const DottedPattern = ({ id, dataKey }: StyleProps) => {
   return (
     <>
-      <pattern
-        id={`${id}-dotted-texture`}
-        x="0"
-        y="0"
-        width="6"
-        height="6"
-        patternUnits="userSpaceOnUse"
-      >
+      <pattern id={`${id}-dotted-texture`} x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
         <circle cx="4" cy="4" r="0.5" fill="white" />
       </pattern>
       <mask id={`${id}-dotted-mask`}>
         <rect width="100%" height="100%" fill={`url(#${id}-dotted-texture)`} fillOpacity="0.5" />
       </mask>
       <pattern id={`${id}-dotted`} patternUnits="userSpaceOnUse" width="100%" height="100%">
-        <rect
-          width="100%"
-          height="100%"
-          fill={`url(#${id}-colors-${dataKey})`}
-          mask={`url(#${id}-dotted-mask)`}
-        />
+        <rect width="100%" height="100%" fill={`url(#${id}-colors-${dataKey})`} mask={`url(#${id}-dotted-mask)`} />
       </pattern>
     </>
   );
@@ -914,12 +810,7 @@ const HatchedPattern = ({ id, dataKey }: StyleProps) => {
         <rect width="100%" height="100%" fill={`url(#${id}-hatched-texture)`} fillOpacity="0.2" />
       </mask>
       <pattern id={`${id}-hatched`} patternUnits="userSpaceOnUse" width="100%" height="100%">
-        <rect
-          width="100%"
-          height="100%"
-          fill={`url(#${id}-colors-${dataKey})`}
-          mask={`url(#${id}-hatched-mask)`}
-        />
+        <rect width="100%" height="100%" fill={`url(#${id}-colors-${dataKey})`} mask={`url(#${id}-hatched-mask)`} />
       </pattern>
     </>
   );
@@ -939,20 +830,10 @@ const UnselectedPattern = ({ id, dataKey }: StyleProps) => {
         <line x1="0" y1="0" x2="0" y2="5" stroke="white" strokeWidth="1" />
       </pattern>
       <mask id={`${id}-unselected-mask`}>
-        <rect
-          width="100%"
-          height="100%"
-          fill={`url(#${id}-unselected-texture)`}
-          fillOpacity="0.3"
-        />
+        <rect width="100%" height="100%" fill={`url(#${id}-unselected-texture)`} fillOpacity="0.3" />
       </mask>
       <pattern id={`${id}-unselected`} patternUnits="userSpaceOnUse" width="100%" height="100%">
-        <rect
-          width="100%"
-          height="100%"
-          fill={`url(#${id}-colors-${dataKey})`}
-          mask={`url(#${id}-unselected-mask)`}
-        />
+        <rect width="100%" height="100%" fill={`url(#${id}-colors-${dataKey})`} mask={`url(#${id}-unselected-mask)`} />
       </pattern>
     </>
   );
@@ -963,11 +844,7 @@ const UnselectedPattern = ({ id, dataKey }: StyleProps) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Builds bell-curve eased gradient stops for the loading shimmer
-const generateEasedGradientStops = (
-  steps: number = 17,
-  minOpacity: number = 0.05,
-  maxOpacity: number = 0.9,
-) => {
+const generateEasedGradientStops = (steps: number = 17, minOpacity: number = 0.05, maxOpacity: number = 0.9) => {
   return Array.from({ length: steps }, (_, i) => {
     const t = i / (steps - 1); // 0 to 1
     // Sine-based bell curve easing: peaks at center (t=0.5), smooth falloff at edges
@@ -1048,13 +925,7 @@ const LoadingArea = ({
  * rect travels x from -1 to 2; onShimmerExit fires as it crosses x=1, letting the
  * data swap happen while the shimmer is off-screen for a seamless loop.
  */
-const LoadingPattern = ({
-  chartId,
-  onShimmerExit,
-}: {
-  chartId: string;
-  onShimmerExit: () => void;
-}) => {
+const LoadingPattern = ({ chartId, onShimmerExit }: { chartId: string; onShimmerExit: () => void }) => {
   const gradientStops = generateEasedGradientStops();
 
   // 1 (left buffer) + 1 (visible) + 1 (right buffer)

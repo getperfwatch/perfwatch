@@ -67,16 +67,21 @@ export function CountryMap({
   useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!svg || !shapes) return;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     svg.querySelectorAll<SVGPathElement>("path[data-has]").forEach((p) => {
       const b = p.getBBox();
-      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
-      x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+      x0 = Math.min(x0, b.x);
+      y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.width);
+      y1 = Math.max(y1, b.y + b.height);
     });
     if (!Number.isFinite(x0)) return setBox(null);
     const { WIDTH: W, HEIGHT: H } = shapes;
     const ratio = H / W;
-    let w = Math.max((x1 - x0) * 1.15, (y1 - y0) * 1.15 / ratio, W / 4);
+    let w = Math.max((x1 - x0) * 1.15, ((y1 - y0) * 1.15) / ratio, W / 4);
     w = Math.min(w, W);
     const h = w * ratio;
     const x = Math.min(Math.max((x0 + x1) / 2 - w / 2, 0), W - w);
@@ -106,14 +111,14 @@ export function CountryMap({
 
   const tabs = (
     <Tabs switcher value={metric} onValueChange={(v) => setMetric(v as Metric)}>
-              <TabsList className="h-8">
-                {ALL.map((m) => (
-                  <TabsTrigger key={m} value={m} className="px-2 text-xs" title={PLAIN[m]}>
-                    {LABELS[m]}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+      <TabsList className="h-8">
+        {ALL.map((m) => (
+          <TabsTrigger key={m} value={m} className="px-2 text-xs" title={PLAIN[m]}>
+            {LABELS[m]}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 
   return (
@@ -122,9 +127,9 @@ export function CountryMap({
         <CardTitle className="flex items-center gap-1.5">
           Where visitors are
           <InfoTip label="About the map">
-            Each country is coloured by the p75 of the chosen metric there. Striped is needs improvement, cross-hatched is poor, and faded means
-            fewer than 50 views, too few to judge. Click a country to see the whole dashboard for it; click it again to clear. The country comes
-            from Cloudflare when your site uses it, otherwise from{" "}
+            Each country is coloured by the p75 of the chosen metric there. Striped is needs improvement, cross-hatched
+            is poor, and faded means fewer than 50 views, too few to judge. Click a country to see the whole dashboard
+            for it; click it again to clear. The country comes from Cloudflare when your site uses it, otherwise from{" "}
             <a href="https://db-ip.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">
               IP geolocation by DB-IP
             </a>{" "}
@@ -137,8 +142,8 @@ export function CountryMap({
         {rows.length > 0 && <div className="mb-3 sm:hidden">{tabs}</div>}
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No country data yet. Each new page view gets its visitor's country, from Cloudflare or a free IP-to-country database. Only the
-            country is kept; visitors' IP addresses are never stored.
+            No country data yet. Each new page view gets its visitor's country, from Cloudflare or a free IP-to-country
+            database. Only the country is kept; visitors' IP addresses are never stored.
           </p>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
@@ -154,8 +159,10 @@ export function CountryMap({
                           {SHAPE[r(metric, focusRow[metric])]} {value(metric, focusRow[metric])}
                         </span>
                         <span className="text-muted-foreground">
-                          {isLow(focusRow[`${metric}_n`]) ? "too few views to judge" : WORD[r(metric, focusRow[metric])].toLowerCase()} ·{" "}
-                          {views(focusRow).text} views
+                          {isLow(focusRow[`${metric}_n`])
+                            ? "too few views to judge"
+                            : WORD[r(metric, focusRow[metric])].toLowerCase()}{" "}
+                          · {views(focusRow).text} views
                         </span>
                       </>
                     ) : (
@@ -163,7 +170,9 @@ export function CountryMap({
                     )}
                   </>
                 ) : (
-                  <span className="text-muted-foreground">Point at a country for its {LABELS[metric]}; click one to filter.</span>
+                  <span className="text-muted-foreground">
+                    Point at a country for its {LABELS[metric]}; click one to filter.
+                  </span>
                 )}
               </div>
               {shapes ? (
@@ -176,16 +185,34 @@ export function CountryMap({
                   onMouseLeave={() => setHover(null)}
                 >
                   <defs>
-                    <pattern id="map-ni" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform={`rotate(45) scale(${scale})`}>
+                    <pattern
+                      id="map-ni"
+                      width="5"
+                      height="5"
+                      patternUnits="userSpaceOnUse"
+                      patternTransform={`rotate(45) scale(${scale})`}
+                    >
                       <rect width="5" height="5" fill="var(--ni)" />
                       <rect width="1.6" height="5" fill="rgb(0 0 0 / 0.35)" />
                     </pattern>
-                    <pattern id="map-poor" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform={`rotate(45) scale(${scale})`}>
+                    <pattern
+                      id="map-poor"
+                      width="5"
+                      height="5"
+                      patternUnits="userSpaceOnUse"
+                      patternTransform={`rotate(45) scale(${scale})`}
+                    >
                       <rect width="5" height="5" fill="var(--poor)" />
                       <rect width="1.6" height="5" fill="rgb(0 0 0 / 0.38)" />
                       <rect width="5" height="1.6" fill="rgb(0 0 0 / 0.38)" />
                     </pattern>
-                    <pattern id="map-low" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform={`scale(${scale})`}>
+                    <pattern
+                      id="map-low"
+                      width="4"
+                      height="4"
+                      patternUnits="userSpaceOnUse"
+                      patternTransform={`scale(${scale})`}
+                    >
                       <rect width="4" height="4" fill="var(--muted)" />
                       <circle cx="2" cy="2" r="0.7" fill="var(--muted-foreground)" opacity="0.6" />
                     </pattern>
@@ -213,7 +240,12 @@ export function CountryMap({
                   })}
                   {/* Outline the focused country on top so its border isn't hidden by neighbours. */}
                   {focus && shapes.COUNTRIES[focus] && (
-                    <path d={shapes.COUNTRIES[focus]} fill="none" className="pointer-events-none stroke-foreground" strokeWidth={1.4 * scale} />
+                    <path
+                      d={shapes.COUNTRIES[focus]}
+                      fill="none"
+                      className="pointer-events-none stroke-foreground"
+                      strokeWidth={1.4 * scale}
+                    />
                   )}
                 </svg>
               ) : (
@@ -251,14 +283,20 @@ export function CountryMap({
                       >
                         <span className="min-w-0 flex-1 truncate">{countryName(code)}</span>
                         <span className="text-xs text-muted-foreground tabular-nums">{views(row).text}</span>
-                        <RatingPill rating={isLow(row[`${metric}_n`]) ? "none" : rt}>{value(metric, row[metric])}</RatingPill>
+                        <RatingPill rating={isLow(row[`${metric}_n`]) ? "none" : rt}>
+                          {value(metric, row[metric])}
+                        </RatingPill>
                       </Link>
                     </li>
                   );
                 })}
               </ul>
               {active && (
-                <Link href={href(active)} preserveScroll className="mt-2 inline-block text-xs text-muted-foreground underline-offset-2 hover:underline">
+                <Link
+                  href={href(active)}
+                  preserveScroll
+                  className="mt-2 inline-block text-xs text-muted-foreground underline-offset-2 hover:underline"
+                >
                   Show all countries
                 </Link>
               )}

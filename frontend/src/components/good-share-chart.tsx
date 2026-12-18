@@ -3,6 +3,7 @@ import { router } from "@inertiajs/react";
 import { ReferenceLine, Tooltip as RechartsTooltip, usePlotArea, useXAxisScale, useYAxisScale } from "recharts";
 import { Download, Table2 } from "lucide-react";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import { passBand } from "@/components/chart-kit";
 
 const { Area, XAxis, YAxis, Grid } = EvilAreaChart;
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
@@ -77,14 +78,18 @@ export function GoodShareChart({
     const c: ChartConfig = {};
     for (const m of shown) {
       c[m] = { label: LABELS[m], colors: { light: [`var(--s-${m})`] } };
-      if (showPrevious) c[`prev_${m}`] = { label: `${LABELS[m]} before`, colors: { light: [`color-mix(in oklab, var(--s-${m}) 55%, transparent)`] } };
+      if (showPrevious)
+        c[`prev_${m}`] = {
+          label: `${LABELS[m]} before`,
+          colors: { light: [`color-mix(in oklab, var(--s-${m}) 55%, transparent)`] },
+        };
     }
     return c;
   }, [showPrevious, shown]);
 
   const drillable = filters.bucketMinutes > 5;
   const drill = (index: unknown) => {
-    if (!drillable || typeof index !== "number" && typeof index !== "string") return;
+    if (!drillable || (typeof index !== "number" && typeof index !== "string")) return;
     const t = String(data[Number(index)]?.t ?? "");
     if (!t) return;
     const from = new Date(`${t.length > 10 ? t.replace(" ", "T") : `${t}T00:00`}:00Z`);
@@ -95,14 +100,21 @@ export function GoodShareChart({
 
   const csv = () => {
     const head = ["time", ...ALL.flatMap((m) => [`${LABELS[m]} % good`, `${LABELS[m]} p75`, `${LABELS[m]} views`])];
-    const lines = data.map((p) => [p.t, ...ALL.flatMap((m) => [p[m] == null ? "" : Number(p[m]).toFixed(1), p[`${m}_p75`] ?? "", p[`${m}_n`]])]);
+    const lines = data.map((p) => [
+      p.t,
+      ...ALL.flatMap((m) => [p[m] == null ? "" : Number(p[m]).toFixed(1), p[`${m}_p75`] ?? "", p[`${m}_n`]]),
+    ]);
     const blob = new Blob([[head, ...lines].map((l) => l.join(",")).join("\n")], { type: "text/csv" });
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "good-experiences.csv" });
+    const a = Object.assign(document.createElement("a"), {
+      href: URL.createObjectURL(blob),
+      download: "good-experiences.csv",
+    });
     a.click();
     URL.revokeObjectURL(a.href);
   };
 
-  if (!rows.length) return <p className="py-16 text-center text-sm text-muted-foreground">No page views in this period yet.</p>;
+  if (!rows.length)
+    return <p className="py-16 text-center text-sm text-muted-foreground">No page views in this period yet.</p>;
 
   return (
     <div className="flex flex-col gap-2">
@@ -111,8 +123,18 @@ export function GoodShareChart({
         <Button variant="outline" size="sm" className="h-7 text-xs" onClick={toggleExtra} aria-pressed={extra}>
           {extra ? "Hide FCP & TTFB" : "Also show FCP & TTFB"}
         </Button>
-        {drillable && <span className="ml-2 hidden text-xs text-muted-foreground md:inline">Click a point to zoom into that time.</span>}
-        <Button variant="ghost" size="sm" className="ml-auto h-7 text-xs" onClick={() => setTable(!table)} aria-pressed={table}>
+        {drillable && (
+          <span className="ml-2 hidden text-xs text-muted-foreground md:inline">
+            Click a point to zoom into that time.
+          </span>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto h-7 text-xs"
+          onClick={() => setTable(!table)}
+          aria-pressed={table}
+        >
           <Table2 /> {table ? "Chart" : "Table"}
         </Button>
         <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={csv}>
@@ -165,6 +187,7 @@ export function GoodShareChart({
           <Grid />
           <XAxis dataKey="t" tickFormatter={shortLabel} minTickGap={24} />
           <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v: number) => `${v}%`} width={40} />
+          {passBand(75)}
           <ReferenceLine
             y={75}
             stroke="var(--muted-foreground)"
@@ -178,12 +201,25 @@ export function GoodShareChart({
               stroke={d.kind === "note" ? "var(--muted-foreground)" : "var(--foreground)"}
               strokeOpacity={0.55}
               strokeDasharray={d.kind === "note" ? "4 3" : undefined}
-              label={{ value: d.kind === "note" ? `✎ ${d.release}` : d.release, position: "insideTopLeft", fill: "var(--muted-foreground)", fontSize: 10 }}
+              label={{
+                value: d.kind === "note" ? `✎ ${d.release}` : d.release,
+                position: "insideTopLeft",
+                fill: "var(--muted-foreground)",
+                fontSize: 10,
+              }}
             />
           ))}
           {showPrevious &&
             shown.map((m) => (
-              <Area key={`prev_${m}`} dataKey={`prev_${m}`} variant="solid" strokeVariant="dashed" strokeWidth={1.25} connectNulls areaProps={{ fill: "transparent", activeDot: false, legendType: "none" } as never} />
+              <Area
+                key={`prev_${m}`}
+                dataKey={`prev_${m}`}
+                variant="solid"
+                strokeVariant="dashed"
+                strokeWidth={1.25}
+                connectNulls
+                areaProps={{ fill: "transparent", activeDot: false, legendType: "none" } as never}
+              />
             ))}
           {shown.map((m) => (
             <Area
@@ -277,7 +313,11 @@ function ShareTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
             </span>
           </div>
         ))}
-        {p.pt && p[`prev_lcp`] != null && <div className="mt-1 border-t pt-1 text-muted-foreground">Faint dashed lines: same slot in the period before ({String(p.pt)})</div>}
+        {p.pt && p[`prev_lcp`] != null && (
+          <div className="mt-1 border-t pt-1 text-muted-foreground">
+            Faint dashed lines: same slot in the period before ({String(p.pt)})
+          </div>
+        )}
       </div>
     </div>
   );

@@ -2,14 +2,7 @@ import { router } from "@inertiajs/react";
 import { AppLink } from "@/components/app-link";
 import { NativeSelect, Section, Tag } from "@/components/kit";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlainShell } from "@/layouts/PlainShell";
 
 type Row = {
@@ -44,11 +37,7 @@ type Props = {
 };
 
 const isChange = (v: unknown): v is { from: unknown; to: unknown } =>
-  typeof v === "object" &&
-  v !== null &&
-  !Array.isArray(v) &&
-  "from" in v &&
-  "to" in v;
+  typeof v === "object" && v !== null && !Array.isArray(v) && "from" in v && "to" in v;
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === "") return "empty";
@@ -68,21 +57,15 @@ function Changes({ changes }: { changes: Row["changes"] }) {
     <ul className="space-y-0.5 text-sm">
       {Object.entries(changes).map(([k, v]) => (
         <li key={k}>
-          <span className="text-muted-foreground">
-            {k.replace(/_/g, " ")}:{" "}
-          </span>
+          <span className="text-muted-foreground">{k.replace(/_/g, " ")}: </span>
           {isChange(v) ? (
             <>
-              <span className="line-through decoration-muted-foreground/60">
-                {show(v.from)}
-              </span>
+              <span className="line-through decoration-muted-foreground/60">{show(v.from)}</span>
               {" → "}
               <span className="font-medium">{show(v.to)}</span>
             </>
           ) : (
-            <span className={v === "changed" ? "italic" : undefined}>
-              {show(v)}
-            </span>
+            <span className={v === "changed" ? "italic" : undefined}>{show(v)}</span>
           )}
         </li>
       ))}
@@ -90,21 +73,10 @@ function Changes({ changes }: { changes: Row["changes"] }) {
   );
 }
 
-export default function Audit({
-  rows,
-  page,
-  filters,
-  users,
-  sites,
-  actions,
-  retentionDays,
-  url,
-}: Props) {
+export default function Audit({ rows, page, filters, users, sites, actions, retentionDays, url }: Props) {
   const go = (next: Partial<Props["filters"]>) => {
     const f = { ...filters, ...next };
-    const data = Object.fromEntries(
-      Object.entries(f).filter(([, v]) => v !== ""),
-    );
+    const data = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== ""));
     router.get(url, data, { preserveScroll: true, preserveState: true });
   };
   // "site" (the group) and each full action name are both valid filters.
@@ -121,11 +93,7 @@ export default function Audit({
         <div className="mb-4 flex flex-wrap gap-3">
           <label className="text-sm">
             <span className="mb-1 block text-muted-foreground">Person</span>
-            <NativeSelect
-              className="w-44"
-              value={filters.user}
-              onChange={(e) => go({ user: e.target.value })}
-            >
+            <NativeSelect className="w-44" value={filters.user} onChange={(e) => go({ user: e.target.value })}>
               <option value="">Everyone</option>
               <option value="none">System</option>
               {users.map((u) => (
@@ -137,11 +105,7 @@ export default function Audit({
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-muted-foreground">Site</span>
-            <NativeSelect
-              className="w-44"
-              value={filters.site}
-              onChange={(e) => go({ site: e.target.value })}
-            >
+            <NativeSelect className="w-44" value={filters.site} onChange={(e) => go({ site: e.target.value })}>
               <option value="">All sites</option>
               {sites.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -152,11 +116,7 @@ export default function Audit({
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-muted-foreground">Action</span>
-            <NativeSelect
-              className="w-56"
-              value={filters.action}
-              onChange={(e) => go({ action: e.target.value })}
-            >
+            <NativeSelect className="w-56" value={filters.action} onChange={(e) => go({ action: e.target.value })}>
               <option value="">Everything</option>
               {groups.map((g) => (
                 <optgroup key={g} label={g}>
@@ -183,9 +143,7 @@ export default function Audit({
 
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {filtered
-              ? "Nothing matches these filters."
-              : "Nothing recorded yet."}
+            {filtered ? "Nothing matches these filters." : "Nothing recorded yet."}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -205,28 +163,18 @@ export default function Audit({
                     <TableCell className="whitespace-nowrap" title={r.ago}>
                       {r.at}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {r.user}
-                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{r.user}</TableCell>
                     <TableCell>
                       <Tag>{r.action}</Tag>
                       <div className="mt-1 text-sm">
                         {r.subject}
-                        {r.site && (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            · {r.site}
-                          </span>
-                        )}
+                        {r.site && <span className="text-muted-foreground"> · {r.site}</span>}
                       </div>
                     </TableCell>
                     <TableCell className="min-w-64 whitespace-normal">
                       <Changes changes={r.changes} />
                     </TableCell>
-                    <TableCell
-                      className="text-xs text-muted-foreground"
-                      title={r.agent ?? undefined}
-                    >
+                    <TableCell className="text-xs text-muted-foreground" title={r.agent ?? undefined}>
                       {r.ip ?? "–"}
                     </TableCell>
                   </TableRow>

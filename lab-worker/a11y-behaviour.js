@@ -129,6 +129,7 @@ function hoverTriggers(listenerPaths) {
   const pw = window.__pw;
   const out = new Set();
   // Look-alikes (every link in a menu, every card in a grid) almost always behave the same: two of each is enough, and hovering is slow.
+  // Not one: two tooltips built alike can still be wired differently (a11y-shop.html's #jsTip and #timedTip).
   const kinds = new Map();
   const add = (el) => {
     if (!(el instanceof Element) || out.size >= 12 || out.has(el)) return;
@@ -272,7 +273,9 @@ function inputControls() {
       groups.add(key);
     }
     if (el.tagName === 'SELECT' && el.options.length < 2) continue;
-    out.push({ path: pw.cssPath(el), kind: el.tagName === 'SELECT' ? 'select' : el.type });
+    // Look-alike boxes (a list of filters) behave the same: one of each is tried. Selects each do their own thing.
+    const like = el.tagName === 'SELECT' ? pw.cssPath(el) : `${el.type}|${f ? pw.cssPath(f) : ''}|${pw.structure(el)}`;
+    out.push({ path: pw.cssPath(el), kind: el.tagName === 'SELECT' ? 'select' : el.type, like });
   }
   return out;
 }
@@ -517,7 +520,8 @@ function authState() {
 function mediaState() {
   const pw = window.__pw;
   const out = [];
-  const plays = (m) => !m.paused || m.autoplay;
+  // Paused by the scan to hold the page still: it was playing.
+  const plays = (m) => !m.paused || m.autoplay || m.dataset?.pwPlaying === '1';
   for (const v of document.querySelectorAll('video')) {
     const kinds = [...v.querySelectorAll('track')].map((t) => (t.getAttribute('kind') || 'subtitles').toLowerCase());
     const caps = kinds.includes('captions') || kinds.includes('subtitles');
@@ -675,15 +679,18 @@ export async function onInput(page, results, ctx = {}) {
   const fail = [];
   const review = [];
   let tried = 0;
+  const done = new Set();
   const { watch } = await guarded(page, async (w) => {
     await page.evaluate(inputWatch, true);
     try {
       for (const c of controls) {
+        if (done.has(c.like)) continue;
         const submits = await page.evaluate(snapshotContent);
         const from = w.tried.length;
         const back = await page.evaluate(changeControl, c.path, c.kind, null);
         if (!back) continue;
         tried++;
+        done.add(c.like);
         await pause(700);
         const ch = await page.evaluate(contentChange);
         const reqs = w.tried.slice(from);
@@ -751,30 +758,60 @@ async function measureMotion(page) {
  * Reduced motion (2.3.3, AAA), desktop: scroll the page as loaded, then
  * reload with prefers-reduced-motion: reduce and scroll again. Motion tied
  * to scrolling that keeps going fails; animations that ignore the setting
- * are a hint. Reloads the page, so it runs last.
+ * are a hint. Reloads the page, so it runs last. Scans use motionInTabs
+ * instead, which leaves the page alone.
  */
 export async function reducedMotion(page, results, ctx = {}) {
   const normal = await measureMotion(page);
-  results.signals = { ...results.signals, motion: normal.load + normal.scroll + normal.linked };
-  if (!normal.load && !normal.scroll && !normal.linked) {
-    place(results, 'pw-reduced-motion', {});
-    return;
-  }
+  if (!moved(normal)) return judgeMotion(results, { normal });
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   try {
     await page.goto(ctx.url ?? page.url(), { waitUntil: 'networkidle2', timeout: 30000 });
     await pause(1000);
-    const reduced = await measureMotion(page);
-    const fix = ' With prefers-reduced-motion: reduce set, it still did.';
-    const tag = (nodes) => nodes.map((n) => ({ ...n, why: n.why + fix }));
-    if (reduced.linked) place(results, 'pw-reduced-motion', { fail: tag(reduced.linkedNodes) });
-    else if (reduced.scroll && reduced.scroll >= normal.scroll) place(results, 'pw-reduced-motion', { review: tag(reduced.scrollNodes) });
-    else if (reduced.load && reduced.load >= normal.load && !normal.scroll && !normal.linked) {
-      place(results, 'pw-reduced-motion', { review: tag(reduced.loadNodes).map((n) => ({ ...n, why: `${n.why} The page doesn’t seem to respond to the reduced motion setting: check nothing that moves is started by scrolling, hovering or clicking.` })) });
-    } else place(results, 'pw-reduced-motion', {});
+    judgeMotion(results, { normal, reduced: await measureMotion(page) });
   } finally {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]).catch(() => {});
   }
+}
+
+const moved = (m) => !!(m.load || m.scroll || m.linked);
+
+/**
+ * Reduced motion's two measurements, each on a fresh load in a tab of its own
+ * (openTab gives one set up like the scanned page), so they run while the
+ * other checks use the scanned page instead of reloading it twice at the end.
+ * One extra tab at a time; the second only when something moved.
+ */
+export async function motionInTabs(openTab, url) {
+  const measure = async (reduce) => {
+    const tab = await openTab();
+    try {
+      if (reduce) await tab.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await tab.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+      if (reduce) await pause(1000);
+      return await measureMotion(tab);
+    } finally {
+      await tab.close().catch(() => {});
+    }
+  };
+  const normal = await measure(false);
+  return moved(normal) ? { normal, reduced: await measure(true) } : { normal };
+}
+
+/** The outcome from motion as loaded and, when something moved, with reduced motion asked for. */
+export function judgeMotion(results, { normal, reduced }) {
+  results.signals = { ...results.signals, motion: normal.load + normal.scroll + normal.linked };
+  if (!moved(normal) || !reduced) {
+    place(results, 'pw-reduced-motion', {});
+    return;
+  }
+  const fix = ' With prefers-reduced-motion: reduce set, it still did.';
+  const tag = (nodes) => nodes.map((n) => ({ ...n, why: n.why + fix }));
+  if (reduced.linked) place(results, 'pw-reduced-motion', { fail: tag(reduced.linkedNodes) });
+  else if (reduced.scroll && reduced.scroll >= normal.scroll) place(results, 'pw-reduced-motion', { review: tag(reduced.scrollNodes) });
+  else if (reduced.load && reduced.load >= normal.load && !normal.scroll && !normal.linked) {
+    place(results, 'pw-reduced-motion', { review: tag(reduced.loadNodes).map((n) => ({ ...n, why: `${n.why} The page doesn’t seem to respond to the reduced motion setting: check nothing that moves is started by scrolling, hovering or clicking.` })) });
+  } else place(results, 'pw-reduced-motion', {});
 }
 
 /** Signing in (3.3.8, 3.3.9): only on pages with a password field. */

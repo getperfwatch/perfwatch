@@ -5,13 +5,9 @@ import { router } from "@inertiajs/react";
  * The open tab, kept in the URL hash (#where, #why) so a link or a reload lands on the same tab.
  * `aliases` maps other hashes (an old anchor such as #elements) to the tab that holds them.
  */
-export function useHashTab(
-  tabs: string[],
-  aliases: Record<string, string> = {},
-) {
+export function useHashTab(tabs: string[], aliases: Record<string, string> = {}) {
   const read = () => {
-    const h =
-      typeof window === "undefined" ? "" : window.location.hash.slice(1);
+    const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
     const t = aliases[h] ?? h;
     return tabs.includes(t) ? t : tabs[0];
   };
@@ -27,12 +23,7 @@ export function useHashTab(
     () => {
       const path = window.location.pathname;
       const restore = () => {
-        if (
-          window.location.pathname === path &&
-          tab !== tabs[0] &&
-          tabs.includes(tab) &&
-          !window.location.hash
-        ) {
+        if (window.location.pathname === path && tab !== tabs[0] && tabs.includes(tab) && !window.location.hash) {
           const url = new URL(window.location.href);
           url.hash = tab;
           history.replaceState(history.state, "", url);

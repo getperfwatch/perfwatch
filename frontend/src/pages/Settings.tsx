@@ -3,7 +3,17 @@ import { CircleAlert, CircleCheck, CircleDashed, ExternalLink } from "lucide-rea
 import { PlainShell } from "@/layouts/PlainShell";
 import { AppLink } from "@/components/app-link";
 import { ErrorBox } from "@/components/flash";
-import { CheckField, Code, ConfirmAction, Field, Hint, JumpNav, NativeSelect, PostButton, Section } from "@/components/kit";
+import {
+  CheckField,
+  Code,
+  ConfirmAction,
+  Field,
+  Hint,
+  JumpNav,
+  NativeSelect,
+  PostButton,
+  Section,
+} from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,7 +34,15 @@ type Backup = {
   hasSecret: boolean;
   hasDriveToken: boolean;
 };
-type Mail = { host: string; port: number | string | null; encryption: string; username: string; from_address: string; from_name: string; hasPassword: boolean };
+type Mail = {
+  host: string;
+  port: number | string | null;
+  encryption: string;
+  username: string;
+  from_address: string;
+  from_name: string;
+  hasPassword: boolean;
+};
 
 type Props = {
   cruxSource: "settings" | "env" | null;
@@ -39,7 +57,18 @@ type Props = {
   webhook: { kind: string; masked: string } | null;
   security: { requireTwoFactor: boolean; mine: boolean };
   lab: { throttling: "simulate" | "devtools"; env: "simulate" | "devtools"; saved: boolean };
-  urls: { crux: string; cruxPull: string; backup: string; backupRun: string; mail: string; mailTest: string; webhook: string; webhookTest: string; lab: string; security: string };
+  urls: {
+    crux: string;
+    cruxPull: string;
+    backup: string;
+    backupRun: string;
+    mail: string;
+    mailTest: string;
+    webhook: string;
+    webhookTest: string;
+    lab: string;
+    security: string;
+  };
 };
 
 const kb = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -48,11 +77,7 @@ const ext = "inline-flex items-center gap-0.5 text-primary hover:underline";
 export default function Settings(props: Props) {
   const { errors } = usePage<SharedProps>().props;
   return (
-    <PlainShell
-      section="settings"
-      title="Settings"
-      intro="Settings that apply to every site."
-    >
+    <PlainShell section="settings" title="Settings" intro="Settings that apply to every site.">
       <JumpNav
         items={[
           { id: "crux", label: "Google CrUX" },
@@ -84,12 +109,19 @@ function CruxKey({ cruxSource, cruxMasked, urls }: Props) {
       title="Google CrUX API key"
       description={
         <>
-          CrUX is Google's field data from Chrome users, the data Search uses for Core Web Vitals. A key is free: create one in a Google Cloud project with the{" "}
-          <a className={ext} href="https://developer.chrome.com/docs/crux/guides/crux-api" target="_blank" rel="noopener">
+          CrUX is Google's field data from Chrome users, the data Search uses for Core Web Vitals. A key is free: create
+          one in a Google Cloud project with the{" "}
+          <a
+            className={ext}
+            href="https://developer.chrome.com/docs/crux/guides/crux-api"
+            target="_blank"
+            rel="noopener"
+          >
             Chrome UX Report API <ExternalLink className="size-3" />
           </a>{" "}
-          enabled. Data is pulled once a day. Sites with Google PageSpeed Insights turned on use the same key, so it also needs the PageSpeed Insights API allowed. This is the
-          default for every site; to keep a client's usage in their own Google Cloud project, give that site its own key in its settings instead.
+          enabled. Data is pulled once a day. Sites with Google PageSpeed Insights turned on use the same key, so it
+          also needs the PageSpeed Insights API allowed. This is the default for every site; to keep a client's usage in
+          their own Google Cloud project, give that site its own key in its settings instead.
         </>
       }
     >
@@ -118,7 +150,12 @@ function CruxKey({ cruxSource, cruxMasked, urls }: Props) {
             </>
           )}
         </p>
-        <Field label={cruxSource ? "Replace the key" : "API key"} htmlFor="crux-key" hint="It's checked with Google before it's saved, then stored encrypted." error={form.errors.crux_key}>
+        <Field
+          label={cruxSource ? "Replace the key" : "API key"}
+          htmlFor="crux-key"
+          hint="It's checked with Google before it's saved, then stored encrypted."
+          error={form.errors.crux_key}
+        >
           <Input
             id="crux-key"
             type="password"
@@ -173,10 +210,20 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
         <div
           className={cn(
             "flex flex-wrap items-start gap-3 rounded-lg border px-4 py-3 text-sm",
-            state === "ok" ? "border-good/40 bg-good/10" : state === "bad" ? "border-poor/40 bg-poor/10" : "bg-muted/40",
+            state === "ok"
+              ? "border-good/40 bg-good/10"
+              : state === "bad"
+                ? "border-poor/40 bg-poor/10"
+                : "bg-muted/40",
           )}
         >
-          <Icon className={cn("mt-0.5 size-4 shrink-0", state === "ok" ? "text-good" : state === "bad" ? "text-poor" : "text-muted-foreground")} aria-hidden />
+          <Icon
+            className={cn(
+              "mt-0.5 size-4 shrink-0",
+              state === "ok" ? "text-good" : state === "bad" ? "text-poor" : "text-muted-foreground",
+            )}
+            aria-hidden
+          />
           <div className="min-w-0 flex-1">
             {!last ? (
               <>
@@ -184,7 +231,8 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
               </>
             ) : last.ok ? (
               <>
-                <strong>Last backup {last.ago}</strong>, {kb(last.size)}, {last.uploaded ? `copied to ${last.uploaded}` : "on this server only"}.
+                <strong>Last backup {last.ago}</strong>, {kb(last.size)},{" "}
+                {last.uploaded ? `copied to ${last.uploaded}` : "on this server only"}.
               </>
             ) : (
               <>
@@ -206,7 +254,10 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            form.put(urls.backup, { preserveScroll: true, onSuccess: () => form.setData((d) => ({ ...d, secret: "", drive_token: "" })) });
+            form.put(urls.backup, {
+              preserveScroll: true,
+              onSuccess: () => form.setData((d) => ({ ...d, secret: "", drive_token: "" })),
+            });
           }}
         >
           <fieldset className="grid gap-2">
@@ -219,7 +270,14 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
               ] as const
             ).map(([v, l]) => (
               <label key={v} className="flex items-center gap-2 text-sm">
-                <input type="radio" name="dest" value={v} checked={form.data.dest === v} onChange={() => form.setData("dest", v)} className="size-4 accent-primary" />
+                <input
+                  type="radio"
+                  name="dest"
+                  value={v}
+                  checked={form.data.dest === v}
+                  onChange={() => form.setData("dest", v)}
+                  className="size-4 accent-primary"
+                />
                 {l}
               </label>
             ))}
@@ -236,19 +294,52 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
                 </NativeSelect>
               </Field>
               {form.data.provider !== "AWS" && (
-                <Field label="Endpoint" htmlFor="b-endpoint" hint="R2: on the bucket's Settings page in Cloudflare." error={form.errors.endpoint}>
-                  <Input id="b-endpoint" spellCheck={false} placeholder="https://<account id>.r2.cloudflarestorage.com" value={form.data.endpoint} onChange={set("endpoint")} />
+                <Field
+                  label="Endpoint"
+                  htmlFor="b-endpoint"
+                  hint="R2: on the bucket's Settings page in Cloudflare."
+                  error={form.errors.endpoint}
+                >
+                  <Input
+                    id="b-endpoint"
+                    spellCheck={false}
+                    placeholder="https://<account id>.r2.cloudflarestorage.com"
+                    value={form.data.endpoint}
+                    onChange={set("endpoint")}
+                  />
                 </Field>
               )}
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Bucket" htmlFor="b-bucket" error={form.errors.bucket}>
-                  <Input id="b-bucket" spellCheck={false} placeholder="perfwatch-backups" value={form.data.bucket} onChange={set("bucket")} />
+                  <Input
+                    id="b-bucket"
+                    spellCheck={false}
+                    placeholder="perfwatch-backups"
+                    value={form.data.bucket}
+                    onChange={set("bucket")}
+                  />
                 </Field>
                 <Field label="Folder in the bucket" htmlFor="b-path" error={form.errors.path}>
-                  <Input id="b-path" spellCheck={false} placeholder="optional" value={form.data.path} onChange={set("path")} />
+                  <Input
+                    id="b-path"
+                    spellCheck={false}
+                    placeholder="optional"
+                    value={form.data.path}
+                    onChange={set("path")}
+                  />
                 </Field>
-                <Field label={form.data.provider === "AWS" ? "Region (required)" : "Region"} htmlFor="b-region" error={form.errors.region}>
-                  <Input id="b-region" spellCheck={false} placeholder={form.data.provider === "AWS" ? "eu-west-2" : "R2: auto"} value={form.data.region} onChange={set("region")} />
+                <Field
+                  label={form.data.provider === "AWS" ? "Region (required)" : "Region"}
+                  htmlFor="b-region"
+                  error={form.errors.region}
+                >
+                  <Input
+                    id="b-region"
+                    spellCheck={false}
+                    placeholder={form.data.provider === "AWS" ? "eu-west-2" : "R2: auto"}
+                    value={form.data.region}
+                    onChange={set("region")}
+                  />
                 </Field>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -268,10 +359,14 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
               </div>
               <Hint>
                 {form.data.provider === "AWS" ? (
-                  <>Amazon S3: create the bucket first and use an IAM user whose policy covers just that bucket. The region is where the bucket lives, e.g. eu-west-2. No endpoint is needed.</>
+                  <>
+                    Amazon S3: create the bucket first and use an IAM user whose policy covers just that bucket. The
+                    region is where the bucket lives, e.g. eu-west-2. No endpoint is needed.
+                  </>
                 ) : (
                   <>
-                For R2: create the bucket, then <strong>Manage API tokens → Create API token</strong> with <strong>Object Read &amp; Write</strong> on just that bucket.
+                    For R2: create the bucket, then <strong>Manage API tokens → Create API token</strong> with{" "}
+                    <strong>Object Read &amp; Write</strong> on just that bucket.
                   </>
                 )}
               </Hint>
@@ -290,8 +385,9 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
                     <a className={ext} href="https://rclone.org/install/" target="_blank" rel="noopener">
                       rclone <ExternalLink className="size-3" />
                     </a>{" "}
-                    (on a Mac: <Code>brew install rclone</Code>) and run <Code>rclone authorize drive</Code>. Sign in to the Google account the backups should go to, then paste
-                    everything it prints between the lines. This gives PerfWatch access to that Google Drive, so a separate account just for backups is safest.
+                    (on a Mac: <Code>brew install rclone</Code>) and run <Code>rclone authorize drive</Code>. Sign in to
+                    the Google account the backups should go to, then paste everything it prints between the lines. This
+                    gives PerfWatch access to that Google Drive, so a separate account just for backups is safest.
                   </>
                 }
               >
@@ -300,18 +396,34 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
                   rows={3}
                   spellCheck={false}
                   className="font-mono text-xs"
-                  placeholder={backup.hasDriveToken ? "Saved. Paste a new one only to replace it." : '{"access_token":"…","refresh_token":"…",…}'}
+                  placeholder={
+                    backup.hasDriveToken
+                      ? "Saved. Paste a new one only to replace it."
+                      : '{"access_token":"…","refresh_token":"…",…}'
+                  }
                   value={form.data.drive_token}
                   onChange={set("drive_token")}
                 />
               </Field>
               <Field label="Folder" htmlFor="b-folder" error={form.errors.drive_folder} className="max-w-sm">
-                <Input id="b-folder" spellCheck={false} placeholder="PerfWatch backups" value={form.data.drive_folder} onChange={set("drive_folder")} />
+                <Input
+                  id="b-folder"
+                  spellCheck={false}
+                  placeholder="PerfWatch backups"
+                  value={form.data.drive_folder}
+                  onChange={set("drive_folder")}
+                />
               </Field>
             </div>
           )}
 
-          <Field label="Keep the last" htmlFor="b-keep" hint="backups (one a night)" error={form.errors.keep} className="max-w-40">
+          <Field
+            label="Keep the last"
+            htmlFor="b-keep"
+            hint="backups (one a night)"
+            error={form.errors.keep}
+            className="max-w-40"
+          >
             <Input id="b-keep" type="number" min={1} max={60} value={form.data.keep} onChange={set("keep")} />
           </Field>
           <div className="flex flex-wrap items-center gap-3">
@@ -370,20 +482,35 @@ function Email({ mail, mailEnv, urls }: Props) {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => form.setData((d) => ({ ...d, host: "smtp.resend.com", port: "465", encryption: "ssl", username: "resend" }))}
+            onClick={() =>
+              form.setData((d) => ({
+                ...d,
+                host: "smtp.resend.com",
+                port: "465",
+                encryption: "ssl",
+                username: "resend",
+              }))
+            }
           >
             Resend
           </Button>
         </div>
         {form.data.host.trim() === "smtp.resend.com" && (
           <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
-            <strong>Resend:</strong> paste an API key from resend.com → API Keys as the password (sending access is enough). The From address must be on a
-            domain you’ve verified in Resend → Domains, or Resend rejects the email.
+            <strong>Resend:</strong> paste an API key from resend.com → API Keys as the password (sending access is
+            enough). The From address must be on a domain you’ve verified in Resend → Domains, or Resend rejects the
+            email.
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-[1fr_7rem_11rem]">
           <Field label="SMTP server" htmlFor="m-host" error={form.errors.host}>
-            <Input id="m-host" spellCheck={false} placeholder="smtp.postmarkapp.com" value={form.data.host} onChange={set("host")} />
+            <Input
+              id="m-host"
+              spellCheck={false}
+              placeholder="smtp.postmarkapp.com"
+              value={form.data.host}
+              onChange={set("host")}
+            />
           </Field>
           <Field label="Port" htmlFor="m-port" error={form.errors.port}>
             <Input id="m-port" type="number" placeholder="587" value={form.data.port} onChange={set("port")} />
@@ -398,7 +525,13 @@ function Email({ mail, mailEnv, urls }: Props) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Username" htmlFor="m-user" error={form.errors.username}>
-            <Input id="m-user" autoComplete="off" spellCheck={false} value={form.data.username} onChange={set("username")} />
+            <Input
+              id="m-user"
+              autoComplete="off"
+              spellCheck={false}
+              value={form.data.username}
+              onChange={set("username")}
+            />
           </Field>
           <Field label="Password" htmlFor="m-pass" error={form.errors.password}>
             <Input
@@ -413,7 +546,13 @@ function Email({ mail, mailEnv, urls }: Props) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="From address" htmlFor="m-from" error={form.errors.from_address}>
-            <Input id="m-from" type="email" placeholder="perfwatch@yourcompany.com" value={form.data.from_address} onChange={set("from_address")} />
+            <Input
+              id="m-from"
+              type="email"
+              placeholder="perfwatch@yourcompany.com"
+              value={form.data.from_address}
+              onChange={set("from_address")}
+            />
           </Field>
           <Field label="From name" htmlFor="m-name" error={form.errors.from_name}>
             <Input id="m-name" placeholder="PerfWatch" value={form.data.from_name} onChange={set("from_name")} />
@@ -424,7 +563,14 @@ function Email({ mail, mailEnv, urls }: Props) {
             Save
           </Button>
           {configured && (
-            <ConfirmAction url={urls.mail} method="put" data={{ remove: 1 }} title="Remove the email settings?" description="The weekly email stops until email is set up again." size="default">
+            <ConfirmAction
+              url={urls.mail}
+              method="put"
+              data={{ remove: 1 }}
+              title="Remove the email settings?"
+              description="The weekly email stops until email is set up again."
+              size="default"
+            >
               Remove
             </ConfirmAction>
           )}
@@ -472,9 +618,9 @@ function Webhook({ webhook, urls }: Props) {
           error={form.errors.url}
           hint={
             <>
-              Slack: create an app with an incoming webhook for the channel (api.slack.com/apps → Incoming Webhooks). Teams: in the channel, ⋯ → Workflows →
-              “Post to a channel when a webhook request is received”, then copy the URL it gives. Discord’s channel webhooks work too. PerfWatch posts a
-              hello when you save, to check it.
+              Slack: create an app with an incoming webhook for the channel (api.slack.com/apps → Incoming Webhooks).
+              Teams: in the channel, ⋯ → Workflows → “Post to a channel when a webhook request is received”, then copy
+              the URL it gives. Discord’s channel webhooks work too. PerfWatch posts a hello when you save, to check it.
             </>
           }
         >
@@ -497,7 +643,14 @@ function Webhook({ webhook, urls }: Props) {
               <PostButton url={urls.webhookTest} size="default">
                 Send a test message
               </PostButton>
-              <ConfirmAction url={urls.webhook} method="put" data={{ remove: 1 }} title="Remove the webhook?" description="Alerts stop going to the channel. Emails carry on." size="default">
+              <ConfirmAction
+                url={urls.webhook}
+                method="put"
+                data={{ remove: 1 }}
+                title="Remove the webhook?"
+                description="Alerts stop going to the channel. Emails carry on."
+                size="default"
+              >
                 Remove
               </ConfirmAction>
             </>
@@ -562,12 +715,14 @@ function LabThrottling({ lab, urls }: Props) {
           ))}
         </fieldset>
         <Hint>
-          Each lab run records how it was throttled. Lab alerts and staging checks only compare runs made the same way, so after a change they wait
-          until a few new runs are in, and the lab score charts mark where it changed. Budgets are fixed limits, so you may want to review them.
+          Each lab run records how it was throttled. Lab alerts and staging checks only compare runs made the same way,
+          so after a change they wait until a few new runs are in, and the lab score charts mark where it changed.
+          Budgets are fixed limits, so you may want to review them.
           {!lab.saved && (
             <>
               {" "}
-              Until this is saved, <Code>LAB_THROTTLING</Code> in the server's .env decides ({lab.env === "devtools" ? "applied" : "simulated"}).
+              Until this is saved, <Code>LAB_THROTTLING</Code> in the server's .env decides (
+              {lab.env === "devtools" ? "applied" : "simulated"}).
             </>
           )}
         </Hint>
@@ -595,8 +750,11 @@ function SignInSecurity({ security, urls }: Props) {
           onChange={(v) => router.put(urls.security, { require_two_factor: v ? 1 : 0 }, { preserveScroll: true })}
           hint={
             <>
-              People who sign in with a password and haven't set it up are sent to their account page to do so before they can use PerfWatch. AI assistant tokens aren't affected.
-              {!security.requireTwoFactor && !security.mine && " You'd be asked too: set yours up first on your account page so you don't have to do it in a hurry."}
+              People who sign in with a password and haven't set it up are sent to their account page to do so before
+              they can use PerfWatch. AI assistant tokens aren't affected.
+              {!security.requireTwoFactor &&
+                !security.mine &&
+                " You'd be asked too: set yours up first on your account page so you don't have to do it in a hurry."}
             </>
           }
         >
@@ -654,4 +812,3 @@ function SiteKeys({ sites, urls }: Props) {
     </Section>
   );
 }
-

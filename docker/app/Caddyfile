@@ -1,0 +1,61 @@
+# PerfWatch's Caddyfile: FrankenPHP's own, with Laravel in worker mode
+# (Laravel Octane). Each PHP worker boots the app once and then serves
+# requests from memory, keeping its Redis, Postgres and ClickHouse
+# connections open, instead of starting Laravel again for every beacon.
+#
+# SERVER_NAME says which addresses to serve: ":8080" by default, and
+# docker-compose.prod.yml sets the domain (HTTPS) or ":80" plus ":8080".
+# PHP_WORKERS sets how many workers run; 0 means FrankenPHP's own default
+# (twice the CPU count). Each worker restarts after MAX_REQUESTS requests
+# (default 1000), so slow memory growth never adds up.
+#
+# A request holds a PHP thread while its body arrives, so clients that send
+# slowly could tie up every thread and stall the app. So headers and bodies
+# must each arrive within 10 seconds (a stall lasts at most that long; a 20 MB
+# sitemap upload needs about 16 Mbit/s up, and gzipped sitemaps are far smaller),
+# PHP may add threads beyond the workers when they're all busy
+# (PHP_MAX_THREADS, default "auto": as many as memory allows), and a beacon
+# may be at most 64 KB.
+{
+	skip_install_trust
+
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+		}
+	}
+
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		max_threads {$PHP_MAX_THREADS:auto}
+		worker {
+			file /app/public/frankenphp-worker.php
+			num {$PHP_WORKERS:0}
+		}
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$CADDY_EXTRA_CONFIG}
+
+{$SERVER_NAME::8080} {
+	root {$SERVER_ROOT:/app/public}
+	encode zstd br gzip
+
+	@beacon path /api/beacon
+	request_body @beacon {
+		max_size 64KB
+	}
+
+	{$CADDY_SERVER_EXTRA_DIRECTIVES}
+
+	php_server {
+		index frankenphp-worker.php
+		try_files {path} frankenphp-worker.php
+	}
+}
+
+# Extra site blocks, as in the FrankenPHP base image.
+import Caddyfile.d/*.caddyfile
