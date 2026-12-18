@@ -7,6 +7,7 @@ use App\Support\BeaconRow;
 use App\Support\ClickHouse;
 use App\Support\DemoLab;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 
 class Demo extends Command
 {
@@ -159,6 +160,7 @@ class Demo extends Command
         [$labRuns, $labDebug] = DemoLab::rows($site->id, $base, (int) ($now / 1000));
         $ch->insert('lab_runs', $labRuns);
         $ch->insert('lab_debug', $labDebug);
+        $this->uptime($site, $ch, (int) ($now / 1000));
         if ($seeded) {
             mt_srand(); // Back to unpredictable numbers for whatever runs next.
         }
@@ -166,6 +168,50 @@ class Demo extends Command
         $this->info(sprintf('Demo shop (site #%d) now has %d page views over 28 days. Open the dashboard to explore.', $site->id, $made));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * 30 days of uptime checks with two outages and one blip. Running the command again only adds
+     * what's new since the last check. The checks stay turned off: the address isn't real, so
+     * checking it would report the shop as down.
+     */
+    private function uptime(Site $site, ClickHouse $ch, int $now): void
+    {
+        if ($site->uptime_enabled) {
+            return;
+        }
+        $step = 300;
+        // Failed checks, counted back from now: 20 minutes two days ago, one blip, and 45 minutes just after v2.3.0.
+        $failed = fn (int $ago) => match (true) {
+            $ago >= 576 && $ago < 580 => [503, 'HTTP 503 Service Unavailable'],
+            $ago === 1200 => [0, 'Timed out after 15 seconds'],
+            $ago >= 3700 && $ago < 3709 => [502, 'HTTP 502 Bad Gateway'],
+            default => null,
+        };
+        $last = $site->uptime_checked_at?->getTimestamp() ?? 0;
+        $upSince = $site->uptime_changed_at?->getTimestamp();
+        $rows = [];
+        for ($ago = intdiv(30 * 86400, $step) - 1; $ago >= 0; $ago--) {
+            $t = $now - $ago * $step;
+            if ($t < $last + $step) {
+                continue;
+            }
+            $fail = $failed($ago);
+            $upSince ??= $t;
+            if (! $fail && $failed($ago + 1) && $failed($ago + 2)) {
+                $upSince = $t;
+            }
+            // Slower in the evening, when the shop is busiest, with the odd slow answer.
+            $ms = 220 + (int) (90 * sin(($t % 86400) / 86400 * 2 * M_PI - M_PI * 5 / 6)) + mt_rand(-40, 60) + (mt_rand(1, 60) === 1 ? mt_rand(300, 1200) : 0);
+            $rows[] = ['site_id' => $site->id, 'checked_at' => gmdate('Y-m-d H:i:s', $t), 'ok' => $fail ? 0 : 1,
+                'status' => $fail[0] ?? 200, 'ms' => $fail ? null : $ms, 'error' => $fail[1] ?? ''];
+        }
+        if (! $rows) {
+            return;
+        }
+        $ch->insert('uptime_checks', $rows);
+        $site->forceFill(['uptime_interval' => 5, 'uptime_state' => 'up', 'uptime_fails' => 0, 'uptime_error' => null,
+            'uptime_checked_at' => Carbon::createFromTimestampUTC($now), 'uptime_changed_at' => Carbon::createFromTimestampUTC($upSince)])->save();
     }
 
     /** Two brand fonts; the bold one has no preload so it often lands after the first paint. */

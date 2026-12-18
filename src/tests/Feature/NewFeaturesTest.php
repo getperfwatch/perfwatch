@@ -110,6 +110,24 @@ class NewFeaturesTest extends TestCase
         $this->assertTrue($due->fresh()->uptime_checked_at->gt(now()->subMinute()));
     }
 
+    public function test_the_demo_site_has_uptime_history_without_being_checked(): void
+    {
+        $site = $this->demoSite(50);
+        $this->assertFalse((bool) $site->uptime_enabled);
+        $this->assertSame('up', $site->uptime_state);
+        $r = Uptime::report($site, '7d');
+        $this->assertGreaterThanOrEqual(167, count($r['series']));
+        $this->assertGreaterThan(0, array_sum(array_column($r['series'], 'failed')));
+        $this->assertSame([4, 9], array_column($r['outages'], 'checks'), 'the single failed check is a blip, not an outage');
+        $this->assertSame($r['outages'][0]['end'], $site->uptime_changed_at->format('Y-m-d H:i:s'));
+
+        // Running it again adds page views but doesn't repeat the checks.
+        $count = fn () => self::clickhouse("SELECT count(), uniqExact(checked_at) FROM uptime_checks WHERE site_id = {$site->id} FORMAT TSV");
+        $this->assertSame("8640\t8640\n", $count());
+        $this->demoSite(50);
+        $this->assertSame("8640\t8640\n", $count());
+    }
+
     public function test_uptime_checks_record_the_response_time(): void
     {
         Http::fake(['*' => Http::response('ok', 200)]);
