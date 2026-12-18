@@ -2,7 +2,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } 
 import { router, usePage } from "@inertiajs/react";
 import { AppShell } from "@/layouts/AppShell";
 import { AppLink } from "@/components/app-link";
-import { ChartFrame, TipBox, TipRow } from "@/components/chart-kit";
+import { ChartFrame, TipBox, TipRow, passBand } from "@/components/chart-kit";
 import { Code, Empty, Hint, PostButton, Section, Tag } from "@/components/kit";
 import { RatingPill } from "@/components/rating";
 import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
@@ -202,7 +202,7 @@ function OriginHistory({ history, device }: { history: History[]; device: string
             ]),
           ]}
         >
-          <ChartContainer config={config} className="aspect-auto h-60 w-full">
+          <ChartContainer config={config} className="aspect-auto h-72 w-full">
             <LineChart data={rows} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} />
               <XAxis
@@ -220,6 +220,7 @@ function OriginHistory({ history, device }: { history: History[]; device: string
                 tickLine={false}
                 axisLine={false}
               />
+              {passBand(75)}
               <ReferenceLine y={75} stroke="var(--good)" strokeDasharray="4 3" strokeOpacity={0.8} />
               {CORE.map((m) => (
                 <Line

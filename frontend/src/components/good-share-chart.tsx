@@ -3,6 +3,7 @@ import { router } from "@inertiajs/react";
 import { ReferenceLine, Tooltip as RechartsTooltip, usePlotArea, useXAxisScale, useYAxisScale } from "recharts";
 import { Download, Table2 } from "lucide-react";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import { passBand } from "@/components/chart-kit";
 
 const { Area, XAxis, YAxis, Grid } = EvilAreaChart;
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
@@ -186,6 +187,7 @@ export function GoodShareChart({
           <Grid />
           <XAxis dataKey="t" tickFormatter={shortLabel} minTickGap={24} />
           <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v: number) => `${v}%`} width={40} />
+          {passBand(75)}
           <ReferenceLine
             y={75}
             stroke="var(--muted-foreground)"

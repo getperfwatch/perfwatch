@@ -9,7 +9,9 @@ import {
   TipBox,
   TipRow,
   markerLines,
+  ratingBands,
   ratingFill,
+  ratingSwatch,
   useDrill,
 } from "@/components/chart-kit";
 import { Code, Empty, Hint, Section, Tag } from "@/components/kit";
@@ -249,6 +251,9 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
       }),
     [trend, previousTrend, metric],
   );
+  // The axis always reaches a fifth past the poor threshold, so all three bands show and a good line sits
+  // visibly far from poor; values above that stretch it further, plus 10%. The bands stop at the same top.
+  const top = Math.max(poorT * 1.2, ...data.flatMap((d) => [(d.p75 ?? 0) * 1.1, (d.prev ?? 0) * 1.1]));
   if (!data.length) return <Empty>No page views in this period yet.</Empty>;
   const times = data.map((d) => d.t);
   const hasPrev = data.some((d) => d.prev !== null);
@@ -259,8 +264,8 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
   };
   const shareConfig: ChartConfig = {
     good: { label: "Good", color: "var(--good)" },
-    ni: { label: "Needs improvement", color: "var(--ni)" },
-    poor: { label: "Poor", color: "var(--poor)" },
+    ni: { label: "Needs improvement", color: "var(--ni)", icon: ratingSwatch("share", "ni") },
+    poor: { label: "Poor", color: "var(--poor)", icon: ratingSwatch("share", "poor") },
   };
   const onClick = (s: { activeTooltipIndex?: unknown } | null) => drill(data[Number(s?.activeTooltipIndex)]?.t);
   const pct = (v: number | null) => (v == null ? null : `${Math.round(v)}%`);
@@ -282,7 +287,7 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
     >
       <ChartContainer
         config={lineConfig}
-        className="aspect-auto h-60 w-full"
+        className="aspect-auto h-80 w-full"
         style={drillable ? { cursor: "zoom-in" } : undefined}
       >
         <LineChart
@@ -298,8 +303,9 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
             tickLine={false}
             axisLine={false}
             tickFormatter={(v: number) => axis(metric, v)}
-            domain={[0, (max: number) => Math.max(max, goodT) * 1.1]}
+            domain={[0, top]}
           />
+          {ratingBands(goodT, poorT, { top })}
           <ReferenceLine
             y={goodT}
             stroke="var(--good)"
@@ -373,7 +379,7 @@ function OverTime({ metric, trend, previousTrend, thresholds, deploys, filters, 
       </ChartContainer>
       <ChartContainer
         config={shareConfig}
-        className="aspect-auto h-40 w-full"
+        className="aspect-auto h-48 w-full"
         style={drillable ? { cursor: "zoom-in" } : undefined}
       >
         <BarChart

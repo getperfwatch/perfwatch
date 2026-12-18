@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { router } from "@inertiajs/react";
-import { ReferenceLine } from "recharts";
+import { ReferenceArea, ReferenceLine } from "recharts";
 import { Download, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -90,6 +90,58 @@ export function ChartFrame<T>({
   );
 }
 
+/**
+ * Soft good / needs-improvement / poor bands behind a chart's lines, from a metric's two thresholds.
+ * Lower is better unless higherIsBetter (scores, shares). The bands are only a backdrop: the dashed
+ * threshold lines, their labels and the tooltip ratings still say it without colour.
+ * Call as a function inside a chart, before the lines, so Recharts sees the areas and draws them underneath.
+ * Every band needs both edges (Recharts runs an open edge to the bottom, not the top): `top` is the
+ * axis maximum, or any value above it, since the bands are clipped to the plot.
+ */
+export function ratingBands(good: number, poor: number, { higherIsBetter = false, top = 1e9 } = {}) {
+  const zones: [string, number, number][] = higherIsBetter
+    ? [
+        ["poor", 0, poor],
+        ["ni", poor, good],
+        ["good", good, top],
+      ]
+    : [
+        ["good", 0, good],
+        ["ni", good, poor],
+        ["poor", poor, top],
+      ];
+  return zones
+    .map(([r, y1, y2]) => [r, y1, Math.min(y2, top)] as const)
+    .filter(([, y1, y2]) => y2 > y1)
+    .map(([r, y1, y2]) => (
+      <ReferenceArea
+        key={`band-${r}`}
+        y1={y1}
+        y2={y2}
+        fill={`var(--${r})`}
+        fillOpacity={0.09}
+        strokeOpacity={0}
+        ifOverflow="hidden"
+        aria-hidden
+      />
+    ));
+}
+
+/** A soft "good" tint above a pass line, for charts of the share of good visits (75% passes) up to 100%. */
+export function passBand(at: number, top = 100) {
+  return (
+    <ReferenceArea
+      y1={at}
+      y2={top}
+      fill="var(--good)"
+      fillOpacity={0.09}
+      strokeOpacity={0}
+      ifOverflow="hidden"
+      aria-hidden
+    />
+  );
+}
+
 /** Release (solid) and note (dashed, ✎) markers. Call as a function inside a chart so Recharts sees the lines. */
 export function markerLines(markers: Marker[], times: string[]) {
   // A marker sits on the slot it falls in; on a category axis it must match a label exactly.
@@ -147,6 +199,20 @@ export function RatingPatterns({ prefix }: { prefix: string }) {
       </pattern>
     </defs>
   );
+}
+
+/**
+ * A legend square for a rating, painted with the chart's own fill. The shared legend paints squares with a CSS
+ * background, which can't use an SVG pattern, so "needs improvement" and "poor" came out blank; give these as a
+ * ChartConfig icon instead. The prefix must match the RatingPatterns in the same chart.
+ */
+export function ratingSwatch(prefix: string, r: string) {
+  const Swatch = () => (
+    <svg aria-hidden width={8} height={8} style={{ width: 8, height: 8 }} className="shrink-0">
+      <rect width={8} height={8} rx={2} fill={ratingFill(prefix, r)} />
+    </svg>
+  );
+  return Swatch;
 }
 
 export const ratingFill = (prefix: string, r: string) =>
