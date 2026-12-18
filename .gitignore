@@ -6,6 +6,8 @@ backups/
 deploy/target
 .idea/
 docker-compose.override.yml
+# Written at build time (git describe), read by the Upgrade page
+src/VERSION
 
 # Design notes stay local
 docs/plans/

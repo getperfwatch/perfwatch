@@ -57,3 +57,8 @@ Schedule::command('perf:send-reports')->everyFiveMinutes()->withoutOverlapping(1
 Schedule::command('perf:geoip --if-stale')->hourlyAt(41)->withoutOverlapping()->runInBackground();
 
 Schedule::command('perf:prune-audit')->dailyAt('03:11')->withoutOverlapping();
+
+// Ask GitHub once a day whether a newer PerfWatch is out, for the admin Upgrade page. UPDATE_CHECK=false turns it off.
+if (config('perf.update_check')) {
+    Schedule::command('perf:check-release')->dailyAt('06:23')->withoutOverlapping()->runInBackground();
+}

@@ -1,8 +1,9 @@
 import { useId, useState } from "react";
 import { Link, router } from "@inertiajs/react";
-import { Check, Link2, ListFilter, X } from "lucide-react";
+import { Check, Layers, Link2, ListFilter, Monitor, Smartphone, Tablet, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { filterQuery, withFilters } from "@/lib/filters";
 import { valueName } from "@/lib/fmt";
 import type { FilterProps } from "@/lib/types";
@@ -21,8 +22,15 @@ const DIMENSIONS: [string, string][] = [
   ["cache", "Any cache state"],
 ];
 
-/** Always shown; the rest sit behind "More filters" until used. */
+/** Always shown; the rest sit behind "More filters" until used. Device is buttons, not a dropdown. */
 const PRIMARY = ["device", "type"];
+
+/** Devices in a fixed order, so the buttons don't move about as data comes and goes. */
+const DEVICES: [string, string, LucideIcon][] = [
+  ["mobile", "Mobile", Smartphone],
+  ["tablet", "Tablet", Tablet],
+  ["desktop", "Desktop", Monitor],
+];
 const MORE_KEY = "pw.morefilters";
 
 /** The site's own dimensions (PerfWatch.dimension), which arrive as "dim.plan" keys in the options. */
@@ -93,33 +101,44 @@ export function FilterBar({ filters: f, path }: { filters: FilterProps; path: st
           </SelectContent>
         </Select>
 
-        {shown.map(([key, all]) => {
-          const values = f.options[key] ?? [];
-          const current = f.active[key];
-          const list = current !== undefined && !values.includes(current) ? [...values, current] : values;
-          return (
-            <Select key={key} value={current ?? ALL} onValueChange={(v) => go({ [key]: v === ALL ? null : v })}>
-              <SelectTrigger
-                size="sm"
-                aria-labelledby={`${uid}-${key} ${uid}-${key}-v`}
-                className={cn(current !== undefined && "border-primary/40 font-medium")}
-              >
-                <span id={`${uid}-${key}`} className="sr-only">
-                  {f.labels[key]}
-                </span>
-                <SelectValue id={`${uid}-${key}-v`} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{all}</SelectItem>
-                {list.map((v) => (
-                  <SelectItem key={v} value={v}>
-                    {valueName(key, v)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          );
-        })}
+        {shown.some(([key]) => key === "device") && (
+          <DeviceToggle
+            values={f.options.device ?? []}
+            current={f.active.device}
+            label={f.labels.device ?? "Device"}
+            onChange={(v) => go({ device: v })}
+          />
+        )}
+
+        {shown
+          .filter(([key]) => key !== "device")
+          .map(([key, all]) => {
+            const values = f.options[key] ?? [];
+            const current = f.active[key];
+            const list = current !== undefined && !values.includes(current) ? [...values, current] : values;
+            return (
+              <Select key={key} value={current ?? ALL} onValueChange={(v) => go({ [key]: v === ALL ? null : v })}>
+                <SelectTrigger
+                  size="sm"
+                  aria-labelledby={`${uid}-${key} ${uid}-${key}-v`}
+                  className={cn(current !== undefined && "border-primary/40 font-medium")}
+                >
+                  <span id={`${uid}-${key}`} className="sr-only">
+                    {f.labels[key]}
+                  </span>
+                  <SelectValue id={`${uid}-${key}-v`} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{all}</SelectItem>
+                  {list.map((v) => (
+                    <SelectItem key={v} value={v}>
+                      {valueName(key, v)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          })}
 
         {secondary.length > hiddenActive && (
           <Button variant="ghost" size="sm" className="text-muted-foreground" aria-expanded={more} onClick={toggleMore}>
@@ -155,15 +174,17 @@ export function FilterBar({ filters: f, path }: { filters: FilterProps; path: st
               remove={`Back to ${f.ranges.find((r) => r.value === f.range)?.label.toLowerCase()}`}
             />
           )}
-          {active.map(([k, v]) => (
-            <Chip
-              key={k}
-              label={f.labels[k] ?? k}
-              value={valueName(k, v)}
-              href={withFilters(path, f, { [k]: null })}
-              remove={`Remove ${f.labels[k] ?? k} filter`}
-            />
-          ))}
+          {active
+            .filter(([k]) => k !== "device")
+            .map(([k, v]) => (
+              <Chip
+                key={k}
+                label={f.labels[k] ?? k}
+                value={valueName(k, v)}
+                href={withFilters(path, f, { [k]: null })}
+                remove={`Remove ${f.labels[k] ?? k} filter`}
+              />
+            ))}
           {active.length > 1 && (
             <Link
               href={withFilters(path, { ...f, active: {}, window: null })}
@@ -176,6 +197,50 @@ export function FilterBar({ filters: f, path }: { filters: FilterProps; path: st
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * All / Mobile / Tablet / Desktop as one row of buttons, so the device in view is always visible and one click
+ * away. A radio group to assistive tech (Radix ToggleGroup, arrow keys move between them).
+ */
+function DeviceToggle({
+  values,
+  current,
+  label,
+  onChange,
+}: {
+  values: string[];
+  current: string | undefined;
+  label: string;
+  onChange: (v: string | null) => void;
+}) {
+  const known = DEVICES.filter(([v]) => values.includes(v) || v === current);
+  // On a phone: words only and tighter, so all four fit a 320px screen without sideways scrolling.
+  const item =
+    "max-sm:px-2 max-sm:text-xs max-sm:[&_svg]:hidden data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90";
+  return (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      className="max-w-full flex-wrap"
+      aria-label={label}
+      value={current ?? ALL}
+      // Clicking the button that's already on sends "": stay where we are.
+      onValueChange={(v) => v && v !== (current ?? ALL) && onChange(v === ALL ? null : v)}
+    >
+      <ToggleGroupItem value={ALL} className={item}>
+        <Layers aria-hidden />
+        All devices
+      </ToggleGroupItem>
+      {known.map(([v, name, Icon]) => (
+        <ToggleGroupItem key={v} value={v} className={item}>
+          <Icon aria-hidden />
+          {name}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }
 

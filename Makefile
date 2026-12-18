@@ -7,7 +7,12 @@ demo:           ## Install and load a demo site with synthetic data
 	./install.sh --demo
 
 up:
-	docker compose up -d --build
+	@# The version shown in the sidebar and on the Upgrade page: 1.2.3, or 1.2.3-4-gabc1234 for commits after it
+	@# (full release tags only, not the moving v1 tag).
+	git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always 2>/dev/null | sed 's/^v//' > src/VERSION || true
+	@# Not "up --build": app and scheduler share an image, and building it for both at once fails on a first build ("already exists").
+	docker compose build app lab-worker
+	docker compose up -d
 
 down:
 	docker compose down

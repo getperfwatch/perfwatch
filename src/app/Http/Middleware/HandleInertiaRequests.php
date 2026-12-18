@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Brand;
 use App\Support\Ingest;
+use App\Support\Releases;
 use App\Support\SystemStatus;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -33,6 +34,10 @@ class HandleInertiaRequests extends Middleware
             'ingest' => fn () => $request->user() ? Ingest::status() : null,
             // Admins get a dot in the sidebar that links to the status page when something needs a look.
             'health' => fn () => $request->user()?->isAdmin() ? ['level' => SystemStatus::level(), 'url' => route('status', [], false)] : null,
+            // Admins get a badge in the sidebar when a newer release is out.
+            'update' => fn () => $request->user()?->isAdmin() ? ['available' => (bool) rescue(fn () => Releases::updateAvailable(), false, false), 'url' => route('upgrade', [], false)] : null,
+            // Signed-in users see which version this is at the foot of the sidebar; never on shared or public views.
+            'appVersion' => fn () => $request->user() ? Releases::current() : null,
             // App-wide pages, for the user menu and the pages outside a site.
             'nav' => fn () => $request->user() ? [
                 'sites' => route('sites', [], false),
@@ -40,6 +45,7 @@ class HandleInertiaRequests extends Middleware
                 'users' => route('users', [], false),
                 'appSettings' => route('settings', [], false),
                 'audit' => route('audit', [], false),
+                'upgrade' => route('upgrade', [], false),
                 'newSite' => route('site.create', [], false),
                 'logout' => route('logout', [], false),
             ] : null,

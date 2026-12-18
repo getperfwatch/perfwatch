@@ -49,6 +49,7 @@ export type Nav = {
   users: string;
   appSettings: string;
   audit: string;
+  upgrade: string;
   newSite: string;
   logout: string;
 };
@@ -103,6 +104,10 @@ export type SharedProps = {
   ingest: Ingest | null;
   /** Overall system status for admins (sidebar link); null for everyone else. */
   health: { level: HealthLevel; url: string } | null;
+  /** Admins: whether a newer PerfWatch release is out (sidebar badge); null for everyone else. */
+  update: { available: boolean; url: string } | null;
+  /** This install's version (1.4.4, 1.4.4-3-gabc1234 after it, or dev) for signed-in users; null for everyone else. */
+  appVersion: string | null;
   nav: Nav | null;
   errors: Record<string, string>;
 };

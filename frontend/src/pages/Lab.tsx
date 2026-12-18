@@ -4,7 +4,7 @@ import { Download, ExternalLink, Film } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePage } from "@inertiajs/react";
 import { AppShell } from "@/layouts/AppShell";
-import { ChartFrame, TipBox, TipRow, markerLines } from "@/components/chart-kit";
+import { ChartFrame, TipBox, TipRow, markerLines, ratingBands } from "@/components/chart-kit";
 import { Empty, Hint, PostButton, Section, Tag } from "@/components/kit";
 import { homeLabel } from "@/components/tables";
 import { LowSample, RatingPill, SHAPE, TEXT } from "@/components/rating";
@@ -619,7 +619,7 @@ function ScoreHistory({ rows, deploys, title }: { rows: Score[]; deploys: Marker
         },
       ]}
     >
-      <ChartContainer config={config} className="aspect-auto h-52 w-full">
+      <ChartContainer config={config} className="aspect-auto h-64 w-full">
         <LineChart data={rows} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis
@@ -630,6 +630,8 @@ function ScoreHistory({ rows, deploys, title }: { rows: Score[]; deploys: Marker
             minTickGap={24}
           />
           <YAxis width={32} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} />
+          {/* Lighthouse's own score colours: 90 and up good, 50 to 89 needs improvement, under 50 poor. */}
+          {ratingBands(90, 50, { higherIsBetter: true, top: 100 })}
           {markerLines(deploys, times)}
           {switches.map((r) => (
             <ReferenceLine

@@ -95,6 +95,7 @@ set_env APP_ENV "production"
 set_env APP_DEBUG "false"
 # Plain "docker compose ..." commands then use the same files as this script.
 set_env COMPOSE_FILE "$(IFS=:; echo "${files[*]}")"
+set_env PERFWATCH_INSTALL setup-server   # the Upgrade page shows this way of updating first
 # Backups in ./backups on the server's disk, whichever compose file runs.
 grep -qE '^BACKUP_PATH=.+' .env || set_env BACKUP_PATH "./backups"
 [ -z "${PERFWATCH_VERSION:-}" ] || set_env PERFWATCH_VERSION "$PERFWATCH_VERSION"
@@ -103,7 +104,10 @@ url=$(grep -E '^APP_URL=' .env | cut -d= -f2-)
 # --- Pull (or build) and start -------------------------------------------------
 if [ "$build" = 1 ]; then
   say "Building and starting PerfWatch from this folder's code (the first build takes 5 to 10 minutes)"
-  "${compose[@]}" up -d --build --remove-orphans
+  git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always 2>/dev/null | sed 's/^v//' > src/VERSION || true  # for the Upgrade page
+  # Not "up --build": app and scheduler share an image, and building it for both at once fails on a first build ("already exists").
+  "${compose[@]}" build app lab-worker
+  "${compose[@]}" up -d --remove-orphans
 else
   version="${PERFWATCH_VERSION:-$(grep -E '^PERFWATCH_VERSION=' .env | cut -d= -f2- || true)}"
   say "Downloading PerfWatch ${version:-latest} and starting it"

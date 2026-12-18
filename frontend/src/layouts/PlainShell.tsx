@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Head, usePage } from "@inertiajs/react";
-import { LayoutDashboard, Plus, ScrollText, Settings, UserRound, Users } from "lucide-react";
+import { ArrowUpCircle, LayoutDashboard, Plus, ScrollText, Settings, UserRound, Users } from "lucide-react";
 import { AppLink } from "@/components/app-link";
 import { Flash, IngestWarning } from "@/components/flash";
-import { HealthLink } from "@/components/health";
+import { HealthLink, UpdateLink, VersionNote } from "@/components/health";
 import {
   Sidebar,
   SidebarContent,
@@ -33,7 +33,7 @@ export function PlainShell({
   title: string;
   intro?: ReactNode;
   actions?: ReactNode;
-  section: "sites" | "new" | "users" | "account" | "settings" | "status" | "audit";
+  section: "sites" | "new" | "users" | "account" | "settings" | "status" | "audit" | "upgrade";
   back?: { href: string; label: string };
   children: ReactNode;
 }) {
@@ -47,6 +47,7 @@ export function PlainShell({
               { key: "users", label: "Users", href: nav.users, icon: Users },
               { key: "settings", label: "Settings", href: nav.appSettings, icon: Settings },
               { key: "audit", label: "Audit log", href: nav.audit, icon: ScrollText },
+              { key: "upgrade", label: "Upgrade", href: nav.upgrade, icon: ArrowUpCircle },
             ]
           : []),
         { key: "account", label: "Your account", href: nav.account, icon: UserRound },
@@ -90,8 +91,10 @@ export function PlainShell({
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
+          {section !== "upgrade" && <UpdateLink />}
           <HealthLink active={section === "status"} />
           {auth && nav && <UserMenu auth={auth} nav={nav} />}
+          <VersionNote />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>

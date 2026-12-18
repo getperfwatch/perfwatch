@@ -19,6 +19,7 @@ use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SsoController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TwoFactorController;
+use App\Http\Controllers\UpgradeController;
 use App\Http\Controllers\UserController;
 use App\Support\Ingest;
 use Illuminate\Support\Facades\Route;
@@ -124,6 +125,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/status/flush', [StatusController::class, 'flush'])->middleware('throttle:10,1')->name('status.flush');
         Route::post('/status/locks', [StatusController::class, 'clearLocks'])->middleware('throttle:10,1')->name('status.locks');
         Route::post('/status/beacon', [StatusController::class, 'testBeacon'])->middleware('throttle:5,1')->name('status.beacon');
+        Route::get('/upgrade', [UpgradeController::class, 'show'])->name('upgrade');
+        Route::post('/upgrade/check', [UpgradeController::class, 'check'])->middleware('throttle:5,1')->name('upgrade.check');
+        Route::get('/upgrade/changelog', [UpgradeController::class, 'changelog'])->name('upgrade.changelog');
         Route::post('/settings/crux/pull', [SettingsController::class, 'pullCrux'])->name('settings.crux.pull');
     });
 

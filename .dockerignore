@@ -3,6 +3,7 @@ rum/dist
 .env
 .git
 *.md
+!CHANGELOG.md
 backups
 frontend/node_modules
 frontend/dist
