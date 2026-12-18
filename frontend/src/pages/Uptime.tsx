@@ -335,12 +335,18 @@ function StatusStrip({ series, bucket, days }: { series: Point[]; bucket: number
       ? `${slot(start).slice(0, 10)} UTC`
       : `${slot(start).slice(0, 10)} ${hm(start)}–${hm(start + bucket)} UTC`;
   const h = hover === null ? null : blocks[hover];
+  const checks = series.reduce((n, p) => n + p.checks, 0);
+  const failed = series.reduce((n, p) => n + p.failed, 0);
   return (
-    <div className="mt-4 grid gap-1">
+    <div className="mt-4 flex flex-col gap-1">
       <div className="relative">
+        {/* No gaps on a phone: a week is 168 blocks, which with gaps is wider than a 320px screen. */}
         <div
-          className="flex h-6 gap-px overflow-hidden rounded-sm"
-          aria-label="Checks per period"
+          className="flex h-6 overflow-hidden rounded-sm sm:gap-px"
+          role="img"
+          aria-label={`Checks over the last ${days === 1 ? "24 hours" : `${days} days`}: ${
+            failed ? `${int(failed)} of ${int(checks)} failed` : `all ${int(checks)} answered`
+          }`}
           onMouseLeave={() => setHover(null)}
         >
           {blocks.map(({ start, p }, i) => (
@@ -379,9 +385,11 @@ function StatusStrip({ series, bucket, days }: { series: Point[]; bucket: number
           </div>
         )}
       </div>
-      <div className="flex justify-between text-xs text-muted-foreground">
+      <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
         <span>{when(slot(first))}</span>
-        <span>Striped: at least one failed check · Grey: no checks</span>
+        <span className="order-last w-full sm:order-none sm:w-auto">
+          Striped: at least one failed check · Grey: no checks
+        </span>
         <span>Now</span>
       </div>
     </div>
