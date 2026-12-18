@@ -66,7 +66,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { FilterBar } from "@/components/filter-bar";
 import { Flash, IngestWarning, SilenceWarning } from "@/components/flash";
-import { HealthLink, UpdateLink } from "@/components/health";
+import { HealthLink, UpdateLink, VersionNote } from "@/components/health";
 import { BrandMark, useBrandName } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import { metricPath, withFilters } from "@/lib/filters";
@@ -255,6 +255,7 @@ export function AppShell({
               </p>
             )
           )}
+          <VersionNote />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>

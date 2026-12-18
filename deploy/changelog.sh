@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-repo_url="https://github.com/${PERFWATCH_RELEASE_REPO:-benwake1/perfwatch}"
+repo_url="https://github.com/${PERFWATCH_RELEASE_REPO:-getperfwatch/perfwatch}"
 
 # Release tags, newest first.
 tags=()

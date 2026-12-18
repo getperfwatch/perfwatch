@@ -106,6 +106,8 @@ export type SharedProps = {
   health: { level: HealthLevel; url: string } | null;
   /** Admins: whether a newer PerfWatch release is out (sidebar badge); null for everyone else. */
   update: { available: boolean; url: string } | null;
+  /** This install's version (1.4.4, 1.4.4-3-gabc1234 after it, or dev) for signed-in users; null for everyone else. */
+  appVersion: string | null;
   nav: Nav | null;
   errors: Record<string, string>;
 };

@@ -44,7 +44,7 @@ jobs:
         with:
           fetch-depth: 0  # the tags, for git describe
       # The app's own version (1.2.3, or 1.2.3-4-gabc1234 for commits after it), shown on its Upgrade page.
-      - run: git describe --tags --always | sed 's/^v//' > src/VERSION
+      - run: git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always | sed 's/^v//' > src/VERSION
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3

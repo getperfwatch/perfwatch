@@ -40,7 +40,7 @@ if [ "$rollback" = 0 ]; then
     echo "Note: $sha isn't pushed to a remote yet."
   fi
   # The version the Upgrade page shows: 1.2.3, or 1.2.3-4-gabc1234 for commits after that release.
-  version="$(git describe --tags --always | sed 's/^v//')"
+  version="$(git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always | sed 's/^v//')"
   echo "Shipping $sha ($version) to $target..."
   git archive --format=tar HEAD | "${ssh_cmd[@]}" \
     "set -e; rm -rf '$dir/.release-new'; mkdir -p '$dir/.release-new'; tar -x -C '$dir/.release-new'; echo '$version' > '$dir/.release-new/src/VERSION'"

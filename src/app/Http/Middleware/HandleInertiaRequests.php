@@ -36,6 +36,8 @@ class HandleInertiaRequests extends Middleware
             'health' => fn () => $request->user()?->isAdmin() ? ['level' => SystemStatus::level(), 'url' => route('status', [], false)] : null,
             // Admins get a badge in the sidebar when a newer release is out.
             'update' => fn () => $request->user()?->isAdmin() ? ['available' => (bool) rescue(fn () => Releases::updateAvailable(), false, false), 'url' => route('upgrade', [], false)] : null,
+            // Signed-in users see which version this is at the foot of the sidebar; never on shared or public views.
+            'appVersion' => fn () => $request->user() ? Releases::current() : null,
             // App-wide pages, for the user menu and the pages outside a site.
             'nav' => fn () => $request->user() ? [
                 'sites' => route('sites', [], false),

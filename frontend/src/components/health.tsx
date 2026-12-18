@@ -44,6 +44,26 @@ export function HealthLink({ active }: { active?: boolean }) {
   );
 }
 
+/**
+ * "PerfWatch 1.4.4" in small print at the foot of the sidebar, for every signed-in user, so anyone reporting a
+ * problem can say which version they're on. Admins can follow it to the Upgrade page. Hidden when the sidebar is
+ * collapsed to icons.
+ */
+export function VersionNote() {
+  // `update` is only sent to admins, who are the only ones allowed on the Upgrade page.
+  const { appVersion, update } = usePage<SharedProps>().props;
+  if (!appVersion) return null;
+  const text = appVersion === "dev" ? "PerfWatch (development build)" : `PerfWatch ${appVersion}`;
+  const cls = "px-2 text-[11px] text-muted-foreground tabular-nums group-data-[collapsible=icon]:hidden";
+  return update ? (
+    <AppLink href={update.url} className={cn(cls, "underline-offset-2 hover:text-foreground hover:underline")}>
+      {text}
+    </AppLink>
+  ) : (
+    <p className={cls}>{text}</p>
+  );
+}
+
 /** "Update available" in the sidebar for admins, shown only when a newer release is out. */
 export function UpdateLink({ active }: { active?: boolean }) {
   const { update } = usePage<SharedProps>().props;

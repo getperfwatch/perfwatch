@@ -83,7 +83,7 @@ get_env BACKUP_PATH | grep -q . || set_env BACKUP_PATH "./backups"
 
 if [ "$build" = 1 ]; then
   echo "Building and starting PerfWatch from this folder's code (the first build takes 5 to 10 minutes)..."
-  git describe --tags --always 2>/dev/null | sed 's/^v//' > src/VERSION || true  # for the Upgrade page
+  git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always 2>/dev/null | sed 's/^v//' > src/VERSION || true  # for the Upgrade page
   docker compose up -d --build --remove-orphans
 else
   version="${PERFWATCH_VERSION:-$(get_env PERFWATCH_VERSION || true)}"

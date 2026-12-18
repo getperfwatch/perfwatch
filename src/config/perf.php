@@ -20,7 +20,7 @@ return [
     'version' => env('PERFWATCH_APP_VERSION') ?: (is_file(base_path('VERSION')) ? trim((string) file_get_contents(base_path('VERSION'))) : '') ?: 'dev',
 
     // Where the Upgrade page looks for new releases (GitHub's public API, no token). UPDATE_CHECK=false stops it.
-    'release_repo' => env('PERFWATCH_RELEASE_REPO', 'benwake1/perfwatch'),
+    'release_repo' => env('PERFWATCH_RELEASE_REPO', 'getperfwatch/perfwatch'),
     'update_check' => (bool) env('UPDATE_CHECK', true),
     'clickhouse' => [
         'url' => env('CLICKHOUSE_URL', 'http://clickhouse:8123'),

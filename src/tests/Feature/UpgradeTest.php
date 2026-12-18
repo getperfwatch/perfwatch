@@ -113,6 +113,19 @@ class UpgradeTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('update', null)->etc());
     }
 
+    public function test_every_signed_in_user_sees_the_version_and_visitors_dont(): void
+    {
+        config(['perf.version' => '1.4.4-3-gabc1234']);
+
+        $this->actingAs($this->viewer())->get(route('sites'))
+            ->assertInertia(fn (Assert $page) => $page->where('appVersion', '1.4.4-3-gabc1234')->etc());
+        $this->actingAs($this->admin())->get(route('sites'))
+            ->assertInertia(fn (Assert $page) => $page->where('appVersion', '1.4.4-3-gabc1234')->etc());
+
+        auth()->logout();
+        $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('appVersion', null)->etc());
+    }
+
     public function test_changelog_is_served_as_html(): void
     {
         $this->actingAs($this->admin())->getJson(route('upgrade.changelog'))->assertOk()

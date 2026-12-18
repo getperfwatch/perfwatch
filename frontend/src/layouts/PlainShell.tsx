@@ -3,7 +3,7 @@ import { Head, usePage } from "@inertiajs/react";
 import { ArrowUpCircle, LayoutDashboard, Plus, ScrollText, Settings, UserRound, Users } from "lucide-react";
 import { AppLink } from "@/components/app-link";
 import { Flash, IngestWarning } from "@/components/flash";
-import { HealthLink, UpdateLink } from "@/components/health";
+import { HealthLink, UpdateLink, VersionNote } from "@/components/health";
 import {
   Sidebar,
   SidebarContent,
@@ -94,6 +94,7 @@ export function PlainShell({
           {section !== "upgrade" && <UpdateLink />}
           <HealthLink active={section === "status"} />
           {auth && nav && <UserMenu auth={auth} nav={nav} />}
+          <VersionNote />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
