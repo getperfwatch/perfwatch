@@ -2,8 +2,15 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.5.1](https://github.com/getperfwatch/perfwatch/releases/tag/v1.5.1) - 2026-12-18
+
+- Scheduled jobs no longer stop after a few days: the scheduler and lab worker containers now clear up their finished processes (init: true), which used to pile up until the container couldn't start anything, silently stopping the beacon flush, lab tests, uptime checks, alerts and backups
+- The Uptime page passes the accessibility self-scan with data on it: the history strip is an image with a label that sums up the checks, and it fits a 320px phone screen.
+
 ## [1.5.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.5.0) - 2026-12-18
 
+- The device buttons fit a 320px phone screen: words only, smaller and tighter below 640px, so the page no longer scrolls sideways
+- Changelog for 1.5.0
 - make deploy rolls back by itself again: the health check was reading the rest of the script from stdin, so a release that didn't start stayed live and the deploy still reported success; a failed build now rolls back too.
 - The Upgrade page puts the update command for this install first, with the other ways under "Installed another way?": install.sh, setup-server.sh and make deploy record themselves in .env (PERFWATCH_INSTALL), and older installs are worked out from COMPOSE_FILE or Coolify's variables.
 - Every signed-in user sees the PerfWatch version at the foot of the sidebar (a link to Upgrade for admins); update checks and the changelog point at getperfwatch/perfwatch; make up stamps the version from git, and every git describe matches only vX.Y.Z tags so the moving v1 tag no longer turns the version into "1-7-g…"
