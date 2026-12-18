@@ -95,6 +95,7 @@ set_env APP_ENV "production"
 set_env APP_DEBUG "false"
 # Plain "docker compose ..." commands then use the same files as this script.
 set_env COMPOSE_FILE "$(IFS=:; echo "${files[*]}")"
+set_env PERFWATCH_INSTALL setup-server   # the Upgrade page shows this way of updating first
 # Backups in ./backups on the server's disk, whichever compose file runs.
 grep -qE '^BACKUP_PATH=.+' .env || set_env BACKUP_PATH "./backups"
 [ -z "${PERFWATCH_VERSION:-}" ] || set_env PERFWATCH_VERSION "$PERFWATCH_VERSION"

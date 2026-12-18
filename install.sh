@@ -76,6 +76,7 @@ fi
 if [ "$build" = 1 ]; then files=docker-compose.yml; else files=docker-compose.images.yml; fi
 if [ -f docker-compose.override.yml ]; then files="$files:docker-compose.override.yml"; fi
 set_env COMPOSE_FILE "$files"
+set_env PERFWATCH_INSTALL install   # the Upgrade page shows this way of updating first
 export COMPOSE_FILE="$files"   # in case the shell has another one
 # Backups in ./backups next to this script, whichever compose file runs.
 get_env BACKUP_PATH | grep -q . || set_env BACKUP_PATH "./backups"

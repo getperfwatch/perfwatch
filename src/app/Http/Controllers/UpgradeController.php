@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Audit;
+use App\Support\InstallMethod;
 use App\Support\Releases;
 use Inertia\Inertia;
 
@@ -13,6 +14,7 @@ class UpgradeController extends Controller
     {
         return Inertia::render('Upgrade', [
             'release' => Releases::state(),
+            'install' => InstallMethod::detect(),
             'urls' => [
                 'check' => route('upgrade.check', [], false),
                 'changelog' => route('upgrade.changelog', [], false),

@@ -82,8 +82,20 @@ source_compose() {
   done
 }
 
+# The Upgrade page then shows "make deploy" first.
+record_install() {
+  [ -f .env ] || return 0
+  if grep -qE '^PERFWATCH_INSTALL=' .env; then
+    sed -i.bak 's/^PERFWATCH_INSTALL=.*/PERFWATCH_INSTALL=deploy/' .env && rm -f .env.bak
+  else
+    [ -z "$(tail -c1 .env)" ] || echo >> .env   # a last line with no line break
+    echo "PERFWATCH_INSTALL=deploy" >> .env
+  fi
+}
+
 up() {
   source_compose
+  record_install
   "${compose[@]}" up -d --build --remove-orphans
 }
 

@@ -275,6 +275,8 @@ Portainer can't build images from a Git stack, and it doesn't get the repository
 2. Under **Environment variables**, add the four required ones, plus `APP_PORT` and `BACKUP_PATH` if you want them. Without `BACKUP_PATH`, backups go in a volume called `perfwatch_backups`.
 3. **Deploy the stack.** The first start takes a minute or two while the databases are created. Then open `APP_URL/setup?token=<your SETUP_TOKEN>` and create the first admin account.
 
+Add `PERFWATCH_INSTALL=portainer` too if you want the dashboard's **Upgrade** page to show the Portainer steps first.
+
 To update, open the stack and use **Pull and redeploy** with **Re-pull image** turned on. A Repository stack can also do it by itself with **GitOps updates**, but that only follows the compose file; the images change under `latest` without a commit, so Re-pull is still what picks up a new release. Pin a version with `PERFWATCH_VERSION` to update only when you choose.
 
 For commands such as `php artisan perf:user you@example.com --admin`, open the `app` container's **Console** in Portainer, with `/bin/sh`.

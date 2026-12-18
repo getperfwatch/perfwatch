@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { usePage } from "@inertiajs/react";
 import { ArrowUpCircle, CircleCheck, ExternalLink, RefreshCw } from "lucide-react";
 import { ErrorBox } from "@/components/flash";
@@ -22,6 +22,7 @@ type Props = {
     repo: string;
     newer: Release[];
   };
+  install: Install;
   urls: { check: string; changelog: string };
 };
 
@@ -39,7 +40,7 @@ const date = (iso: string | null) =>
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default function Upgrade({ release: r, urls }: Props) {
+export default function Upgrade({ release: r, install, urls }: Props) {
   const { errors } = usePage<SharedProps>().props;
   const known = r.currentBase !== null;
 
@@ -129,7 +130,7 @@ export default function Upgrade({ release: r, urls }: Props) {
         </Section>
       )}
 
-      <HowToUpdate version={r.available ? r.latest : null} />
+      <HowToUpdate version={r.available ? r.latest : null} install={install} />
       <Changelog url={urls.changelog} />
     </PlainShell>
   );
@@ -143,53 +144,111 @@ function headline(r: Props["release"]) {
   return `Latest release is ${r.latest}`;
 }
 
-const INSTALLS = [
+type Install = { method: string | null; recorded: boolean; build: boolean };
+
+type Ctx = { version: string | null; build: boolean };
+
+/** The ways to install PerfWatch; keys match App\Support\InstallMethod::METHODS. */
+const INSTALLS: { key: string; label: string; cmd?: (c: Ctx) => string; note: (c: Ctx) => ReactNode }[] = [
   {
-    key: "server",
+    key: "setup-server",
     label: "Server set up with setup-server.sh",
-    note: "Pulls the code and the new images, then restarts. Add --build if you build from source.",
-    cmd: (host: string) => `cd /opt/perfwatch && git pull && ./deploy/setup-server.sh ${host}`,
+    // A domain is always HTTPS with this script; on a bare IP address it takes no argument.
+    cmd: ({ build }) =>
+      [
+        "cd /opt/perfwatch && git pull && ./deploy/setup-server.sh",
+        build && "--build",
+        window.location.protocol === "https:" && window.location.host,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    note: ({ build }) =>
+      build
+        ? "Pulls the code, builds it on the server and restarts. Change the folder if yours isn’t /opt/perfwatch."
+        : "Pulls the code and the new images, then restarts. Change the folder if yours isn’t /opt/perfwatch, and add --build if you build from source.",
   },
   {
     key: "install",
     label: "Installed with install.sh",
-    note: "Run from the folder you installed into. If you only want the new images, docker compose pull && docker compose up -d does it.",
-    cmd: (_host: string, origin: string) => `git pull && ./install.sh --url ${origin}`,
+    cmd: ({ build }) => `git pull && ./install.sh${build ? " --build" : ""} --url ${window.location.origin}`,
+    note: ({ build }) =>
+      build
+        ? "Run from the folder you installed into. It builds the new code, then restarts."
+        : "Run from the folder you installed into. If you only want the new images, docker compose pull && docker compose up -d does it.",
   },
   {
-    key: "dev",
+    key: "deploy",
     label: "Deployed from a checkout with make deploy",
-    note: "Ships the commit you have checked out over SSH, so check out the release tag first.",
-    cmd: (_host: string, _origin: string, version: string | null) =>
-      version ? `git fetch --tags && git checkout v${version} && make deploy` : "make deploy",
+    cmd: ({ version }) => (version ? `git fetch --tags && git checkout v${version} && make deploy` : "make deploy"),
+    note: () =>
+      "Run on your own machine, not the server. Ships the commit you have checked out over SSH, so check out the release tag first.",
   },
-] as const;
+  {
+    key: "portainer",
+    label: "Portainer",
+    note: ({ version }) => (
+      <>
+        Open the stack and choose <strong>Pull and redeploy</strong> with <strong>Re-pull image</strong> turned on. If
+        the stack pins a version with <code className="font-mono">PERFWATCH_VERSION</code>, change it to{" "}
+        {version ? <code className="font-mono">{version}</code> : "the new version"} first.
+      </>
+    ),
+  },
+  {
+    key: "coolify",
+    label: "Coolify",
+    note: () => (
+      <>
+        Open the resource and choose <strong>Redeploy</strong>. It builds the latest code on the branch you chose.
+      </>
+    ),
+  },
+];
 
-function HowToUpdate({ version }: { version: string | null }) {
-  const host = window.location.host;
-  const origin = window.location.origin;
+function Steps({ installs, ctx }: { installs: typeof INSTALLS; ctx: Ctx }) {
+  return (
+    <div className="grid gap-4">
+      {installs.map((i) => (
+        <div key={i.key} className="grid gap-1.5">
+          <div className="text-sm font-medium">{i.label}</div>
+          {i.cmd && <CopyBlock text={i.cmd(ctx)} />}
+          <p className="text-xs leading-relaxed text-muted-foreground">{i.note(ctx)}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HowToUpdate({ version, install }: { version: string | null; install: Install }) {
+  const mine = INSTALLS.filter((i) => i.key === install.method);
+  const others = INSTALLS.filter((i) => i.key !== install.method);
+  const intro =
+    "Updating takes the dashboard down for a minute while it restarts. Data is kept, and database changes run on their own as it starts.";
+  if (!mine.length) {
+    return (
+      <Section title="How to update" description={`${intro} Follow the steps for the way you installed PerfWatch.`}>
+        <Steps installs={others} ctx={{ version, build: false }} />
+      </Section>
+    );
+  }
   return (
     <Section
       title="How to update"
-      description="Updating takes the dashboard down for a minute while it restarts. Data is kept, and database changes run on their own as it starts. Run the command for the way you installed PerfWatch."
+      description={
+        install.recorded
+          ? intro
+          : `${intro} This is how PerfWatch looks to have been installed, going by its settings; if that’s wrong, the other ways are below.`
+      }
     >
-      <div className="grid gap-4">
-        {INSTALLS.map((i) => (
-          <div key={i.key} className="grid gap-1.5">
-            <div className="text-sm font-medium">{i.label}</div>
-            <CopyBlock text={i.cmd(host, origin, version)} />
-            <p className="text-xs text-muted-foreground">{i.note}</p>
-          </div>
-        ))}
-        <div className="grid gap-1.5">
-          <div className="text-sm font-medium">Portainer</div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Open the stack and choose <strong>Pull and redeploy</strong> with <strong>Re-pull image</strong> turned on.
-            If the stack pins a version with <code className="font-mono">PERFWATCH_VERSION</code>, change it to{" "}
-            {version ? <code className="font-mono">{version}</code> : "the new version"} first.
-          </p>
+      <Steps installs={mine} ctx={{ version, build: install.build }} />
+      <details className="mt-4 border-t pt-3">
+        <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+          Installed another way?
+        </summary>
+        <div className="mt-4">
+          <Steps installs={others} ctx={{ version, build: false }} />
         </div>
-      </div>
+      </details>
     </Section>
   );
 }

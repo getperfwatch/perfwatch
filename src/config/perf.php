@@ -22,6 +22,15 @@ return [
     // Where the Upgrade page looks for new releases (GitHub's public API, no token). UPDATE_CHECK=false stops it.
     'release_repo' => env('PERFWATCH_RELEASE_REPO', 'getperfwatch/perfwatch'),
     'update_check' => (bool) env('UPDATE_CHECK', true),
+
+    // How this was installed, for the Upgrade page (App\Support\InstallMethod). The scripts write
+    // PERFWATCH_INSTALL and COMPOSE_FILE to .env; Coolify sets COOLIFY_* variables of its own.
+    'install' => [
+        'method' => env('PERFWATCH_INSTALL'),
+        'compose_file' => env('COMPOSE_FILE'),
+        'coolify' => (bool) (env('COOLIFY_RESOURCE_UUID') ?: env('COOLIFY_FQDN') ?: env('COOLIFY_URL')),
+    ],
+
     'clickhouse' => [
         'url' => env('CLICKHOUSE_URL', 'http://clickhouse:8123'),
         'database' => env('CLICKHOUSE_DB', 'perf'),

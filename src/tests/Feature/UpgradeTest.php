@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\InstallMethod;
 use App\Support\Releases;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -124,6 +125,34 @@ class UpgradeTest extends TestCase
 
         auth()->logout();
         $this->get(route('login'))->assertInertia(fn (Assert $page) => $page->where('appVersion', null)->etc());
+    }
+
+    public function test_the_install_method_is_recorded_or_worked_out(): void
+    {
+        $detect = function (?string $method, ?string $files, bool $coolify = false): array {
+            config(['perf.install' => ['method' => $method, 'compose_file' => $files, 'coolify' => $coolify]]);
+
+            return array_values(InstallMethod::detect());
+        };
+
+        // Recorded by a script, whatever the compose files look like.
+        $this->assertSame(['deploy', true, true], $detect('deploy', 'docker-compose.yml:docker-compose.prod.yml'));
+        $this->assertSame(['portainer', true, false], $detect(' Portainer ', null));
+
+        // Installs from before the scripts recorded it.
+        $this->assertSame(['setup-server', false, false], $detect(null, 'docker-compose.images.yml:docker-compose.prod.yml'));
+        $this->assertSame(['setup-server', false, true], $detect('', 'docker-compose.yml:docker-compose.prod.yml'));
+        $this->assertSame(['install', false, false], $detect(null, 'docker-compose.images.yml:docker-compose.override.yml'));
+        $this->assertSame(['install', false, true], $detect(null, 'docker-compose.yml'));
+        $this->assertSame(['coolify', false, false], $detect(null, null, true));
+
+        // Nothing to go on, or a value we don't know.
+        $this->assertSame([null, false, false], $detect(null, null));
+        $this->assertSame([null, false, false], $detect('something-else', null));
+
+        config(['perf.install' => ['method' => 'install', 'compose_file' => 'docker-compose.yml', 'coolify' => false]]);
+        $this->actingAs($this->admin())->get(route('upgrade'))
+            ->assertInertia(fn (Assert $page) => $page->where('install', ['method' => 'install', 'recorded' => true, 'build' => true])->etc());
     }
 
     public function test_changelog_is_served_as_html(): void
