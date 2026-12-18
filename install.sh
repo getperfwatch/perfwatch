@@ -85,7 +85,9 @@ get_env BACKUP_PATH | grep -q . || set_env BACKUP_PATH "./backups"
 if [ "$build" = 1 ]; then
   echo "Building and starting PerfWatch from this folder's code (the first build takes 5 to 10 minutes)..."
   git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always 2>/dev/null | sed 's/^v//' > src/VERSION || true  # for the Upgrade page
-  docker compose up -d --build --remove-orphans
+  # Not "up --build": app and scheduler share an image, and building it for both at once fails on a first build ("already exists").
+  docker compose build app lab-worker
+  docker compose up -d --remove-orphans
 else
   version="${PERFWATCH_VERSION:-$(get_env PERFWATCH_VERSION || true)}"
   echo "Downloading PerfWatch ${version:-latest} and starting it..."

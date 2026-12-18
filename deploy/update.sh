@@ -96,13 +96,15 @@ record_install() {
 up() {
   source_compose
   record_install
-  "${compose[@]}" up -d --build --remove-orphans
+  # Not "up --build": app and scheduler share an image, and building it for both at once fails on a first build ("already exists").
+  "${compose[@]}" build app lab-worker </dev/null && "${compose[@]}" up -d --remove-orphans </dev/null
 }
 
 healthy() {
   source_compose
   for _ in $(seq 1 30); do
-    if "${compose[@]}" exec -T app curl -fsS -o /dev/null http://localhost:8080/up 2>/dev/null; then
+    # This script arrives on stdin: without </dev/null, exec reads the rest of it and the rollback below never runs.
+    if "${compose[@]}" exec -T app curl -fsS -o /dev/null http://localhost:8080/up </dev/null 2>/dev/null; then
       return 0
     fi
     sleep 4
@@ -127,8 +129,7 @@ chown -R root:root . 2>/dev/null || true
 chmod +x deploy/*.sh install.sh 2>/dev/null || true
 
 echo "Building and starting..."
-up
-if healthy; then
+if up && healthy; then   # a failed build rolls back too
   if [ "$rollback" = 1 ]; then
     rev="$(cat REVISION.prev 2>/dev/null || echo unknown)"; rm -f REVISION.prev
   else
@@ -146,8 +147,7 @@ if [ "$rollback" = 0 ] && [ -d .release-prev ]; then
   echo "Rolling back to the previous release..." >&2
   rsync -a --delete "${protect[@]}" .release-prev/ ./
   rm -f REVISION.prev
-  up
-  if healthy; then
+  if up && healthy; then
     echo "$(date -u +%FT%TZ) FAILED $label (rolled back)" >> .deploy-history
     echo "Rolled back; the previous release is live again." >&2
   else
