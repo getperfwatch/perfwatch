@@ -216,23 +216,26 @@ function DeviceToggle({
   onChange: (v: string | null) => void;
 }) {
   const known = DEVICES.filter(([v]) => values.includes(v) || v === current);
-  const on = "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90";
+  // On a phone: words only and tighter, so all four fit a 320px screen without sideways scrolling.
+  const item =
+    "max-sm:px-2 max-sm:text-xs max-sm:[&_svg]:hidden data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90";
   return (
     <ToggleGroup
       type="single"
       variant="outline"
       size="sm"
+      className="max-w-full flex-wrap"
       aria-label={label}
       value={current ?? ALL}
       // Clicking the button that's already on sends "": stay where we are.
       onValueChange={(v) => v && v !== (current ?? ALL) && onChange(v === ALL ? null : v)}
     >
-      <ToggleGroupItem value={ALL} className={on}>
+      <ToggleGroupItem value={ALL} className={item}>
         <Layers aria-hidden />
         All devices
       </ToggleGroupItem>
       {known.map(([v, name, Icon]) => (
-        <ToggleGroupItem key={v} value={v} className={on}>
+        <ToggleGroupItem key={v} value={v} className={item}>
           <Icon aria-hidden />
           {name}
         </ToggleGroupItem>
