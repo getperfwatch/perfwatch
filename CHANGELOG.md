@@ -2,8 +2,15 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.6.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.6.0) - 2026-12-19
+
+- The lab report download test no longer fails once its fixed date is more than 30 days old
+- Deleting a site deletes its collected data: page views, errors, lab tests, CrUX history, uptime checks and accessibility scans go within a minute, from a scheduled job that retries if ClickHouse is down, and a daily sweep clears data left by sites deleted before now.
+- Privacy page: what PerfWatch collects, where it's kept and for how long, linked from the README, the self-hosting guide, Help and Install
+
 ## [1.5.1](https://github.com/getperfwatch/perfwatch/releases/tag/v1.5.1) - 2026-12-18
 
+- Changelog for 1.5.1
 - Scheduled jobs no longer stop after a few days: the scheduler and lab worker containers now clear up their finished processes (init: true), which used to pile up until the container couldn't start anything, silently stopping the beacon flush, lab tests, uptime checks, alerts and backups
 - The Uptime page passes the accessibility self-scan with data on it: the history strip is an image with a label that sums up the checks, and it fits a 320px phone screen.
 

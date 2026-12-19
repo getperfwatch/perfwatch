@@ -317,6 +317,7 @@ docker compose exec app php artisan perf:demo   # add a demo site with synthetic
 - `APP_URL` must be the public URL that sites load `rum.js` from. Put the app behind your usual TLS proxy or load balancer in production.
 - Lab tests use Lighthouse's simulated throttling unless an admin picks **Applied** under **Settings → Lab test throttling**. Applied (devtools) throttling really slows the browser down: tests take longer and scores are usually lower, but closer to DebugBear's numbers. `LAB_THROTTLING` in `.env` (`simulate` or `devtools`) is only the default until a choice is saved. Each run records its method; lab alerts, staging checks and the score history compare like with like, and the chart marks where the method changed. Review lab budgets after switching.
 - Page views are kept for 13 months (a ClickHouse TTL).
+- [Privacy: what PerfWatch collects](docs/privacy.md) lists what is stored about visitors, what isn't, and for how long.
 
 ## Magento
 

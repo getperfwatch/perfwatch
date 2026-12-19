@@ -163,13 +163,15 @@ class ErrorsDebugTest extends TestCase
     {
         $site = Site::create(['name' => 'Shop', 'origin' => 'https://shop.example']);
         $id = 'aaaaaaaa-1111-2222-3333-444444444444';
+        // Dated today: lab_debug keeps 30 days, so a fixed date gets dropped by ClickHouse once it's that old.
+        $at = now()->subHour()->format('Y-m-d H:i:s');
         $report = ['lighthouseVersion' => '13.6.0', 'audits' => ['screenshot-thumbnails' => ['details' => ['items' => [['timing' => 100, 'data' => ''], ['timing' => 200, 'data' => '']]]],
             'final-screenshot' => ['details' => ['data' => '']]]];
         $data = ['frames' => [['t' => 100, 'img' => 0], ['t' => 200, 'img' => 1]], 'final' => 1, 'images' => ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB']];
         $ins = fn ($table, $row) => self::clickhouse("INSERT INTO $table FORMAT JSONEachRow\n".json_encode($row));
-        $ins('lab_runs', ['site_id' => $site->id, 'run_at' => '2026-11-19 10:00:00', 'url' => 'https://shop.example/', 'path' => '/', 'device' => 'mobile', 'runs' => 1,
+        $ins('lab_runs', ['site_id' => $site->id, 'run_at' => $at, 'url' => 'https://shop.example/', 'path' => '/', 'device' => 'mobile', 'runs' => 1,
             'lcp_element' => '', 'opportunities' => '[]', 'error' => '', 'run_id' => $id]);
-        $ins('lab_debug', ['site_id' => $site->id, 'run_id' => $id, 'run_at' => '2026-11-19 10:00:00', 'data' => json_encode($data), 'report' => json_encode($report)]);
+        $ins('lab_debug', ['site_id' => $site->id, 'run_id' => $id, 'run_at' => $at, 'data' => json_encode($data), 'report' => json_encode($report)]);
 
         $this->actingAs($this->viewer());
         $res = $this->get(route('site.lab.report', [$site, $id]))->assertOk();
