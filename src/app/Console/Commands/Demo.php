@@ -6,6 +6,7 @@ use App\Models\Site;
 use App\Support\BeaconRow;
 use App\Support\ClickHouse;
 use App\Support\DemoLab;
+use App\Support\HeatRow;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
@@ -29,8 +30,8 @@ class Demo extends Command
             'conversions_enabled' => true,
             'capture_console' => true,
         ]);
-        // Sites made by older versions of this command didn't track conversions or console messages.
-        $site->update(['conversions_enabled' => true, 'capture_console' => true]);
+        // Sites made by older versions of this command didn't track conversions, console messages, or clicks and scrolling.
+        $site->update(['conversions_enabled' => true, 'capture_console' => true, 'heatmaps_enabled' => true]);
         if ($site->templates()->doesntExist()) {
             $site->templates()->create(['name' => 'Checkout', 'pattern' => '/checkout/**', 'owner' => 'Team Payments', 'position' => 0]);
         }
@@ -161,6 +162,8 @@ class Demo extends Command
         $ch->insert('lab_runs', $labRuns);
         $ch->insert('lab_debug', $labDebug);
         $this->uptime($site, $ch, (int) ($now / 1000));
+        // Last, so the random numbers above stay the same for a given seed.
+        $this->heat($ch, $info, $base, $paths, $declared, (int) ceil($total / 4), $now);
         if ($seeded) {
             mt_srand(); // Back to unpredictable numbers for whatever runs next.
         }
@@ -168,6 +171,69 @@ class Demo extends Command
         $this->info(sprintf('Demo shop (site #%d) now has %d page views over 28 days. Open the dashboard to explore.', $site->id, $made));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Clicks and scrolling: the element people use most, a promo picture that looks
+     * like a link but isn't (dead clicks), and a slow payment button (rage clicks).
+     */
+    private function heat(ClickHouse $ch, array $info, string $base, array $paths, array $declared, int $total, int $now): void
+    {
+        // Path prefix => [selector, % of views that click it, % of those that are dead, % that are rage].
+        $elements = [
+            '/products/' => [['button.add-to-basket', 34, 2, 3], ['div.size-picker > button', 41, 0, 1], ['div.gallery > img', 22, 70, 4], ['a.nav-link', 12, 0, 0]],
+            '/checkout/' => [['button#pay-now', 38, 6, 22], ['input#voucher', 14, 0, 0], ['a.back-to-basket', 9, 0, 0]],
+            '/c/' => [['div.product-card > a', 52, 0, 0], ['button.filter-toggle', 24, 8, 5], ['a.nav-link', 15, 0, 0]],
+            '/' => [['a.nav-link', 38, 0, 0], ['div.hero > img', 17, 85, 6], ['input#search', 21, 0, 0], ['button#accept-cookies', 45, 0, 1]],
+        ];
+        $views = [];
+        $clicks = [];
+        for ($i = 0; $i < $total; $i++) {
+            $path = $paths[array_rand($paths)];
+            $mobile = mt_rand(1, 100) <= 62;
+            $height = $mobile ? mt_rand(3200, 6400) : mt_rand(2200, 4200);
+            $screen = $mobile ? 780 : 900;
+            $age = mt_rand(0, 28 * 86400) * 1000;
+            $made = [];
+            foreach ($elements as $prefix => $list) {
+                if (! str_starts_with($path, $prefix)) {
+                    continue;
+                }
+                foreach ($list as [$selector, $chance, $dead, $rage]) {
+                    if (mt_rand(1, 100) > $chance) {
+                        continue;
+                    }
+                    $isRage = mt_rand(1, 100) <= $rage;
+                    $isDead = mt_rand(1, 100) <= $dead;
+                    $at = mt_rand(1500, 40000);
+                    for ($n = $isRage ? mt_rand(3, 6) : 1; $n > 0; $n--) {
+                        $made[] = ['n' => count($made), 's' => $selector, 'x' => mt_rand(150, 850) / 1000, 'y' => mt_rand(200, 800) / 1000,
+                            't' => $at += 180, 'r' => (int) $isRage, 'd' => (int) $isDead];
+                    }
+                }
+                break;
+            }
+            $row = HeatRow::build([
+                'pv' => 'demo-'.bin2hex(random_bytes(12)), 'url' => $base.$path, 'pt' => $declared[$path] ?? '',
+                'release' => $age > 13 * 86400_000 ? 'v2.2.4' : ($age > 5 * 86400_000 ? 'v2.3.0' : 'v2.3.1'),
+                'device' => $mobile ? 'mobile' : 'desktop', 'started' => $now - $age, 'sample' => 1,
+                'vw' => $mobile ? 390 : 1440, 'vh' => $screen, 'ph' => $height,
+                // Most people stop early; about one in eight reaches the end.
+                'sd' => mt_rand(1, 8) === 1 ? $height : $screen + (int) (($height - $screen) * (mt_rand(0, 1000) / 1000) ** 1.8),
+                'clicks' => $made,
+            ], $info, $now - $age);
+            if ($row) {
+                $views[] = $row['view'];
+                array_push($clicks, ...$row['clicks']);
+            }
+            if (count($views) >= 2000) {
+                $ch->insert('heat_views', $views);
+                $ch->insert('heat_clicks', $clicks);
+                $views = $clicks = [];
+            }
+        }
+        $ch->insert('heat_views', $views);
+        $ch->insert('heat_clicks', $clicks);
     }
 
     /**

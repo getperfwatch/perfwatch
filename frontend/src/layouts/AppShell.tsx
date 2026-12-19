@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  MousePointer2,
   MousePointerClick,
   Move,
   Plug,
@@ -189,6 +190,9 @@ export function AppShell({
         { key: "cache", label: "Cache", href: keep(routes.cache), icon: DatabaseZap },
         { key: "custom", label: "Custom timings", href: keep(routes.custom), icon: Ruler },
         { key: "conversions", label: "Conversions", href: keep(routes.conversions), icon: ShoppingCart },
+        ...(routes.clicks
+          ? [{ key: "clicks", label: "Clicks & scrolling", href: keep(routes.clicks), icon: MousePointer2 }]
+          : []),
         { key: "errors", label: "Errors & console", href: keep(routes.errors), icon: Bug },
         { key: "releases", label: "Releases & review", href: keep(routes.releases), icon: BookMarked },
       ],

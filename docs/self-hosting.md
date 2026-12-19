@@ -343,6 +343,20 @@ TRUSTED_PROXIES=cloudflare,private,203.0.113.7
 
 Use `TRUSTED_PROXIES=*` only if PerfWatch can't be reached at all except through the proxy.
 
+## What visitors' page views and heatmaps record
+
+Two kinds of visitor data are stored on your server:
+
+| | Page views | Clicks and scrolling (heatmaps) |
+| --- | --- | --- |
+| Turned on | Always | Per site, in Site settings. Off to begin with |
+| Holds | The page, its speed, errors, the type of device and the country | Which elements were clicked, where inside them, and how far down the page the visitor scrolled |
+| Never holds | IP addresses, names, form contents | Text on the page, anything typed, the country, IP addresses |
+| Kept for | 13 months (errors 90 days) | 90 days |
+| Share links | Can see it | Can't see it |
+
+Neither sets cookies on your visitors. Before turning heatmaps on, check whether your privacy notice or cookie consent needs to mention it. [What PerfWatch collects](privacy.md) has the details.
+
 ## Lab tests on a private network
 
 The lab refuses private and internal addresses, such as `10.x`, `192.168.x`, `localhost`, Docker service names and cloud metadata, for every page and file it loads. This stops a lab test being used to probe your network. If a staging site really lives on your private network, list its hostnames:

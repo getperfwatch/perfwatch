@@ -84,8 +84,9 @@ function content(t: Thresholds): Group[] {
               ],
             },
             "The visitor’s IP address is used to work out the country, limit floods of requests and leave out excluded traffic. It isn’t stored with the page view, but a web server, proxy or CDN in front of PerfWatch may keep its own logs.",
+            "Clicks and scrolling, when turned on, add which page elements were clicked, where inside them, and how far down the page the visitor scrolled. The text on the page and anything typed are never recorded.",
             "Conversions, when turned on, add a random ID to the browser tab’s session storage to link the page views in one visit. The browser clears it when the tab closes.",
-            "Page views are kept for 13 months and errors for 90 days. Deleting a site deletes everything collected for it, usually within a minute. Backups made before then still hold it until they’re replaced.",
+            "Page views are kept for 13 months, and errors, clicks and scrolling for 90 days. Deleting a site deletes everything collected for it, usually within a minute. Backups made before then still hold it until they’re replaced.",
             {
               tip: "Page paths and custom dimensions are stored as they are, so keep names, emails and customer numbers out of them. Whether you need visitors’ consent depends on your country and your own legal advice.",
             },
@@ -258,6 +259,23 @@ function content(t: Thresholds): Group[] {
           linkLabel: "Errors & console",
           body: [
             "The share of page views with a JavaScript error or failed resource, the most common problems, new ones since a release, and when visitors’ web fonts arrived. A font arriving after first paint makes text flash or stay invisible.",
+          ],
+        },
+        {
+          id: "clicks",
+          title: "Clicks & scrolling",
+          summary: "What visitors click, where it goes wrong, and how far down they get.",
+          body: [
+            "Off until an admin turns on “Record clicks and scrolling (heatmaps)” in Site settings. The page then appears in this menu for people who are signed in. Share links never show it.",
+            {
+              list: [
+                "Most clicked: the elements clicked in the most page views, as a share of the page views of that page type.",
+                "Rage clicks: several quick clicks in the same spot, often because something is slow or broken.",
+                "Dead clicks: clicks after which nothing on the page seemed to happen, such as a picture that looks like a link. This is a best guess, so try the element yourself before fixing it.",
+                "How far down visitors get: the share of page views that reached each tenth of the page.",
+              ],
+            },
+            "Elements are shown the way the page’s code names them, for example button.add-to-basket. Only the device, page type, page and release filters apply here. Below 50 page views the numbers can still change a lot.",
           ],
         },
         {

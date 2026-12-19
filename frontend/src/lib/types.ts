@@ -30,6 +30,8 @@ export type Routes = {
   conversions: string;
   custom: string;
   errors: string;
+  /** Null on share links, and for sites that don't record clicks and scrolling. */
+  clicks: string | null;
   lab: string;
   crux: string;
   uptime: string;

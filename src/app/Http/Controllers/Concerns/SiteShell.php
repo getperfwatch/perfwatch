@@ -56,6 +56,8 @@ trait SiteShell
                 'custom' => route('site.custom', $site, false),
                 'conversions' => route('site.conversions', $site, false),
                 'errors' => route('site.errors', $site, false),
+                // Only where the site records clicks and scrolling, and never on share links.
+                'clicks' => auth()->check() && $site->heatmaps_enabled ? route('site.clicks', $site, false) : null,
                 'lab' => route('site.lab', $site, false),
                 'crux' => route('site.crux', $site, false),
                 'uptime' => route('site.uptime', $site, false),

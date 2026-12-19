@@ -1,6 +1,6 @@
 # Privacy: what PerfWatch collects
 
-What the tracking script (`rum.js`) records about visitors to your website, what it leaves out, and how long it's kept. Use it to write your own privacy notice or to answer a client's questions.
+What the tracking scripts (`rum.js`, and `heat.js` if you turn on heatmaps) record about visitors to your website, what they leave out, and how long it's kept. Use it to write your own privacy notice or to answer a client's questions.
 
 PerfWatch is self-hosted: visitor data goes to your own PerfWatch server, not to the PerfWatch project. You decide how it's used and what you tell visitors. This page describes the software and isn't legal advice.
 
@@ -40,6 +40,12 @@ These are off, or send nothing, until you set them up:
 
 - **Conversions** (Site settings): puts a random ID in the browser tab's session storage, so the page views in one visit can be linked to a conversion. The browser clears it when the tab closes. The conversion's name, value and currency are stored.
 - **Console messages** (Site settings): also records your site's own `console.error` and `console.warn` messages, cleaned like other errors.
+- **Clicks and scrolling (heatmaps)** (Site settings): loads a second script, `heat.js`. For each page view it stores:
+  - which page elements were clicked, named as in the page's code (such as `button.add-to-basket`), where inside the element, when, and whether the click seemed to do nothing or was one of several in quick succession,
+  - how far down the page the visitor got, the page's height and the size of the browser window,
+  - the page's address without its query string, its page type, the release, the type of device, and a random ID, new for every page view.
+
+  It never records the text on the page, anything typed or which keys were pressed. It sets no cookies and stores nothing in the browser. These records aren't linked to the speed data or to the visitor's country. They can only be seen by people who sign in, not through share links.
 - **Custom dimensions and timings**: whatever labels and numbers your site sends. Labels are stored as they are.
 
 ## Where personal data could still get in
@@ -50,7 +56,7 @@ PerfWatch doesn't ask for personal data, but your website could put some in what
 - **Custom dimensions.** Never use emails, names or customer numbers as labels.
 - **Query parameters you choose to keep.** Keep ones like `page`, not ones like `email`.
 - **Error and console messages.** Cleaning catches common patterns, but not a name written in plain text.
-- **Element names.** If your site puts a customer number in an element's `id`, it can appear in the slow elements.
+- **Element names.** If your site puts a customer number in an element's `id`, it can appear in the slow elements, and in the clicked ones if you record clicks. Emails and numbers of five digits or more are removed from the clicked ones.
 
 ## How long it's kept
 
@@ -58,17 +64,18 @@ PerfWatch doesn't ask for personal data, but your website could put some in what
 | --- | --- |
 | Page views | 13 months |
 | Errors | 90 days |
+| Clicks and scrolling | 90 days |
 | Backups | The last 7 on the server by default (1 to 60, in Settings), and any copies you send elsewhere |
 
-Deleting a site in PerfWatch deletes everything collected for it, usually within a minute: page views, errors, lab tests, CrUX history, uptime checks and accessibility scans. The audit log keeps a note of who deleted the site and when. Backups made before then still hold its data until they're replaced, and restoring one brings the site and its data back.
+Deleting a site in PerfWatch deletes everything collected for it, usually within a minute: page views, errors, clicks and scrolling, lab tests, CrUX history, uptime checks and accessibility scans. The audit log keeps a note of who deleted the site and when. Backups made before then still hold its data until they're replaced, and restoring one brings the site and its data back.
 
 ## Who can see it
 
-- People with a PerfWatch account, for the sites they're allowed to see, and anyone with a share link you've made.
+- People with a PerfWatch account, for the sites they're allowed to see, and anyone with a share link you've made (apart from clicks and scrolling).
 - An AI assistant, if someone connects one with their own access token. It sees the same figures they can.
 - Your backup storage, if you've set up copies off the server.
 
-The tracking script contacts only your PerfWatch server.
+The tracking scripts contact only your PerfWatch server.
 
 ## People who sign in to PerfWatch
 

@@ -13,6 +13,7 @@ use App\Support\LabTasks;
 use App\Support\LabCompetitors;
 use App\Support\LabThrottling;
 use App\Support\Filters;
+use App\Support\HeatReport;
 use App\Support\Metrics;
 use App\Support\SiteData;
 use App\Support\Uptime;
@@ -250,6 +251,32 @@ class DashboardController extends Controller
             'latestRelease' => $latest ? ['release' => $latest->release, 't' => $latest->deployed_at->utc()->format('Y-m-d H:i')] : null,
             'fonts' => $m->fontTimings(),
             'consoleEnabled' => (bool) $site->capture_console,
+            'settingsUrl' => auth()->user()?->isAdmin() ? route('site.settings', $site, false) : null,
+        ]);
+    }
+
+    /**
+     * Clicks & scrolling, for sites that turned it on. Signed-in people only: it's
+     * a record of what visitors did, so client share links don't get it.
+     */
+    public function clicks(Request $request, Site $site)
+    {
+        [$f, , $common] = $this->setup($request, $site, 'clicks', options: false);
+        $ignored = HeatReport::dropUnusable($f);
+        $heat = new HeatReport(ClickHouse::make(), $site, $f);
+        // Nothing is read while it's off, so an old link doesn't show what the site stopped collecting.
+        $on = (bool) $site->heatmaps_enabled;
+        $common['options'] = $on ? $heat->filterOptions() : [];
+
+        return Inertia::render('Clicks', $this->shell($f, $common) + [
+            'enabled' => $on,
+            'ignoredFilters' => $ignored,
+            'sample' => (float) $site->heatmap_sample,
+            'summary' => $on ? $heat->summary() : null,
+            'elements' => $on ? $heat->elements() : [],
+            'rage' => $on ? $heat->trouble('rage') : [],
+            'dead' => $on ? $heat->trouble('dead') : [],
+            'scroll' => $on ? $heat->scroll() : null,
             'settingsUrl' => auth()->user()?->isAdmin() ? route('site.settings', $site, false) : null,
         ]);
     }
