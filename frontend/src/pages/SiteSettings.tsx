@@ -49,6 +49,8 @@ type Form = {
   conversions_enabled: boolean;
   capture_console: boolean;
   spa_enabled: boolean;
+  heatmaps_enabled: boolean;
+  heatmap_sample: number;
   uptime_enabled: boolean;
   uptime_path: string;
   uptime_interval: number;
@@ -531,6 +533,37 @@ function SettingsForm({
             >
               Track single-page-app navigations
             </CheckField>
+            <CheckField
+              id="s-heat"
+              checked={form.data.heatmaps_enabled}
+              onChange={(v) => form.setData("heatmaps_enabled", v)}
+              hint="Records which elements visitors click and how far down they scroll. It never records what they type, text on the page or their IP address, and it uses no cookies or storage. Recording starts for every sampled visitor as soon as this is on, without waiting for their consent, so check whether your privacy notice or consent banner needs to cover it. Kept for 90 days. Adds a small script after the page has loaded. The snippet stays the same: sites pick this up within about five minutes, and turning it off stops it at once."
+            >
+              Record clicks and scrolling (heatmaps)
+            </CheckField>
+            {form.data.heatmaps_enabled && (
+              <Field
+                label="Record clicks and scrolling on this share of page views"
+                htmlFor="s-heat-sample"
+                hint="Separate from the share above. Lower it on very busy sites to save storage."
+                error={form.errors.heatmap_sample}
+              >
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="s-heat-sample"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={1}
+                    required
+                    className="w-24"
+                    value={form.data.heatmap_sample}
+                    onChange={(e) => form.setData("heatmap_sample", Number(e.target.value))}
+                  />
+                  <span className="text-sm text-muted-foreground">%</span>
+                </div>
+              </Field>
+            )}
           </FormGroup>
           <FormGroup title="Lab tests" description="Scheduled Lighthouse runs in a test browser.">
             <Field

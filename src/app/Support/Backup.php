@@ -19,7 +19,7 @@ class Backup
      * out on purpose: it is throwaway debug output with a 30-day TTL. A test
      * (BackupTablesTest) fails when a table in init.sql is in neither list.
      */
-    public const TABLES = ['pageviews', 'lab_runs', 'lab_task_runs', 'crux', 'errors', 'uptime_checks', 'a11y_scans', 'a11y_instances'];
+    public const TABLES = ['pageviews', 'lab_runs', 'lab_task_runs', 'crux', 'errors', 'uptime_checks', 'a11y_scans', 'a11y_instances', 'heat_views', 'heat_clicks'];
 
     /** Tables deliberately not backed up. */
     // lab_debug and a11y_shots: screenshots, big and replaced by the next run (pictures last 90 days anyway).

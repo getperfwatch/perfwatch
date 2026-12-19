@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Schedule;
 // The lock expires after a minute, so a flush killed mid-run (e.g. by a deploy) can't block ingest for the 24-hour default.
 Schedule::command('perf:flush')->everyTenSeconds()->withoutOverlapping(1);
 
+// Heatmap data has its own queue and job, in the background, so a slow or failing run never holds up page views.
+Schedule::command('perf:flush-heat')->everyMinute()->withoutOverlapping(5)->runInBackground();
+
 // Pull CrUX history for every site and its competitors once a day.
 Schedule::command('perf:crux')->dailyAt('04:17')->withoutOverlapping()->onSuccess(fn () => Heartbeat::beat('crux'));
 

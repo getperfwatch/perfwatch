@@ -44,7 +44,7 @@
 	root {$SERVER_ROOT:/app/public}
 	encode zstd br gzip
 
-	@beacon path /api/beacon
+	@beacon path /api/beacon /api/heat
 	request_body @beacon {
 		max_size 64KB
 	}

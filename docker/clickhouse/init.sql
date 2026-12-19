@@ -320,3 +320,52 @@ ENGINE = MergeTree
 PARTITION BY toYYYYMM(run_at)
 ORDER BY (site_id, task_id, url, device)
 TTL run_at + INTERVAL 90 DAY;
+
+-- Heatmaps, only for sites that turned them on (Site settings): one row per
+-- page view with how far down it was scrolled. heat.js sends a view in parts
+-- and each part replaces the last. pv_id is the heatmap's own random id; it
+-- isn't the page view's id in pageviews, and nothing links the two.
+CREATE TABLE IF NOT EXISTS perf.heat_views
+(
+    site_id          UInt32,
+    pv_id            String,
+    at               DateTime64(3),
+    received_at      DateTime64(3),
+    path             String,
+    template         LowCardinality(String),
+    release          LowCardinality(String),
+    device           LowCardinality(String),
+    viewport_width   UInt16,
+    viewport_height  UInt16,
+    page_height      UInt32,
+    scroll_px        UInt32,   -- deepest pixel seen, from the top of the page
+    sample_rate      Float32
+)
+ENGINE = ReplacingMergeTree(received_at)
+PARTITION BY toYYYYMM(at)
+ORDER BY (site_id, toDate(at), pv_id)
+TTL toDateTime(at) + INTERVAL 90 DAY;
+
+-- One row per click: which element, where inside it and when. Never text.
+CREATE TABLE IF NOT EXISTS perf.heat_clicks
+(
+    site_id      UInt32,
+    pv_id        String,
+    n            UInt8,     -- the click's number within its page view
+    at           DateTime64(3),   -- when the page view started
+    received_at  DateTime64(3),
+    path         String,
+    template     LowCardinality(String),
+    release      LowCardinality(String),
+    device       LowCardinality(String),
+    selector     String,
+    x            Float32,   -- position inside the element, 0 to 1
+    y            Float32,
+    offset_ms    UInt32,    -- time since the page view started
+    rage         UInt8,
+    dead         UInt8
+)
+ENGINE = ReplacingMergeTree(received_at)
+PARTITION BY toYYYYMM(at)
+ORDER BY (site_id, toDate(at), pv_id, n)
+TTL toDateTime(at) + INTERVAL 90 DAY;
