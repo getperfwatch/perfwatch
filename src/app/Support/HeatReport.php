@@ -19,6 +19,12 @@ class HeatReport
     /** Pixels forgiven when deciding whether a part of the page was reached: browsers round heights and scroll positions. */
     private const ROUNDING_PX = 2;
 
+    /** Clicks drawn on a picture at most; above this, a fair sample of them. */
+    public const MAX_POINTS = 10_000;
+
+    /** Clicks are counted in squares of this many CSS pixels before they're sent to be drawn. */
+    public const POINT_PX = 4;
+
     private array $p;
 
     public function __construct(private ClickHouse $ch, Site $site, private Filters $f)
@@ -107,6 +113,100 @@ class HeatReport
             'fold' => (int) ($row['fold'] ?? 0),
             'reached' => array_map(fn ($i) => ['depth' => $i * 10, 'views' => (int) ($row["d$i"] ?? 0)], range(1, 10)),
         ];
+    }
+
+    /**
+     * The page type and device to draw first: the ones filtered to, otherwise the
+     * most viewed type, on whichever of mobile and desktop it's viewed on more.
+     * Types with a picture ($pictured, as HeatShots::key() => anything) come first.
+     */
+    public function busiest(array $pictured = []): ?array
+    {
+        $rows = $this->ch->select("
+            SELECT template, device, count() AS views FROM heat_views FINAL
+            WHERE {$this->where()} AND template != '' GROUP BY template, device ORDER BY views DESC, template, device
+        ", $this->p);
+        $types = [];
+        foreach ($rows as $r) {
+            $types[$r['template']] = ($types[$r['template']] ?? 0) + (int) $r['views'];
+        }
+        if ($types === []) {
+            return null;
+        }
+        $ready = array_filter($types, fn ($t) => array_filter(HeatShots::DEVICES, fn ($d) => isset($pictured[HeatShots::key((string) $t, $d)])) !== [], ARRAY_FILTER_USE_KEY);
+        $types = $ready ?: $types;
+        $type = (string) array_search(max($types), $types, true);
+        $devices = array_column(array_filter($rows, fn ($r) => $r['template'] === $type), 'device');
+
+        // Tablets have no pictures, so one only when nothing else was used.
+        return ['type' => $type, 'device' => array_values(array_intersect($devices, HeatShots::DEVICES))[0] ?? $devices[0]];
+    }
+
+    /**
+     * The clicks of one page type and device lined up with a picture of it. The
+     * filters must already be narrowed to that type and device. $found is what
+     * the lab worker made of each selector. Every click counts towards
+     * `clicks`, placed or not, so the share drawn is an honest one.
+     */
+    public function onPicture(array $found, int $width, int $height): array
+    {
+        $seen = $this->ch->select("
+            SELECT count() AS n, quantilesExactIf(0.25, 0.5, 0.75)(viewport_height, viewport_height > 0) AS folds, countIf(viewport_height > 0) AS sized
+            FROM heat_views FINAL WHERE {$this->where()}
+        ", $this->p)[0] ?? ['n' => 0, 'sized' => 0];
+        $rows = $this->ch->select("
+            SELECT selector, count() AS clicks, uniqExact(pv_id) AS clicked, sum(clicks) OVER () AS total
+            FROM heat_clicks FINAL WHERE {$this->where()}
+            GROUP BY selector ORDER BY clicks DESC, selector LIMIT 1000
+        ", $this->p);
+        $found = array_column($found, null, 's');
+        $elements = $unplaced = [];
+        foreach ($rows as $r) {
+            $e = $found[$r['selector']] ?? ['why' => 'new'];
+            $row = ['selector' => $r['selector'], 'name' => $e['name'] ?? '', 'clicks' => (int) $r['clicks'], 'clicked' => (int) $r['clicked']];
+            if (isset($e['box'])) {
+                $elements[] = $row + ['box' => $e['box']];
+            } else {
+                $unplaced[] = $row + ['why' => $e['why'] ?? 'missing'];
+            }
+        }
+        $placed = array_sum(array_column($elements, 'clicks'));
+
+        return [
+            'views' => (int) $seen['n'],
+            // Where visitors' screens ended before scrolling: the middle one, and the middle half of them.
+            'fold' => (int) $seen['sized'] > 0 ? array_combine(['low', 'typical', 'high'], array_map('intval', $seen['folds'])) : null,
+            'clicks' => (int) ($rows[0]['total'] ?? 0), 'placed' => $placed, 'sampled' => $placed > self::MAX_POINTS,
+            'elements' => $elements, 'unplaced' => $unplaced,
+            'points' => $this->points(array_column($elements, 'box', 'selector'), $width, $height),
+        ];
+    }
+
+    /** Clicks as [x, y, how many], in squares of POINT_PX across the picture. $boxes: selector => [x, y, width, height]. */
+    private function points(array $boxes, int $width, int $height): array
+    {
+        if ($boxes === []) {
+            return [];
+        }
+        // Ordered by a hash of the click, so a sample is spread evenly and stays the same on every load.
+        $rows = $this->ch->select("
+            SELECT selector, x, y FROM heat_clicks FINAL
+            WHERE {$this->where()} AND has({placed:Array(String)}, selector)
+            ORDER BY cityHash64(pv_id, n) LIMIT ".self::MAX_POINTS,
+            $this->p + ['placed' => array_map('strval', array_keys($boxes))]);
+        $squares = [];
+        foreach ($rows as $r) {
+            [$left, $top, $w, $h] = $boxes[$r['selector']];
+            $x = $left + (float) $r['x'] * $w;
+            $y = $top + (float) $r['y'] * $h;
+            if ($x < 0 || $y < 0 || $x >= $width || $y >= $height) {
+                continue; // Part of the element is off the picture.
+            }
+            $key = intdiv((int) $x, self::POINT_PX).','.intdiv((int) $y, self::POINT_PX);
+            $squares[$key] = ($squares[$key] ?? 0) + 1;
+        }
+
+        return array_map(fn ($k, $n) => [...array_map('intval', explode(',', $k)), $n], array_keys($squares), $squares);
     }
 
     private function where(): string

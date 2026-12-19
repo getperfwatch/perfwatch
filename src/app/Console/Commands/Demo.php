@@ -7,8 +7,10 @@ use App\Support\BeaconRow;
 use App\Support\ClickHouse;
 use App\Support\DemoLab;
 use App\Support\HeatRow;
+use App\Support\HeatShots;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class Demo extends Command
 {
@@ -192,7 +194,8 @@ class Demo extends Command
             $path = $paths[array_rand($paths)];
             $mobile = mt_rand(1, 100) <= 62;
             $height = $mobile ? mt_rand(3200, 6400) : mt_rand(2200, 4200);
-            $screen = $mobile ? 780 : 900;
+            $screens = $mobile ? [664, 740, 780, 844, 915] : [720, 800, 900, 950, 1080];
+            $screen = $screens[array_rand($screens)];
             $age = mt_rand(0, 28 * 86400) * 1000;
             $made = [];
             foreach ($elements as $prefix => $list) {
@@ -234,6 +237,18 @@ class Demo extends Command
         }
         $ch->insert('heat_views', $views);
         $ch->insert('heat_clicks', $clicks);
+
+        // The shop isn't real, so its product page comes with a picture the lab worker took of an invented one.
+        foreach (HeatShots::DEVICES as $device) {
+            $shot = json_decode((string) file_get_contents(resource_path("demo/product-$device.json")), true);
+            $ch->insert('heat_shots', [[
+                'site_id' => $info['id'], 'shot_id' => (string) Str::uuid(), 'taken_at' => gmdate('Y-m-d H:i:s', intdiv($now, 1000)),
+                'template' => 'Product page', 'device' => $device, 'path' => '/products/runner-1', 'chosen' => 0,
+                'width' => $shot['width'], 'height' => $shot['height'], 'page_height' => $shot['pageHeight'],
+                'image' => base64_encode((string) file_get_contents(resource_path("demo/product-$device.webp"))),
+                'elements' => json_encode($shot['elements']), 'error' => '',
+            ]]);
+        }
     }
 
     /**

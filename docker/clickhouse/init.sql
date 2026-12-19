@@ -369,3 +369,27 @@ ENGINE = ReplacingMergeTree(received_at)
 PARTITION BY toYYYYMM(at)
 ORDER BY (site_id, toDate(at), pv_id, n)
 TTL toDateTime(at) + INTERVAL 90 DAY;
+
+-- Pictures for the heatmaps, taken by the lab worker: one page per page type,
+-- for mobile and desktop, with where each clicked element is on it. A try that
+-- failed is a row with no picture and the reason. Not backed up: they're retaken weekly.
+CREATE TABLE IF NOT EXISTS perf.heat_shots
+(
+    site_id      UInt32,
+    shot_id      String,
+    taken_at     DateTime,
+    template     LowCardinality(String),
+    device       LowCardinality(String),
+    path         String,
+    chosen       UInt8,     -- 0 the type's most viewed page, 1 an example somebody picked, 2 a page pictured for its own clicks
+    width        UInt16,    -- CSS pixels, as are the boxes in elements
+    height       UInt32,
+    page_height  UInt32,    -- taller than height when the picture stops short
+    image        String CODEC(ZSTD(3)),   -- base64 WebP
+    elements     String CODEC(ZSTD(3)),   -- JSON: [{s: selector, name, box: [x, y, w, h]} or {s, name, why}]
+    error        String
+)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(taken_at)
+ORDER BY (site_id, template, device, taken_at)
+TTL taken_at + INTERVAL 90 DAY;

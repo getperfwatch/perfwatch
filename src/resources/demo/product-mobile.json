@@ -1,0 +1,47 @@
+{
+ "width": 390,
+ "height": 2233,
+ "pageHeight": 2233,
+ "elements": [
+  {
+   "s": "button.add-to-basket",
+   "box": [
+    20,
+    644,
+    351,
+    47
+   ],
+   "name": "Add to basket"
+  },
+  {
+   "s": "div.size-picker > button",
+   "box": [
+    163,
+    572,
+    64,
+    52
+   ],
+   "name": "Size 8"
+  },
+  {
+   "s": "div.gallery > img",
+   "box": [
+    20,
+    96,
+    351,
+    263
+   ],
+   "name": "Runner 1, side view"
+  },
+  {
+   "s": "a.nav-link",
+   "box": [
+    240,
+    23,
+    58,
+    26
+   ],
+   "name": "Shop all"
+  }
+ ]
+}

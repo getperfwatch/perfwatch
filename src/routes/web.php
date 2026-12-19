@@ -6,6 +6,7 @@ use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\HeatShotController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LabTaskController;
 use App\Http\Controllers\NoticeController;
@@ -166,6 +167,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/sites/{site}/install/status', [DashboardController::class, 'installStatus'])->name('site.install.status');
     // Clicks & scrolling: not in the share link group below, on purpose.
     Route::get('/sites/{site}/clicks', [DashboardController::class, 'clicks'])->name('site.clicks');
+    Route::post('/sites/{site}/clicks/picture', [HeatShotController::class, 'store'])->middleware('throttle:10,1')->name('heat.shot.store');
+    Route::get('/sites/{site}/clicks/picture/{shot}', [HeatShotController::class, 'show'])->where('shot', '[a-f0-9-]{36}')->middleware('throttle:120,1')->name('heat.shot');
 });
 
 // Dashboards: signed-in people, or anyone holding a share link for that site (read-only).

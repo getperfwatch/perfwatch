@@ -46,6 +46,8 @@ These are off, or send nothing, until you set them up:
   - the page's address without its query string, its page type, the release, the type of device, and a random ID, new for every page view.
 
   It never records the text on the page, anything typed or which keys were pressed. It sets no cookies and stores nothing in the browser. These records aren't linked to the speed data or to the visitor's country. They can only be seen by people who sign in, not through share links.
+
+  To draw the clicks on, PerfWatch's lab browser also opens your busiest pages about once a week and takes a picture of each, for mobile and desktop. Someone signed in can also ask for a picture of any other page your visitors opened. It visits as a new visitor with nobody signed in, so the pictures show only what your site shows everyone. It saves the clicked elements' visible names from that visit too. Pictures never come from your visitors' browsers.
 - **Custom dimensions and timings**: whatever labels and numbers your site sends. Labels are stored as they are.
 
 ## Where personal data could still get in
@@ -65,9 +67,10 @@ PerfWatch doesn't ask for personal data, but your website could put some in what
 | Page views | 13 months |
 | Errors | 90 days |
 | Clicks and scrolling | 90 days |
+| Pictures of your pages, for the heatmaps | 90 days. Not included in backups |
 | Backups | The last 7 on the server by default (1 to 60, in Settings), and any copies you send elsewhere |
 
-Deleting a site in PerfWatch deletes everything collected for it, usually within a minute: page views, errors, clicks and scrolling, lab tests, CrUX history, uptime checks and accessibility scans. The audit log keeps a note of who deleted the site and when. Backups made before then still hold its data until they're replaced, and restoring one brings the site and its data back.
+Deleting a site in PerfWatch deletes everything collected for it, usually within a minute: page views, errors, clicks and scrolling, page pictures, lab tests, CrUX history, uptime checks and accessibility scans. The audit log keeps a note of who deleted the site and when. Backups made before then still hold its data until they're replaced, and restoring one brings the site and its data back.
 
 ## Who can see it
 

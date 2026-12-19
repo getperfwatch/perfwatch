@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { debugData, slimReport, weightByType } from './extract.js';
 import { renderPdf, runFlow, runOnPage } from './tasks.js';
 import { handleA11y, tierOf } from './a11y.js';
+import { handleHeatShot } from './heat-shot.js';
 
 const env = (k, d) => process.env[k] ?? d;
 /**
@@ -387,7 +388,20 @@ async function handlePdf(redis, job) {
   }
 }
 
+/** A page picture for the heatmaps. It shares the accessibility queue, so it waits for lab tests and PDFs like any scan. */
+async function handlePicture(job) {
+  const t0 = Date.now();
+  const row = await handleHeatShot(job, undefined, { log });
+  try {
+    await insertMany([row], 'heat_shots');
+    log('heatmap picture', job.device, job.url, row.error || `${Math.round((row.image.length * 0.75) / 1024)} KB in ${Math.round((Date.now() - t0) / 1000)}s`);
+  } catch (e) {
+    log('heatmap picture not saved', job.url, e.message);
+  }
+}
+
 async function handleA11yJob(job) {
+  if (job.kind === 'heat_shot') return handlePicture(job);
   const t0 = Date.now();
   const { scan, instances, shots, readouts } = await handleA11y(job, undefined, { log });
   try {

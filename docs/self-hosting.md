@@ -355,6 +355,8 @@ Two kinds of visitor data are stored on your server:
 | Kept for | 13 months (errors 90 days) | 90 days |
 | Share links | Can see it | Can't see it |
 
+With heatmaps on, the lab worker also takes a picture of the ten busiest page types about once a week, on mobile and desktop, and again after a release. A picture of any other single page is taken only when somebody asks for it. They wait behind lab tests, are kept for 90 days and aren't in backups, as they can be taken again. The lab worker has to be able to open your site: a firewall that blocks it leaves you with the tables and no pictures.
+
 Neither sets cookies on your visitors. Before turning heatmaps on, check whether your privacy notice or cookie consent needs to mention it. [What PerfWatch collects](privacy.md) has the details.
 
 ## Lab tests on a private network

@@ -37,7 +37,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         // The React pages live in frontend/, outside the PHP image, so assertInertia can't look for the files.
         config(['inertia.testing.ensure_pages_exist' => false]);
-        foreach (['pageviews', 'lab_runs', 'crux', 'errors', 'lab_debug', 'uptime_checks', 'heat_views', 'heat_clicks'] as $table) {
+        foreach (['pageviews', 'lab_runs', 'crux', 'errors', 'lab_debug', 'uptime_checks', 'heat_views', 'heat_clicks', 'heat_shots'] as $table) {
             self::clickhouse("TRUNCATE TABLE IF EXISTS $table");
         }
         // No real TLS connections from tests: certificate reads find nothing unless a test says otherwise.

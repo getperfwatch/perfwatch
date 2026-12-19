@@ -24,7 +24,8 @@ class Backup
     /** Tables deliberately not backed up. */
     // lab_debug and a11y_shots: screenshots, big and replaced by the next run (pictures last 90 days anyway).
     // a11y_readouts: screen reader transcripts, remade by every scan (also kept 90 days).
-    public const SKIPPED_TABLES = ['lab_debug', 'a11y_shots', 'a11y_readouts'];
+    // heat_shots: page pictures for the heatmaps, retaken weekly.
+    public const SKIPPED_TABLES = ['lab_debug', 'a11y_shots', 'a11y_readouts', 'heat_shots'];
 
     /** Setting keys. Secrets are only ever written, never sent back to the page. */
     public const FIELDS = [

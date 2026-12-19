@@ -269,13 +269,16 @@ function content(t: Thresholds): Group[] {
             "Off until an admin turns on “Record clicks and scrolling (heatmaps)” in Site settings. The page then appears in this menu for people who are signed in. Share links never show it.",
             {
               list: [
+                "Where they click: clicks drawn over a picture of the page, for mobile or desktop. Choose one page to see only its clicks, or all pages of a type to see them together on one example page. Darker means more clicks. The line above the picture says how many of the clicks could be placed on it, and the rest are listed below. The dashed line is the typical fold: how much of the page visitors’ windows showed before scrolling. It’s the middle window height for that device, so some saw more and some less.",
                 "Most clicked: the elements clicked in the most page views, as a share of the page views of that page type.",
                 "Rage clicks: several quick clicks in the same spot, often because something is slow or broken.",
                 "Dead clicks: clicks after which nothing on the page seemed to happen, such as a picture that looks like a link. This is a best guess, so try the element yourself before fixing it.",
                 "How far down visitors get: the share of page views that reached each tenth of the page.",
               ],
             },
-            "Elements are shown the way the page’s code names them, for example button.add-to-basket. Only the device, page type, page and release filters apply here. Below 50 page views the numbers can still change a lot.",
+            "Pictures are taken about once a week, as a new visitor who isn’t signed in, so a basket or account page may have none. A single page is pictured when you ask for it. Use “Retake picture” after a redesign. Each click is placed on the element it landed on, so one on something that has since gone can’t be drawn.",
+            "A heatmap shows what happens on one page at a time. It doesn’t follow visitors from page to page.",
+            "Elements are named from the picture where there is one, and otherwise the way the page’s code names them, for example button.add-to-basket. Only the device, page type, page and release filters apply here. Below 50 page views the numbers can still change a lot.",
           ],
         },
         {

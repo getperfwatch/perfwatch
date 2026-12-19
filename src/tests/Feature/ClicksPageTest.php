@@ -140,6 +140,8 @@ class ClicksPageTest extends TestCase
         $site = Site::where('origin', 'https://demo-shop.example')->firstOrFail();
 
         $this->actingAs($this->admin())->get(route('site.clicks', [$site, 'range' => '28d']))->assertOk()->assertInertia(fn (Page $p) => $p
-            ->where('summary.views', fn ($n) => $n >= 90)->has('elements.3')->has('rage.0')->has('dead.0')->where('scroll.views', fn ($n) => $n >= 90));
+            ->where('summary.views', fn ($n) => $n >= 90)->has('elements.3')->has('rage.0')->has('dead.0')->where('scroll.views', fn ($n) => $n >= 90)
+            ->where('heatmap.type', 'Product page')->where('heatmap.unplaced', [])->has('heatmap.points.0')
+            ->where('heatmap.placed', fn ($n) => $n > 0 && $n === $p->toArray()['props']['heatmap']['clicks']));
     }
 }

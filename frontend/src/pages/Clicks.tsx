@@ -1,17 +1,19 @@
 import { AppLink } from "@/components/app-link";
-import { Code, Empty, Hint, Section } from "@/components/kit";
+import { Empty, Hint, Section } from "@/components/kit";
+import { ElementName, Heatmap, type HeatmapData } from "@/components/heatmap";
 import { homeLabel, trimUrl } from "@/components/tables";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AppShell } from "@/layouts/AppShell";
 import { withFilters } from "@/lib/filters";
-import { int, isLow } from "@/lib/fmt";
+import { int, isLow, share } from "@/lib/fmt";
 import type { ShellProps } from "@/lib/types";
 
-type Element = { template: string; selector: string; clicks: number; clicked: number; views: number };
+type Element = { template: string; selector: string; name: string; clicks: number; clicked: number; views: number };
 type Trouble = {
   template: string;
   selector: string;
+  name: string;
   clicks: number;
   affected: number;
   page_count: number;
@@ -28,14 +30,10 @@ type Props = ShellProps & {
   rage: Trouble[];
   dead: Trouble[];
   scroll: { views: number; fold: number; reached: { depth: number; views: number }[] } | null;
+  heatmap: HeatmapData | null;
   settingsUrl: string | null;
 };
 
-const share = (part: number, whole: number) => {
-  if (!whole) return "–";
-  const p = (100 * part) / whole;
-  return p > 0 && p < 0.1 ? "<0.1%" : p > 0 && p < 10 ? `${p.toFixed(1)}%` : `${Math.round(p)}%`;
-};
 const plural = (n: number, one: string) => `${int(n)} ${one}${n === 1 ? "" : "s"}`;
 
 export default function Clicks(props: Props) {
@@ -133,6 +131,8 @@ function Report({
         />
       </div>
 
+      {props.heatmap && <Heatmap data={props.heatmap} filters={props.filters} />}
+
       <Section
         title="Rage clicks"
         description="Several quick clicks in the same spot, often because something is slow or broken. Most page views affected first."
@@ -168,7 +168,7 @@ function Report({
               <TableBody>
                 {elements.map((e) => (
                   <TableRow key={`${e.template} ${e.selector}`}>
-                    <ElementCell selector={e.selector} />
+                    <ElementCell selector={e.selector} name={e.name} />
                     <TableCell>{e.template || "–"}</TableCell>
                     <TableCell className="text-right tabular-nums">{int(e.clicks)}</TableCell>
                     <TableCell className="text-right tabular-nums">{int(e.clicked)}</TableCell>
@@ -186,10 +186,10 @@ function Report({
   );
 }
 
-function ElementCell({ selector }: { selector: string }) {
+function ElementCell({ selector, name }: { selector: string; name: string }) {
   return (
     <TableCell className="max-w-96 min-w-48 whitespace-normal">
-      <Code className="break-all">{selector}</Code>
+      <ElementName selector={selector} name={name} />
     </TableCell>
   );
 }
@@ -221,7 +221,7 @@ function TroubleTable({
         <TableBody>
           {rows.map((r) => (
             <TableRow key={`${r.template} ${r.selector}`}>
-              <ElementCell selector={r.selector} />
+              <ElementCell selector={r.selector} name={r.name} />
               <TableCell>{r.template || "–"}</TableCell>
               <TableCell className="max-w-80 min-w-40 whitespace-normal">
                 <ul className="grid gap-0.5">
