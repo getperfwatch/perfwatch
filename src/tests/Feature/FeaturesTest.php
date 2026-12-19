@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\WeeklyDigest;
 use App\Models\ShareLink;
 use App\Models\Site;
+use App\Support\BeaconRow;
 use App\Support\ClickHouse;
 use App\Support\Filters;
 use App\Support\Metrics;
@@ -139,6 +140,39 @@ class FeaturesTest extends TestCase
         $link->delete();
         $this->get(route('site', $site))->assertRedirect(route('login'));
         $this->get($url)->assertNotFound();
+    }
+
+    public function test_a_share_link_shows_nothing_for_only_a_few_page_views(): void
+    {
+        $site = $this->demoSite();
+        $row = fn (string $pv) => BeaconRow::build(['pv' => $pv, 'url' => $site->origin.'/one-visitor', 'pt' => 'Rare', 'lcp' => 4321],
+            ['id' => $site->id, 'host' => 'demo-shop.example', 'templates' => []], 'GB', '');
+        ClickHouse::make()->insert('pageviews', [$row('few-1'), $row('few-2'), $row('few-3')]);
+        $few = route('site', $site).'?range=28d&type=Rare';
+        $csv = route('site.pages.csv', $site).'?range=28d&type=Rare';
+
+        // Signed in: shown as usual.
+        $this->actingAs($this->admin())->get($few)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('filters.tooFew', null)->where('summary.views', fn ($n) => (int) $n === 3)->etc());
+        $this->assertStringContainsString('/one-visitor', $this->get($csv)->streamedContent());
+
+        $this->post(route('share.store', $site), ['label' => 'Client', 'days' => 30])->assertRedirect();
+        $url = session('share_url');
+        auth()->logout();
+        $this->flushSession();
+        $this->get($url)->assertRedirect();
+
+        $this->get(route('site', $site).'?range=28d')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('filters.tooFew', null)->where('summary.views', fn ($n) => (int) $n > 100)->etc());
+        $this->get($few)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('filters.tooFew', 10)->where('summary.views', fn ($n) => (int) $n === 0)->etc());
+        $this->assertStringNotContainsString('/one-visitor', $this->get($csv)->streamedContent());
+
+        // Every page still opens with nothing to show.
+        foreach (['site.pages', 'site.releases', 'site.errors', 'site.conversions'] as $name) {
+            $this->get(route($name, $site).'?range=28d&type=Rare')->assertOk()->assertDontSee('one-visitor');
+        }
+        $this->get(route('site.metric', [$site, 'metric' => 'lcp']).'?range=28d&type=Rare')->assertOk()->assertDontSee('one-visitor');
     }
 
     public function test_the_help_page_shows_googles_limits(): void

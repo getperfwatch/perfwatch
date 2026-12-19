@@ -18,6 +18,9 @@ trait SiteShell
     {
         $f = Filters::fromRequest($request);
         $m = new Metrics(ClickHouse::make(), $site, $f);
+        if ($request->attributes->has('share')) {
+            $f->hideFew($m->views());
+        }
 
         $deploys = $site->deploys()
             ->whereBetween('deployed_at', [now()->setTimestamp($f->start()), now()->setTimestamp($f->end())])

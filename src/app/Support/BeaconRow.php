@@ -30,9 +30,9 @@ class BeaconRow
         $scriptUrl = self::withoutQuery($str('inp_script_url', 500));
         $timing = self::serverTiming($b['server_timing'] ?? null);
         $cache = self::cacheStatus($timing);
-        // Sessions only exist to link page views to a conversion, so they're dropped unless the site tracks conversions.
+        // Conversions, and the sessions that link page views to them, are only kept when the site tracks conversions.
         $sessions = ! empty($site['conversions']);
-        $conversion = trim(mb_substr(preg_replace('/[^\p{L}\p{N} _.:-]/u', '', $str('cv', 60)), 0, 60));
+        $conversion = ! $sessions ? '' : trim(mb_substr(preg_replace('/[^\p{L}\p{N} _.:-]/u', '', $str('cv', 60)), 0, 60));
         $scriptHost = (string) (parse_url($scriptUrl, PHP_URL_HOST) ?? '');
         $started = is_numeric($b['started'] ?? null) ? (int) $b['started'] : (int) (microtime(true) * 1000);
         // Clamp clocks that are wildly off.
@@ -47,7 +47,7 @@ class BeaconRow
             'started_at' => self::ts($started),
             'received_at' => self::ts($now),
             'url' => mb_substr(self::cleanUrl((string) $b['url'], $site['keep_params'] ?? []), 0, 1000),
-            'path' => mb_substr($path, 0, 500),
+            'path' => mb_substr(self::cleanPath($path), 0, 500),
             'template' => self::template($site['templates'], $path, $str('pt', 60)),
             'referrer_host' => (string) (parse_url($str('ref', 500), PHP_URL_HOST) ?? ''),
             'release' => $str('release', 100),
@@ -73,16 +73,16 @@ class BeaconRow
             'cls' => $num('cls'),
             'inp' => $num('inp'),
 
-            'lcp_element' => $str('lcp_el'),
+            'lcp_element' => HeatRow::selector($str('lcp_el')),
             'lcp_resource' => self::withoutQuery($str('lcp_url', 500)),
             'lcp_ttfb' => $num('lcp_ttfb'),
             'lcp_load_delay' => $num('lcp_load_delay'),
             'lcp_load_time' => $num('lcp_load_time'),
             'lcp_render_delay' => $num('lcp_render_delay'),
 
-            'cls_element' => $str('cls_el'),
+            'cls_element' => HeatRow::selector($str('cls_el')),
 
-            'inp_element' => $str('inp_el'),
+            'inp_element' => HeatRow::selector($str('inp_el')),
             'inp_type' => $str('inp_type', 20),
             'inp_time' => $num('inp_time'),
             'inp_load_state' => $str('inp_load_state', 20),
@@ -93,7 +93,8 @@ class BeaconRow
             'inp_script_url' => $scriptUrl,
             'inp_script_host' => $scriptHost,
             'inp_script_fn' => $str('inp_script_fn', 200),
-            'inp_script_invoker' => $str('inp_script_invoker', 200),
+            // An element and its event ("BUTTON#pay.onclick"), or the address of the script.
+            'inp_script_invoker' => str_contains($str('inp_script_invoker', 200), '://') ? self::withoutQuery($str('inp_script_invoker', 200)) : HeatRow::selector($str('inp_script_invoker', 200)),
             'inp_script_dur' => $num('inp_script_dur'),
             'inp_script_subpart' => $str('inp_script_subpart', 30),
             'inp_third_party' => ($scriptHost !== '' && $scriptHost !== $host
@@ -222,7 +223,7 @@ class BeaconRow
             if ($message === '') {
                 continue;
             }
-            $source = is_string($e['f'] ?? null) && preg_match('#^https?://#', $e['f']) ? mb_substr(self::withoutQuery($e['f']), 0, 500) : '';
+            $source = is_string($e['f'] ?? null) && preg_match('#^https?://#', $e['f']) ? mb_substr(self::cleanUrl($e['f'], []), 0, 500) : ''; // can be the page itself
             $stack = implode("\n", array_slice(array_map(fn ($l) => self::scrub($l, 300), explode("\n", is_string($e['s'] ?? null) ? $e['s'] : '')), 0, 8));
             $srcHost = (string) (parse_url($source, PHP_URL_HOST) ?? '');
             $own = $srcHost === '' || $srcHost === $site['host'] || str_ends_with($srcHost, '.'.$site['host']);
@@ -300,10 +301,10 @@ class BeaconRow
     {
         $url = strtok($url, '#') ?: '';
         $q = strpos($url, '?');
+        $base = (string) preg_replace_callback('~^([a-z][a-z0-9+.-]*://[^/]*)(/.*)$~is', fn ($m) => $m[1].self::cleanPath($m[2]), $q === false ? $url : substr($url, 0, $q));
         if ($q === false) {
-            return $url;
+            return $base;
         }
-        $base = substr($url, 0, $q);
         $kept = [];
         foreach (explode('&', substr($url, $q + 1)) as $pair) {
             if ($pair === '') {
@@ -318,8 +319,32 @@ class BeaconRow
             }
         }
 
-        return $kept ? $base.'?'.implode('&', $kept) : $base;
+        return $kept ? $base.'?'.preg_replace(self::EMAIL_IN_URL, '*', implode('&', $kept)) : $base;
     }
+
+    /** An email address in a URL, where @ may be written %40. Not image@2x.png. */
+    private const EMAIL_IN_URL = '~[^/@=&?;,]+(?:@|%40)(?!\d+x\.)[^/@=&?;,%]+\.[a-z]{2,}~i';
+
+    /** The part of a path after which a number or code is about one person or order. */
+    private const PERSONAL_SEGMENT = '(?:orders?|order_id|invoices?|customers?|customer_id|users?|user_id|accounts?|members?|profiles?|guests?|carts?|quotes?|returns?|subscriptions?)';
+
+    /**
+     * A page path without what could identify a visitor: emails, long random
+     * tokens, and order, customer and account numbers become *. Product numbers
+     * stay, as pages would otherwise run together. A name in plain words can't
+     * be told from any other page, so it stays too (docs/privacy.md says so).
+     */
+    public static function cleanPath(string $path): string
+    {
+        $p = preg_replace(self::EMAIL_IN_URL, '*', $path);
+        $p = preg_replace('~\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+~', '*', $p);
+        $p = preg_replace('~(?<![A-Za-z0-9])(?=[A-Za-z]*\d)[A-Za-z0-9]{32,}(?![A-Za-z0-9])~', '*', $p);
+
+        return (string) preg_replace('~(/'.self::PERSONAL_SEGMENT.'/(?:(?:view|show|details?|edit|track|tracking|print|status)/)?)(?:\d+(?=/|$)|(?=(?:[^/]*\d){4})[^/]+)~i', '$1*', $p);
+    }
+
+    /** SQL: leave out paths cleanPath() changed. They aren't real addresses, so the lab can't open them. */
+    public const REAL_PATH_SQL = "position(path, '*') = 0";
 
     /** A three-letter ISO 4217 code such as GBP, or '' for anything else. */
     public static function currency(mixed $code): string
@@ -425,7 +450,7 @@ class BeaconRow
             return $declared;
         }
 
-        return self::autoGroup($path);
+        return self::autoGroup(self::cleanPath($path));
     }
 
     /**

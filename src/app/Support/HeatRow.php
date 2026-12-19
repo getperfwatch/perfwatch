@@ -53,7 +53,7 @@ class HeatRow
             'site_id' => $site['id'],
             'pv_id' => $pv,
             'received_at' => BeaconRow::ts($now),
-            'path' => mb_substr($path, 0, 500),
+            'path' => mb_substr(BeaconRow::cleanPath($path), 0, 500),
             'template' => BeaconRow::template($site['templates'], $path, $str('pt', 60)),
             'release' => $str('release', 100),
             'device' => in_array($b['device'] ?? '', ['mobile', 'tablet', 'desktop'], true) ? $b['device'] : 'desktop',

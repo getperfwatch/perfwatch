@@ -27,7 +27,7 @@ class LabPages
             SELECT template, argMax(path, views) AS top_path, max(views) AS top_views, sum(views) AS total
             FROM (
                 SELECT template, path, count() AS views FROM pageviews
-                WHERE site_id = {site:UInt32} AND started_at >= now() - INTERVAL 7 DAY AND template != '' AND path != ''
+                WHERE site_id = {site:UInt32} AND started_at >= now() - INTERVAL 7 DAY AND template != '' AND path != '' AND ".BeaconRow::REAL_PATH_SQL."
                 GROUP BY template, path
             )
             GROUP BY template ORDER BY total DESC, template LIMIT {n:UInt32}", ['site' => $site->id, 'n' => $n]);

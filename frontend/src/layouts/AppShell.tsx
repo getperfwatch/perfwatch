@@ -300,6 +300,12 @@ export function AppShell({
         </PageBody>
         <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 px-4 pb-10 md:px-6">
           {!NO_FILTERS.includes(section) && !waiting && <FilterBar filters={filters} path={path} />}
+          {!NO_FILTERS.includes(section) && !waiting && filters.tooFew && (
+            <p role="status" className="rounded-lg border bg-muted/40 px-4 py-2.5 text-sm">
+              Fewer than {filters.tooFew} page views match, so shared links don’t show them, to protect visitors’
+              privacy. Choose a longer date range or remove a filter.
+            </p>
+          )}
           {children}
         </div>
       </SidebarInset>

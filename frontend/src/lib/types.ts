@@ -14,6 +14,8 @@ export type FilterProps = {
   labels: Record<string, string>;
   options: Record<string, string[]>;
   bucketMinutes: number;
+  /** Share links only: the fewest page views that show figures, set when fewer match. */
+  tooFew?: number | null;
 };
 
 export type Marker = { t: string; release: string; kind: "release" | "note" | string };
