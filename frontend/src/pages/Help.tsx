@@ -70,6 +70,28 @@ function content(t: Thresholds): Group[] {
           ],
         },
         {
+          id: "privacy",
+          title: "Privacy: what is collected",
+          summary: "What PerfWatch records about visitors, and what it leaves out.",
+          body: [
+            "No cookies are set on visitors, and no names, email addresses, typed text or form contents are collected. Visitors aren’t followed between websites, or from one visit to the next. For each page view PerfWatch stores:",
+            {
+              list: [
+                "The page address without its query string, except the parameters kept in Site settings (campaign tags and page numbers to begin with), the page type, and the host name of the website the visitor came from.",
+                "Speed measurements, errors, and the page elements and scripts behind slow results. Emails, long numbers and tokens are removed from error messages.",
+                "The type of device, browser name, connection, approximate memory and processor cores, and the country.",
+                "A random ID, new for every page view.",
+              ],
+            },
+            "The visitor’s IP address is used to work out the country, limit floods of requests and leave out excluded traffic. It isn’t stored with the page view, but a web server, proxy or CDN in front of PerfWatch may keep its own logs.",
+            "Conversions, when turned on, add a random ID to the browser tab’s session storage to link the page views in one visit. The browser clears it when the tab closes.",
+            "Page views are kept for 13 months and errors for 90 days. Backups can hold them longer.",
+            {
+              tip: "Page paths and custom dimensions are stored as they are, so keep names, emails and customer numbers out of them. Whether you need visitors’ consent depends on your country and your own legal advice.",
+            },
+          ],
+        },
+        {
           id: "reading",
           title: "Reading the dashboard",
           summary: "The filter bar, the 75th percentile, ratings and the change arrows.",
@@ -754,7 +776,7 @@ export default function Help(props: Props) {
                 {g.title}
               </h2>
               {g.articles.map((a) => (
-                <Card key={a.id} id={a.id} className="scroll-mt-4 gap-3 px-6 py-5">
+                <Card key={a.id} id={a.id} className="scroll-mt-20 gap-3 px-6 py-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h3 className="font-semibold">{a.title}</h3>
@@ -776,7 +798,7 @@ export default function Help(props: Props) {
           ))}
 
           {terms.length > 0 && (
-            <section id="glossary" aria-labelledby="g-glossary" className="grid scroll-mt-4 gap-4">
+            <section id="glossary" aria-labelledby="g-glossary" className="grid scroll-mt-20 gap-4">
               <h2 id="g-glossary" className="text-lg font-semibold tracking-tight">
                 Glossary
               </h2>

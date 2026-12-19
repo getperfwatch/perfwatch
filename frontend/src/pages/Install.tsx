@@ -37,7 +37,15 @@ export default function Install(props: Props) {
     <AppShell
       shell={props}
       title="Install & status"
-      intro="One line on every page is all PerfWatch needs. It loads asynchronously, is about 7 KB, never blocks rendering, and collects no personal data."
+      intro={
+        <>
+          One line on every page is all PerfWatch needs. It loads asynchronously, is about 10 KB and never blocks
+          rendering. It sets no cookies, and visitors’ IP addresses aren’t stored with the data.{" "}
+          <AppLink className="text-primary underline" href={`${routes.help}#privacy`}>
+            What it collects
+          </AppLink>
+        </>
+      }
     >
       <InstallStatus status={status} host={host} />
 

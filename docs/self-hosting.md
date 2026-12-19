@@ -333,7 +333,7 @@ Restoring a backup is described in [DEPLOY.md, Backups](../DEPLOY.md#backups). R
 
 ## Visitor IPs and countries
 
-PerfWatch uses the visitor's IP for two things: the country of each page view, and the sign-in rate limits. Only the country is stored, never the IP.
+PerfWatch uses the visitor's IP to work out the country of each page view, to limit floods of requests, and to leave out traffic you've excluded. Only the country is stored with the page view, never the IP. [What PerfWatch collects](privacy.md) has the full list. Sign-ins to PerfWatch itself are different: they have their own rate limits, and the audit log keeps their IP.
 
 It believes `X-Forwarded-For` only from trusted proxies: Cloudflare and private networks by default. That covers a proxy on the same machine or in a Docker network. If your proxy or load balancer has a public address, add it in `.env`:
 
