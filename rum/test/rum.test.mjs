@@ -28,6 +28,7 @@ const skip = chrome ? false : 'no Chrome found (set CHROME_PATH)';
 // What a test page's <head> holds; the server answers /rum.js like PerfWatch,
 // with the site's settings in front when the test asks for them.
 let pageHead = '';
+let pageBody = '<h1>Test page</h1><p>Some text.</p>';
 let siteSettings = null;
 let heatSample = null; // a number when the site has heatmaps on
 let requests = [];
@@ -50,8 +51,11 @@ const server = createServer((req, res) => {
     res.setHeader('Content-Type', 'text/javascript');
     return res.end(heatBundle);
   }
+  // A link the browser follows, but which leaves it on the page.
+  if (url.pathname === '/stay') return setTimeout(() => res.writeHead(204).end(), 2000);
+  if (url.pathname === '/data') return setTimeout(() => res.end('{}'), Number(url.searchParams.get('wait')) || 0);
   res.setHeader('Content-Type', 'text/html');
-  res.end(`<!doctype html><html><head><meta charset="utf-8"><title>t</title>${pageHead}</head><body><h1>Test page</h1><p>Some text.</p></body></html>`);
+  res.end(`<!doctype html><html><head><meta charset="utf-8"><title>t</title>${pageHead}</head><body>${pageBody}</body></html>`);
 });
 
 let browser;
@@ -243,6 +247,211 @@ test('the snippet twice loads heat.js once, and an unsampled view not at all', {
 
   assert.equal((await beacons(snippet(), { heat: 0 })).filter(isHeat).length, 0);
   assert.ok(!requests.includes('/heat.js'));
+});
+
+const HEAT_PAGE = `
+  <style>
+    body { margin: 0; font: 16px sans-serif } button, a, .card, .blank, p { display: block; width: 200px; height: 40px; margin: 10px; padding: 0; border: 0 }
+    .card { cursor: pointer; background: #eee } #tall { height: 3000px }
+  </style>
+  <button id="dead">Nothing</button>
+  <button id="works">Works</button>
+  <button id="fetches">Fetches</button>
+  <button id="analytics">Tracked</button>
+  <button id="plus">+</button><output id="qty">1</output>
+  <a id="away" href="/other">Elsewhere</a>
+  <a id="hash" href="#">Stuck</a>
+  <ul class="grid"><li class="card">One</li><li class="card">Two</li><li class="card is-active">Three</li><li class="card">Four</li></ul>
+  <div class="blank" id="blank"></div>
+  <input id="field" name="email">
+  <p id="text">Plain words here</p>
+  <div id="tall"></div>
+  <script>
+    const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+    on('works', (e) => { e.target.textContent = 'Done'; });
+    on('fetches', () => { fetch('/data?wait=1500').then((r) => r.text()); });
+    on('analytics', () => { fetch('https://stats.invalid/collect').catch(() => {}); });
+    on('plus', () => { document.getElementById('qty').textContent++; });
+    on('away', (e) => { e.preventDefault(); });
+  </script>`;
+
+/** Open the click test page with heat.js running, do something on it, and return every heat send in order. */
+async function heatSends(run, { body = HEAT_PAGE, hide = true } = {}) {
+  pageHead = snippet();
+  const normal = pageBody;
+  pageBody = body;
+  siteSettings = null;
+  heatSample = 1;
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  try {
+    await page.setViewport({ width: 1000, height: 800 });
+    await page.evaluateOnNewDocument(() => {
+      window.__beacons = [];
+      navigator.sendBeacon = (url, data) => {
+        data.text().then((t) => window.__beacons.push({ url, size: t.length, body: JSON.parse(t) }));
+        return true;
+      };
+    });
+    await page.goto(`${origin}/page`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__perfwatchHeat && window.__perfwatchHeat.on, { timeout: 5000 });
+    await run(page);
+    if (hide) {
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    }
+    await pause(150);
+    const sends = (await page.evaluate(() => window.__beacons)).filter(isHeat);
+    assert.deepEqual(errors, []);
+    return sends;
+  } finally {
+    pageBody = normal;
+    await page.close();
+  }
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const clicksOf = (sends) => sends.flatMap((s) => s.body.clicks);
+const SETTLED = 5300; // every click has been judged by then
+
+test('a click says which element, where in it and when', { skip }, async () => {
+  const sends = await heatSends(async (page) => {
+    const box = await (await page.$('.card:nth-of-type(3)')).boundingBox();
+    await page.mouse.click(box.x + 50, box.y + 30);
+    await pause(1100);
+    await page.click('.card:nth-of-type(4)');
+  });
+  const [third, fourth] = clicksOf(sends);
+  assert.equal(third.s, 'body>ul.grid>li.card:nth-of-type(3)');
+  assert.equal(fourth.s, 'body>ul.grid>li.card:nth-of-type(4)');
+  assert.ok(Math.abs(third.x - 0.25) < 0.01 && Math.abs(third.y - 0.75) < 0.03, JSON.stringify(third));
+  assert.deepEqual([third.n, fourth.n], [0, 1]);
+  assert.ok(fourth.t - third.t > 1000 && third.t > 0);
+});
+
+test('dead clicks: only those the page never answers', { skip }, async () => {
+  const ids = ['dead', 'hash', 'analytics', 'works', 'fetches', 'plus', 'blank', 'field', 'text'];
+  const sends = await heatSends(async (page) => {
+    for (const id of ids) {
+      await page.click('#' + id);
+      await pause(1100);
+    }
+    await page.click('#text', { count: 2 }); // selects a word
+    await pause(SETTLED);
+  });
+  const dead = {};
+  for (const c of clicksOf(sends)) (dead[c.s] ??= []).push(c.d);
+  assert.deepEqual(dead['#dead'], [1]);
+  assert.deepEqual(dead['#hash'], [1]);
+  assert.deepEqual(dead['#analytics'], [1]); // a request elsewhere isn't the page answering
+  for (const id of ['works', 'fetches', 'plus', 'blank', 'field']) assert.deepEqual(dead['#' + id], [0], id);
+  assert.equal(dead['#text'].at(-1), 0);
+  assert.ok(clicksOf(sends).every((c) => c.r === 0));
+});
+
+test('a link inside the page is an answer, and so is one the browser follows slowly', { skip }, async () => {
+  const sends = await heatSends(async (page) => {
+    await page.click('#jump');
+    await pause(1100);
+    await page.click('#slow');
+    await pause(SETTLED);
+  }, {
+    body: '<a id="jump" href="#there">Jump</a><br><a id="slow" href="/stay">Slow</a><p id="there">There</p>',
+  });
+  assert.deepEqual(clicksOf(sends).map((c) => [c.s, c.d]), [['#jump', 0], ['#slow', 0]]);
+});
+
+test('rage clicks: three quick ones without an answer, not a quantity button', { skip }, async () => {
+  const sends = await heatSends(async (page) => {
+    for (const id of ['dead', 'plus']) {
+      for (let i = 0; i < 4; i++) {
+        await page.click('#' + id);
+        await pause(120);
+      }
+      await pause(1100);
+    }
+    for (let i = 0; i < 2; i++) await page.click('#hash'); // two aren't enough
+    await pause(SETTLED);
+  });
+  const rage = (s) => clicksOf(sends).filter((c) => c.s === s).map((c) => c.r);
+  assert.deepEqual(rage('#dead'), [1, 1, 1, 1]);
+  assert.deepEqual(rage('#plus'), [0, 0, 0, 0]);
+  assert.deepEqual(rage('#hash'), [0, 0]);
+});
+
+test('leaving the page straight after a click is not a dead click', { skip }, async () => {
+  const sends = await heatSends((page) => page.click('#dead'));
+  assert.equal(clicksOf(sends).length, 1);
+  assert.equal(clicksOf(sends)[0].d, 0);
+});
+
+test('scroll depth is the deepest point, and later sends never go back', { skip }, async () => {
+  const sends = await heatSends(async (page) => {
+    const hide = (v) => page.evaluate((state) => {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, v);
+    await hide('hidden');
+    await hide('visible');
+    await page.evaluate(() => scrollTo(0, 1000));
+    await pause(200);
+    await page.evaluate(() => scrollTo(0, 100));
+    await pause(200);
+  });
+  assert.deepEqual(sends.map((s) => s.body.sd), [800, 1800]);
+  assert.equal(new Set(sends.map((s) => s.body.pv)).size, 1);
+});
+
+test('many clicks are sent early, in small parts, each once, up to 100', { skip }, async () => {
+  let early;
+  const sends = await heatSends(async (page) => {
+    for (let i = 0; i < 110; i++) await page.click('#plus');
+    await pause(SETTLED);
+    early = await page.evaluate(() => window.__beacons.filter((b) => b.url.endsWith('/api/heat')).length);
+  });
+  assert.ok(early >= 1, 'nothing was sent before the page was hidden');
+  assert.deepEqual(clicksOf(sends).map((c) => c.n), [...Array(100).keys()]);
+  assert.ok(sends.every((s) => s.size <= 8192), `sizes ${sends.map((s) => s.size)}`);
+});
+
+test('a changed path in a single-page app is a new view with its own clicks and depth', { skip }, async () => {
+  const sends = await heatSends(async (page) => {
+    await page.evaluate(() => scrollTo(0, 1000));
+    await pause(200);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.click('#works');
+    await page.evaluate(() => {
+      history.pushState(null, '', '/basket');
+      document.getElementById('qty').textContent = 'new';
+    });
+    await pause(100);
+    await page.click('#plus');
+  });
+  assert.equal(sends.length, 2);
+  const [first, second] = sends.map((s) => s.body);
+  assert.notEqual(first.pv, second.pv);
+  assert.deepEqual([first.url, second.url], [`${origin}/page`, `${origin}/basket`]);
+  assert.deepEqual([first.sd, second.sd], [1800, 800]);
+  assert.deepEqual([first.clicks[0].s, second.clicks[0].s], ['#works', '#plus']);
+  assert.equal(second.clicks[0].n, 0);
+  assert.ok(second.started > first.started);
+});
+
+test('nothing typed, read or stored gets into a send', { skip }, async () => {
+  const sends = await heatSends(async (page) => {
+    await page.click('#field');
+    await page.keyboard.type('jo@example.com');
+    await page.click('#text');
+    await page.click('#works');
+    const kept = await page.evaluate(() => [document.cookie, localStorage.length, sessionStorage.length]);
+    assert.deepEqual(kept, ['', 0, 0]);
+  });
+  const all = JSON.stringify(sends);
+  for (const s of ['jo@', 'example.com', 'Plain words', 'Works', 'Done']) assert.ok(!all.includes(s), s);
+  assert.equal(clicksOf(sends).length, 3);
+  for (const c of clicksOf(sends)) assert.deepEqual(Object.keys(c).sort(), ['d', 'n', 'r', 's', 't', 'x', 'y']);
 });
 
 test('heat.js stays under 3 KB gzipped', () => {
