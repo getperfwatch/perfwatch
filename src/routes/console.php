@@ -58,6 +58,11 @@ Schedule::command('perf:geoip --if-stale')->hourlyAt(41)->withoutOverlapping()->
 
 Schedule::command('perf:prune-audit')->dailyAt('03:11')->withoutOverlapping();
 
+// Deleted sites: their ClickHouse data goes within a minute, retried while ClickHouse is down.
+// Once a day the sweep also removes rows for any site that no longer exists (late arrivals, older deletions).
+Schedule::command('perf:delete-site-data')->everyMinute()->withoutOverlapping(30)->runInBackground();
+Schedule::command('perf:delete-site-data --sweep')->dailyAt('03:29')->withoutOverlapping(120)->runInBackground();
+
 // Ask GitHub once a day whether a newer PerfWatch is out, for the admin Upgrade page. UPDATE_CHECK=false turns it off.
 if (config('perf.update_check')) {
     Schedule::command('perf:check-release')->dailyAt('06:23')->withoutOverlapping()->runInBackground();

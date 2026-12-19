@@ -60,7 +60,7 @@ PerfWatch doesn't ask for personal data, but your website could put some in what
 | Errors | 90 days |
 | Backups | The last 7 on the server by default (1 to 60, in Settings), and any copies you send elsewhere |
 
-Deleting a site in PerfWatch stops new data, but what was already collected stays until it reaches these ages.
+Deleting a site in PerfWatch deletes everything collected for it, usually within a minute: page views, errors, lab tests, CrUX history, uptime checks and accessibility scans. The audit log keeps a note of who deleted the site and when. Backups made before then still hold its data until they're replaced, and restoring one brings the site and its data back.
 
 ## Who can see it
 

@@ -15,6 +15,7 @@ use App\Support\Hosts;
 use App\Support\Metrics;
 use App\Support\Psi;
 use App\Support\ReportMail;
+use App\Support\SiteDataDeletion;
 use App\Support\SystemStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -269,14 +270,21 @@ class SiteController extends Controller
         return redirect()->route('site.settings', $site)->with('status', 'Settings saved.');
     }
 
-    public function destroy(Site $site)
+    public function destroy(Request $request, Site $site)
     {
+        // The site's name, typed to confirm: its data goes for good.
+        $request->validate(['confirm_name' => ['required', 'string']]);
+        if (trim((string) $request->input('confirm_name')) !== trim($site->name)) {
+            throw ValidationException::withMessages(['confirm_name' => "Type the site's name, {$site->name}, to delete it."]);
+        }
+
         $this->forgetCache($site);
         $name = $site->name;
         Audit::record('site.deleted', $site, ['name' => $name, 'origin' => $site->origin]);
+        SiteDataDeletion::queue($site);
         $site->delete();
 
-        return redirect()->route('sites')->with('status', "Removed $name. Its collected data stays in ClickHouse until it ages out.");
+        return redirect()->route('sites')->with('status', "Deleted $name. Its collected data is being deleted too, which takes a minute or so.");
     }
 
     public function storeTemplate(Request $request, Site $site)

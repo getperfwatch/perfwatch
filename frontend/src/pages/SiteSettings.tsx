@@ -1,6 +1,16 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useForm, usePage } from "@inertiajs/react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { AppShell } from "@/layouts/AppShell";
 import { PlainShell } from "@/layouts/PlainShell";
 import { AppLink } from "@/components/app-link";
@@ -179,7 +189,7 @@ export default function SiteSettings(props: Create | Edit) {
           { id: "sharing", label: "Sharing" },
           { id: "report-email", label: "Monthly email" },
           { id: "site-webhook", label: "Alerts" },
-          { id: "remove", label: "Remove" },
+          { id: "remove", label: "Delete" },
         ]}
       />
       <Section
@@ -264,18 +274,10 @@ export default function SiteSettings(props: Create | Edit) {
       <AlertWebhookSection {...p} />
       <Section
         id="remove"
-        title="Remove site"
-        description="Stops collecting and removes the site from the dashboard. The snippet on the site will be ignored."
+        title="Delete site"
+        description="Stops collecting, removes the site from the dashboard and deletes everything collected for it: page views, errors, lab tests, CrUX history, uptime checks and accessibility scans. The snippet on the site will be ignored."
       >
-        <ConfirmAction
-          url={p.urls.destroy}
-          title={`Remove ${p.site.name}?`}
-          description="This cannot be undone."
-          confirm={`Remove ${p.site.name}`}
-          size="default"
-        >
-          Remove {p.site.name}
-        </ConfirmAction>
+        <DeleteSite name={p.site.name} url={p.urls.destroy} />
       </Section>
     </AppShell>
   );
@@ -1435,5 +1437,73 @@ function MoreOptions({ open, children }: { open: boolean; children: ReactNode })
       </summary>
       <div className="mt-6 grid gap-8">{children}</div>
     </details>
+  );
+}
+
+/** Deleting a site deletes its data for good, so the dialog asks for the site's name. */
+function DeleteSite({ name, url }: { name: string; url: string }) {
+  const [open, setOpen] = useState(false);
+  const form = useForm({ confirm_name: "" });
+  const matches = form.data.confirm_name.trim() === name.trim();
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) form.reset();
+        form.clearErrors();
+      }}
+    >
+      <AlertDialogTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+        >
+          Delete {name}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (matches) form.delete(url, { preserveScroll: true });
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {name} and its data?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Everything collected for this site is deleted for good and can't be brought back, except by restoring a
+              backup made before now. The audit log keeps a note of who deleted it and when.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Field
+            label={
+              <span>
+                Type <strong className="font-semibold">{name}</strong> to confirm
+              </span>
+            }
+            htmlFor="confirm_name"
+            error={form.errors.confirm_name}
+          >
+            <Input
+              id="confirm_name"
+              autoComplete="off"
+              spellCheck={false}
+              value={form.data.confirm_name}
+              onChange={(e) => form.setData("confirm_name", e.target.value)}
+              aria-invalid={!!form.errors.confirm_name}
+            />
+          </Field>
+          <AlertDialogFooter>
+            <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+            <Button type="submit" variant="destructive" disabled={!matches || form.processing}>
+              Delete {name}
+            </Button>
+          </AlertDialogFooter>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

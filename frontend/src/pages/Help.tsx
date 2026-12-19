@@ -85,7 +85,7 @@ function content(t: Thresholds): Group[] {
             },
             "The visitor’s IP address is used to work out the country, limit floods of requests and leave out excluded traffic. It isn’t stored with the page view, but a web server, proxy or CDN in front of PerfWatch may keep its own logs.",
             "Conversions, when turned on, add a random ID to the browser tab’s session storage to link the page views in one visit. The browser clears it when the tab closes.",
-            "Page views are kept for 13 months and errors for 90 days. Backups can hold them longer.",
+            "Page views are kept for 13 months and errors for 90 days. Deleting a site deletes everything collected for it, usually within a minute. Backups made before then still hold it until they’re replaced.",
             {
               tip: "Page paths and custom dimensions are stored as they are, so keep names, emails and customer numbers out of them. Whether you need visitors’ consent depends on your country and your own legal advice.",
             },

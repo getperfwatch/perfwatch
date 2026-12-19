@@ -41,7 +41,7 @@ class AuditLogTest extends TestCase
         $this->assertSame('AuditTest/1.0', $log->user_agent);
         $this->assertNotNull($log->ip);
 
-        $this->delete(route('site.destroy', $site));
+        $this->delete(route('site.destroy', $site), ['confirm_name' => 'Shop renamed']);
         $this->assertSame('Shop renamed', $this->last('site.deleted')->changes['name']);
     }
 
