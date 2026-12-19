@@ -9,15 +9,14 @@ use Illuminate\Support\Str;
 
 /**
  * Pictures of a site's pages for the heatmaps: one example page per page type,
- * for mobile and desktop, and any single page somebody asks for. The lab worker takes them (lab-worker/heat-shot.js),
+ * for each device, and any single page somebody asks for. The lab worker takes them (lab-worker/heat-shot.js),
  * behind lab tests and PDFs, and says where each clicked element is and what
  * it's called. The names come from the worker's own copy of the page, never
  * from a visitor.
  */
 class HeatShots
 {
-    /** Tablets get the tables only. */
-    public const DEVICES = ['mobile', 'desktop'];
+    public const DEVICES = ['mobile', 'tablet', 'desktop'];
 
     /** The `chosen` column: the most viewed page, a page somebody picked as its type's example, or a page pictured only for its own clicks. */
     public const AUTO = 0;
@@ -44,6 +43,8 @@ class HeatShots
     /** After this a queued picture that never came back no longer counts as on its way. */
     private const PENDING_HOURS = 2;
 
+    private ?array $newest = null;
+
     public function __construct(private ClickHouse $ch, private Site $site) {}
 
     /** The newest picture of a page type's example, or of one page ($path), without the image itself; null when there isn't one. */
@@ -69,16 +70,45 @@ class HeatShots
         return $row ? (base64_decode($row['image'], true) ?: null) : null;
     }
 
+    /** The elements in each newest picture. A type's example comes before its single pages. */
+    private function newest(): array
+    {
+        return $this->newest ??= array_map(fn ($r) => ['found' => json_decode($r['found'], true) ?: []] + $r, $this->ch->select("
+            SELECT template, device, chosen = ".self::SINGLE." AS single, max(taken_at) AS last, argMax(elements, taken_at) AS found, argMax(page_height, taken_at) AS height
+            FROM heat_shots WHERE site_id = {site:UInt32} AND error = ''
+            GROUP BY template, device, single, if(single, path, '') ORDER BY template, single, device DESC, last DESC
+        ", ['site' => $this->site->id]));
+    }
+
+    /** How far down the page each element is, on its type's example: page type => device => selector => percent. */
+    public function places(): array
+    {
+        $places = [];
+        foreach ($this->newest() as $row) {
+            foreach ($row['single'] ? [] : $row['found'] as $e) {
+                if (isset($e['box'])) {
+                    $places[$row['template']][$row['device']][$e['s']] = self::place($e, (int) $row['height']);
+                }
+            }
+        }
+
+        return $places;
+    }
+
+    /** How far down a page its middle is, in percent. Something fixed to the window, like a chat button, is seen by everyone. */
+    public static function place(array $element, int $pageHeight): float
+    {
+        [, $top, , $height] = $element['box'];
+
+        return ! empty($element['fixed']) || $pageHeight <= 0 ? 0 : max(0, min(100, 100 * ($top + $height / 2) / $pageHeight));
+    }
+
     /** What each element is called in the newest pictures: page type => selector => name. The type's example goes before single pages. */
     public function names(): array
     {
         $names = [];
-        foreach ($this->ch->select("
-            SELECT template, chosen = ".self::SINGLE." AS single, max(taken_at) AS last, argMax(elements, taken_at) AS found
-            FROM heat_shots WHERE site_id = {site:UInt32} AND error = ''
-            GROUP BY template, device, single, if(single, path, '') ORDER BY template, single, device DESC, last DESC
-        ", ['site' => $this->site->id]) as $row) {
-            foreach (json_decode($row['found'], true) ?: [] as $e) {
+        foreach ($this->newest() as $row) {
+            foreach ($row['found'] as $e) {
                 if (($e['name'] ?? '') !== '') {
                     $names[$row['template']][$e['s']] ??= $e['name'];
                 }
@@ -106,19 +136,19 @@ class HeatShots
     public function wanted(): array
     {
         $rows = $this->ch->select("
-            SELECT template, device, count() AS views, topK(1)(path)[1] AS page
-            FROM heat_views FINAL
-            WHERE {$this->recent()} AND template != '' AND device IN ('mobile', 'desktop')
+            SELECT template, device, sum(t.views) AS views, topKWeightedIf(1)(path, t.views, ".BeaconRow::REAL_PATH_SQL.")[1] AS page
+            FROM ".HeatDays::views($this->recent()." AND template != ''").' AS t
             GROUP BY template, device
-        ", ['site' => $this->site->id]);
+        ', $this->p());
         $types = [];
         foreach ($rows as $r) {
             $types[$r['template']] = ($types[$r['template']] ?? 0) + (int) $r['views'];
         }
         arsort($types);
         $order = array_flip(array_map('strval', array_keys(array_slice($types, 0, self::MAX_TYPES, true))));
-        $rows = array_values(array_filter($rows, fn ($r) => isset($order[$r['template']]) && (int) $r['views'] >= self::MIN_VIEWS));
-        usort($rows, fn ($a, $b) => [$order[$a['template']], $b['device']] <=> [$order[$b['template']], $a['device']]);
+        $rows = array_values(array_filter($rows, fn ($r) => isset($order[$r['template']]) && in_array($r['device'], self::DEVICES, true) && (int) $r['views'] >= self::MIN_VIEWS && $r['page'] !== ''));
+        $device = array_flip(self::DEVICES);
+        usort($rows, fn ($a, $b) => [$order[$a['template']], $device[$a['device']]] <=> [$order[$b['template']], $device[$b['device']]]);
 
         return $rows;
     }
@@ -127,19 +157,16 @@ class HeatShots
     public function pages(string $template, string $device, int $limit = 50): array
     {
         return array_column($this->ch->select("
-            SELECT path, count() AS views FROM heat_views FINAL
-            WHERE {$this->recent()} AND template = {template:String} AND device = {device:String}
-            GROUP BY path ORDER BY views DESC, path LIMIT $limit
-        ", ['site' => $this->site->id, 'template' => $template, 'device' => $device]), 'path');
+            SELECT path, sum(t.views) AS total FROM ".HeatDays::views($this->recent().' AND template = {template:String} AND device = {device:String} AND '.BeaconRow::REAL_PATH_SQL)." AS t
+            GROUP BY path ORDER BY total DESC, path LIMIT $limit
+        ", $this->p() + ['template' => $template, 'device' => $device]), 'path');
     }
 
     /** Whether visitors opened this page, as this type and on this device. */
     public function opened(string $template, string $device, string $path): bool
     {
-        return $this->ch->select("
-            SELECT 1 FROM heat_views
-            WHERE {$this->recent()} AND template = {template:String} AND device = {device:String} AND path = {path:String} LIMIT 1
-        ", ['site' => $this->site->id, 'template' => $template, 'device' => $device, 'path' => $path]) !== [];
+        return $this->ch->select('SELECT 1 FROM '.HeatDays::views($this->recent().' AND template = {template:String} AND device = {device:String} AND path = {path:String}').' LIMIT 1',
+            $this->p() + ['template' => $template, 'device' => $device, 'path' => $path]) !== [];
     }
 
     /** Whether a picture has been asked for and hasn't come back. $lastId is the last try's id. $path: one page's own picture. */
@@ -158,11 +185,11 @@ class HeatShots
             return false;
         }
         $only = $chosen === self::SINGLE ? $path : null;
+        $where = $this->recent().' AND template = {template:String} AND device = {device:String}'.($only !== null ? ' AND path = {path:String}' : '');
         $selectors = array_column($this->ch->select('
-            SELECT selector, count() AS clicks FROM heat_clicks FINAL
-            WHERE '.$this->recent().' AND template = {template:String} AND device = {device:String}'.($only !== null ? ' AND path = {path:String}' : '').'
-            GROUP BY selector ORDER BY clicks DESC, selector LIMIT '.self::MAX_SELECTORS,
-            ['site' => $this->site->id, 'template' => $template, 'device' => $device, 'path' => $path]), 'selector');
+            SELECT selector, sum(t.clicks) AS total FROM '.HeatDays::clicks($where).' AS t
+            GROUP BY selector ORDER BY total DESC, selector LIMIT '.self::MAX_SELECTORS,
+            $this->p() + ['template' => $template, 'device' => $device, 'path' => $path]), 'selector');
         $id = (string) Str::uuid();
         // Before the job goes in, so a quick worker can't finish it first.
         Cache::put($this->cacheKey($template, $device, $only), $id, now()->addHours(self::PENDING_HOURS));
@@ -243,6 +270,11 @@ class HeatShots
 
     private function recent(): string
     {
-        return 'site_id = {site:UInt32} AND at >= now() - INTERVAL '.self::DAYS.' DAY';
+        return 'site_id = {site:UInt32} AND day >= {since:Date}';
+    }
+
+    private function p(): array
+    {
+        return ['site' => $this->site->id, 'since' => now()->utc()->subDays(self::DAYS)->format('Y-m-d')];
     }
 }

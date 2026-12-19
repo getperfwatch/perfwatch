@@ -22,8 +22,10 @@ const PAGE = `<!doctype html><html lang="en"><meta name="viewport" content="widt
 
 async function serve(fn) {
   const seen = [];
+  const agents = [];
   const server = createServer((req, res) => {
     seen.push(req.url);
+    agents.push(req.headers['user-agent']);
     if (req.url === '/basket') return res.writeHead(302, { Location: '/login' }).end();
     if (req.url === '/gone') return res.writeHead(404).end('no');
     if (req.url === '/lazy.svg') return res.writeHead(200, { 'Content-Type': 'image/svg+xml' }).end('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#0f0"/></svg>');
@@ -31,7 +33,7 @@ async function serve(fn) {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   try {
-    return await fn(`http://127.0.0.1:${server.address().port}`, seen);
+    return await fn(`http://127.0.0.1:${server.address().port}`, seen, agents);
   } finally {
     server.close();
   }
@@ -52,12 +54,16 @@ const colours = (shot, points) => withPage((page) => page.evaluate(async (src, w
 const near = (a, b, what) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 40), `${what}: ${a} is not ${b}`);
 
 test('a picture shows each element where its box says, named, with the cookie banner gone', { skip }, async () => {
-  await serve(async (base, seen) => {
-    for (const device of ['mobile', 'desktop']) {
+  await serve(async (base, seen, agents) => {
+    for (const [device, width] of Object.entries({ mobile: 390, tablet: 820, desktop: 1366 })) {
       const shot = await takeShot(`${base}/`, device, ['#buy', '#bar', '#deep', '#menu>a', 'p.two', '#nope', '#b*d', '#lazy', '#no', '#buy'], { guard: guard() });
       const by = Object.fromEntries(shot.elements.map((e) => [e.s, e]));
       assert.equal(shot.elements.length, 9, 'repeats are asked once');
       assert.deepEqual(by['#buy'], { s: '#buy', name: 'Add to basket', box: [20, 1500, 100, 40] });
+      assert.equal(shot.width, width);
+      assert.equal(by['#bar'].fixed, true);
+      assert.ok(agents.some((a) => /Android/.test(a) === (device !== 'desktop') && /Mobile/.test(a) === (device === 'mobile')), device);
+      agents.length = 0;
       assert.equal(by['#deep'].why, 'below');
       assert.equal(by['#deep'].name, 'Deep link');
       assert.equal(by['#menu>a'].why, 'hidden');

@@ -52,6 +52,7 @@ class HeatmapsTest extends TestCase
     {
         $site = $this->site([]);
         $this->assertFalse($site->fresh()->heatmaps_enabled);
+        $this->assertFalse($site->fresh()->heatmaps_in_report);
         $this->assertSame(
             '(window.__perfwatchSites=window.__perfwatchSites||{})["'.$site->public_key.'"]={"sample":1,"conv":0,"console":0,"spa":0};'."\n/* rum */",
             $this->get('/rum.js?key='.$site->public_key)->assertOk()->getContent(),
@@ -67,8 +68,9 @@ class HeatmapsTest extends TestCase
         $site = $this->site([]);
         $this->actingAs($this->admin());
 
-        $this->put(route('site.update', $site), self::FORM + ['heatmaps_enabled' => true, 'heatmap_sample' => 25])->assertSessionHasNoErrors();
+        $this->put(route('site.update', $site), self::FORM + ['heatmaps_enabled' => true, 'heatmap_sample' => 25, 'heatmaps_in_report' => true])->assertSessionHasNoErrors();
         $this->assertTrue($site->fresh()->heatmaps_enabled);
+        $this->assertTrue($site->fresh()->heatmaps_in_report);
         $this->assertSame(0.25, $site->fresh()->heatmap_sample);
         $js = $this->get('/rum.js?key='.$site->public_key)->getContent();
         $this->assertStringContainsString('load("'.$site->public_key.'",0.25);', $js);
@@ -218,6 +220,18 @@ class HeatmapsTest extends TestCase
 
         $this->assertSame("1\t2500\tproduct", trim(self::clickhouse("SELECT count(), max(scroll_px), any(template) FROM heat_views FINAL WHERE site_id = {$site->id}")));
         $this->assertSame("0\t#b0\n1\t#b1", trim(self::clickhouse("SELECT n, selector FROM heat_clicks FINAL WHERE site_id = {$site->id} ORDER BY n")));
+    }
+
+    public function test_a_send_for_a_day_already_added_up_is_dropped(): void
+    {
+        $site = $this->site();
+        $item = fn (string $pv, int $daysAgo) => json_encode(HeatRow::build($this->body($site, ['pv' => $pv, 'started' => ($then = now()->subDays($daysAgo)->getTimestampMs())]), Site::lookup($site->public_key), $then));
+        Redis::shouldReceive('lrange')->once()->andReturn([$item('heat-old-1', 2), $item('heat-new-1', 1)]);
+        Redis::shouldReceive('ltrim')->once()->with('perf:heat', 2, -1);
+        $this->artisan('perf:flush-heat')->assertSuccessful();
+        foreach (['heat_views', 'heat_clicks'] as $table) {
+            $this->assertSame('heat-new-1', trim(self::clickhouse("SELECT pv_id FROM $table")));
+        }
     }
 
     public function test_a_failed_flush_keeps_the_data_for_the_next_run(): void

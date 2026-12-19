@@ -5,7 +5,8 @@
 // send holds the clicks not sent before and the deepest scroll so far, under a
 // random id made for this page view alone: the server keeps the newest of each.
 // The id isn't stored anywhere and isn't the page view's id in rum.js.
-// Never text, form values or keystrokes; no cookies or storage.
+// Never text, form values or keystrokes; no cookies or storage, apart from
+// reading whether the visitor opted out.
 (function () {
   const heat = window.__perfwatchHeat;
   if (!heat || heat.on || !heat.key || !navigator.sendBeacon) return;
@@ -28,9 +29,9 @@
 
   function deviceType() {
     const ua = navigator.userAgent;
-    const uad = navigator.userAgentData;
-    if (uad && typeof uad.mobile === 'boolean' ? uad.mobile : /Mobi|Android|iPhone|iPod/i.test(ua)) return 'mobile';
-    return /iPad|Tablet/i.test(ua) ? 'tablet' : 'desktop';
+    if (/Mobi/.test(ua) && !/iPad/.test(ua)) return 'mobile';
+    // Android tablets leave out "Mobile", and an iPad calls itself a Mac with a touch screen.
+    return /iPad|Tablet|Android/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'tablet' : 'desktop';
   }
 
   function pageType() {
@@ -83,6 +84,7 @@
   // --- Sending ---
 
   function send() {
+    if (heat.off && heat.off()) return;
     while (view.ready.length || view.depth > view.sent) {
       // The server takes 8 KB: up to 5.5 KB of clicks leaves room for the rest.
       let count = 0;

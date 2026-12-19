@@ -6,8 +6,8 @@ use App\Models\Site;
 use App\Support\BeaconRow;
 use App\Support\ClickHouse;
 use App\Support\DemoLab;
+use App\Support\HeatDays;
 use App\Support\HeatRow;
-use App\Support\HeatShots;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -33,7 +33,7 @@ class Demo extends Command
             'capture_console' => true,
         ]);
         // Sites made by older versions of this command didn't track conversions, console messages, or clicks and scrolling.
-        $site->update(['conversions_enabled' => true, 'capture_console' => true, 'heatmaps_enabled' => true]);
+        $site->update(['conversions_enabled' => true, 'capture_console' => true, 'heatmaps_enabled' => true, 'heatmaps_in_report' => true]);
         if ($site->templates()->doesntExist()) {
             $site->templates()->create(['name' => 'Checkout', 'pattern' => '/checkout/**', 'owner' => 'Team Payments', 'position' => 0]);
         }
@@ -226,8 +226,10 @@ class Demo extends Command
                 'clicks' => $made,
             ], $info, $now - $age);
             if ($row) {
-                $views[] = $row['view'];
-                array_push($clicks, ...$row['clicks']);
+                // Received now, or the older ones would expire before they're added up below.
+                $received = ['received_at' => BeaconRow::ts($now)];
+                $views[] = $received + $row['view'];
+                array_push($clicks, ...array_map(fn ($c) => $received + $c, $row['clicks']));
             }
             if (count($views) >= 2000) {
                 $ch->insert('heat_views', $views);
@@ -237,9 +239,11 @@ class Demo extends Command
         }
         $ch->insert('heat_views', $views);
         $ch->insert('heat_clicks', $clicks);
+        // Running the demo again only adds to today and yesterday: earlier days already have their totals.
+        HeatDays::rollUp($ch);
 
         // The shop isn't real, so its product page comes with a picture the lab worker took of an invented one.
-        foreach (HeatShots::DEVICES as $device) {
+        foreach (['mobile', 'desktop'] as $device) {
             $shot = json_decode((string) file_get_contents(resource_path("demo/product-$device.json")), true);
             $ch->insert('heat_shots', [[
                 'site_id' => $info['id'], 'shot_id' => (string) Str::uuid(), 'taken_at' => gmdate('Y-m-d H:i:s', intdiv($now, 1000)),

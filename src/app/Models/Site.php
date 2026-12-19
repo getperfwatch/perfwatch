@@ -37,6 +37,7 @@ class Site extends Model
             'spa_enabled' => 'boolean',
             'heatmaps_enabled' => 'boolean',
             'heatmap_sample' => 'float',
+            'heatmaps_in_report' => 'boolean',
             'uptime_enabled' => 'boolean',
             'status_page_enabled' => 'boolean',
             'status_page_response_times' => 'boolean',

@@ -15,6 +15,11 @@ const LOAD_TIMEOUT = 45000;
 const QUALITY = 50;
 const NAME_LENGTH = 100;
 
+/** The lab tests phones and computers only, so a tablet (an iPad Air held upright) is described here. */
+const SCREENS = { ...VIEWPORTS, tablet: { width: 820, height: 1180, deviceScaleFactor: 1, isMobile: true, hasTouch: true } };
+/** Visitors' tablets all count as one kind, so any common one will do: Android's, as it's the same browser as ours. */
+const USER_AGENTS = { ...constants.userAgents, tablet: constants.userAgents.mobile.replace(' Mobile ', ' ') };
+
 /* c8 ignore start */
 /** Go down the page a screen at a time so lazy pictures load, then back to the top. */
 async function scrollThrough(max) {
@@ -28,7 +33,10 @@ async function scrollThrough(max) {
   scrollTo({ top: 0, behavior: 'instant' });
 }
 
-/** Where each selector's element is. A selector that fits several elements can't say which was clicked, so it counts as missing. */
+/**
+ * Where each selector's element is, and whether it's fixed to the window, so
+ * every visitor sees it however little they scroll. A selector that fits several elements can't say which was clicked, so it counts as missing.
+ */
 function locate(selectors, max) {
   window.__pwHeat = [];
   return selectors.map((s) => {
@@ -43,7 +51,9 @@ function locate(selectors, max) {
     const shown = box[2] > 0 && box[3] > 0 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
     if (!shown || box[0] >= innerWidth || box[0] + box[2] <= 0 || box[1] + box[3] <= 0) return { s, text, why: 'hidden' };
     if (box[1] >= max) return { s, text, why: 'below' };
-    return { s, text, box };
+    let fixed = false;
+    for (let e = el; e && !fixed; e = e.parentElement) fixed = getComputedStyle(e).position === 'fixed';
+    return fixed ? { s, text, box, fixed } : { s, text, box };
   });
 }
 /* c8 ignore stop */
@@ -83,15 +93,15 @@ export function sameAddress(asked, got) {
   }
 }
 
-/** One picture. `elements` are in CSS pixels from the top left of the page: {s, name, box: [x, y, w, h]} or {s, name, why}. */
+/** One picture. `elements` are in CSS pixels from the top left of the page: {s, name, box: [x, y, w, h], fixed?} or {s, name, why}. */
 export async function takeShot(url, device, selectors = [], { auth = null, guard: outer = createGuard(), userAgentMarker = 'PerfWatch-Lab', max = MAX_HEIGHT } = {}) {
   const guard = quietGuard(outer, url);
-  const mobile = device === 'mobile';
+  const screen = SCREENS[device] ? device : 'desktop';
   return withPage(async (page) => {
     await intercept(page, { auth, url, guard });
-    const viewport = VIEWPORTS[mobile ? 'mobile' : 'desktop'];
+    const viewport = SCREENS[screen];
     await page.setViewport(viewport);
-    await page.setUserAgent(`${constants.userAgents[mobile ? 'mobile' : 'desktop']} ${userAgentMarker}`);
+    await page.setUserAgent(`${USER_AGENTS[screen]} ${userAgentMarker}`);
     let res;
     try {
       res = await page.goto(url, { waitUntil: 'networkidle2', timeout: LOAD_TIMEOUT });

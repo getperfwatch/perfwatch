@@ -8,7 +8,12 @@ import { int, share } from "@/lib/fmt";
 import type { FilterProps } from "@/lib/types";
 
 type Clicked = { selector: string; name: string; clicks: number; clicked: number };
-type Placed = Clicked & { box: [number, number, number, number] };
+type Placed = Clicked & {
+  box: [number, number, number, number];
+  /** Page views that got as far as the element, and how many of those clicked it; null when there are too few. */
+  reached: number | null;
+  reach_clicked: number | null;
+};
 type Unplaced = Clicked & { why: "missing" | "hidden" | "below" | "new" };
 type Shot = { url: string; path: string; takenAt: number; width: number; height: number; pageHeight: number };
 /** How the clicks fall on the picture; sent only when there is one. */
@@ -24,24 +29,23 @@ type OnPicture = {
   /** Column, row and number of clicks, in squares of squarePx. */
   points: [number, number, number][];
 };
-export type HeatmapData =
-  | { type: string; device: string; supported: false }
-  | ({
-      type: string;
-      device: string;
-      supported: true;
-      /** The one page filtered to; null for every page of the type. */
-      page: string | null;
-      /** A made-up site, whose picture came with it. */
-      sample: boolean;
-      shot: Shot | null;
-      error: { at: number; path: string; message: string } | null;
-      pending: boolean;
-      pages: string[];
-      chosen: string | null;
-      retakeUrl: string | null;
-      squarePx: number;
-    } & Partial<OnPicture>);
+export type HeatmapData = {
+  type: string;
+  device: string;
+  /** The one page filtered to; null for every page of the type. */
+  page: string | null;
+  /** A made-up site, whose picture came with it. */
+  sample: boolean;
+  shot: Shot | null;
+  error: { at: number; path: string; message: string } | null;
+  pending: boolean;
+  pages: string[];
+  chosen: string | null;
+  retakeUrl: string | null;
+  squarePx: number;
+  /** Too few page views of this type on this device to draw; only their number is sent then. */
+  few?: boolean;
+} & Partial<OnPicture>;
 
 const WHY: Record<Unplaced["why"], string> = {
   missing: "Not on the pictured page, or it can’t be told apart from others",
@@ -62,7 +66,7 @@ const named = (path: string) => (path === "/" ? "the home page" : trimUrl(path, 
 
 export function Heatmap({ data, filters }: { data: HeatmapData; filters: FilterProps }) {
   const id = useId();
-  const pending = data.supported && data.pending;
+  const { pending, pages } = data;
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(() => router.reload({ only: ["heatmap", "elements", "rage", "dead"] }), 10_000);
@@ -78,7 +82,6 @@ export function Heatmap({ data, filters }: { data: HeatmapData; filters: FilterP
     });
 
   const page = filters.active.path ?? null;
-  const pages = data.supported ? data.pages : [];
   const on = `${page ? named(page) : data.type} on ${data.device}`;
   // What the rest of the page covers but one picture can't.
   const all = [!filters.active.device && "all devices", !filters.active.type && "all page types"].filter(Boolean);
@@ -115,22 +118,18 @@ export function Heatmap({ data, filters }: { data: HeatmapData; filters: FilterP
         <Field label="Device" htmlFor={`${id}-device`}>
           <NativeSelect id={`${id}-device`} value={data.device} onChange={(e) => go({ device: e.target.value })}>
             <option value="mobile">Mobile</option>
+            <option value="tablet">Tablet</option>
             <option value="desktop">Desktop</option>
-            {!data.supported && <option value={data.device}>{data.device}</option>}
           </NativeSelect>
         </Field>
       </div>
       <Hint>Changing these filters the whole page.</Hint>
-      {data.supported ? (
-        <Picture data={data} key={`${data.device} ${data.type} ${page}`} />
-      ) : (
-        <Empty>Pictures are only taken for mobile and desktop. The tables below include tablets.</Empty>
-      )}
+      <Picture data={data} key={`${data.device} ${data.type} ${page}`} />
     </Section>
   );
 }
 
-function Picture({ data }: { data: Extract<HeatmapData, { supported: true }> }) {
+function Picture({ data }: { data: HeatmapData }) {
   const { shot, error, pending, retakeUrl, page, sample } = data;
   // A page without a picture of its own borrows its type's example.
   const borrowed = shot && page && shot.path !== page;
@@ -159,6 +158,12 @@ function Picture({ data }: { data: Extract<HeatmapData, { supported: true }> }) 
         </div>
       )}
       {shot && placed && <Overlay shot={shot} on={placed} square={data.squarePx} example={!page} />}
+      {shot && data.few && (
+        <Empty>
+          Only {int(data.views ?? 0)} page views here, too few to draw. It takes 10, as fewer could show what one
+          visitor did. Pick a longer range or another page.
+        </Empty>
+      )}
       {!shot && !pending && !error && (
         <Empty>
           No picture yet.{" "}
@@ -191,7 +196,7 @@ function Picture({ data }: { data: Extract<HeatmapData, { supported: true }> }) 
 }
 
 /** Which page stands in for its whole type, and a new picture of it. */
-function Retake({ data, url }: { data: Extract<HeatmapData, { supported: true }>; url: string }) {
+function Retake({ data, url }: { data: HeatmapData; url: string }) {
   const id = useId();
   const [path, setPath] = useState(data.chosen && data.pages.includes(data.chosen) ? data.chosen : "");
   return (
@@ -374,7 +379,9 @@ function Overlay({
                 ` Screens differ: for the middle half of page views it fell between ${int(fold.low)} and ${int(fold.high)} px.`}
             </Hint>
           )}
-          {on.sampled && <Hint>Drawn from a sample of 10,000 clicks. The numbers count them all.</Hint>}
+          {on.sampled && (
+            <Hint>Drawn from a sample of 10,000 spots that were clicked. The numbers count them all.</Hint>
+          )}
         </div>
         <div className="min-w-0 overflow-x-auto">
           {top.length === 0 ? (
@@ -387,6 +394,7 @@ function Overlay({
                   <TableHead>Element</TableHead>
                   <TableHead className="text-right">Clicks</TableHead>
                   <TableHead className="text-right">Share of page views</TableHead>
+                  <TableHead className="text-right">Share of those who got that far</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -405,6 +413,9 @@ function Overlay({
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{int(e.clicks)}</TableCell>
                     <TableCell className="text-right tabular-nums">{share(e.clicked, on.views)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {share(e.reach_clicked ?? 0, e.reached ?? 0)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

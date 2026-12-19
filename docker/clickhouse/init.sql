@@ -344,7 +344,7 @@ CREATE TABLE IF NOT EXISTS perf.heat_views
 ENGINE = ReplacingMergeTree(received_at)
 PARTITION BY toYYYYMM(at)
 ORDER BY (site_id, toDate(at), pv_id)
-TTL toDateTime(at) + INTERVAL 90 DAY;
+TTL toDateTime(received_at) + INTERVAL 3 DAY;
 
 -- One row per click: which element, where inside it and when. Never text.
 CREATE TABLE IF NOT EXISTS perf.heat_clicks
@@ -368,7 +368,54 @@ CREATE TABLE IF NOT EXISTS perf.heat_clicks
 ENGINE = ReplacingMergeTree(received_at)
 PARTITION BY toYYYYMM(at)
 ORDER BY (site_id, toDate(at), pv_id, n)
-TTL toDateTime(at) + INTERVAL 90 DAY;
+TTL toDateTime(received_at) + INTERVAL 3 DAY;
+
+-- Clicks and scrolling as daily totals, which is all that's kept once a day is over.
+-- perf:heat-days adds up each day before yesterday and deletes its rows from the two
+-- tables above (the TTL there is only a backstop). Maps are value => page views.
+CREATE TABLE IF NOT EXISTS perf.heat_view_days
+(
+    site_id   UInt32,
+    day       Date,      -- UTC
+    path      String,
+    template  LowCardinality(String),
+    release   LowCardinality(String),
+    device    LowCardinality(String),
+    views     UInt64,
+    clicked   UInt64,    -- page views with a click, a rage click, a dead click
+    rage      UInt64,
+    dead      UInt64,
+    sized     UInt64,    -- page views whose page height is known
+    depths    Map(UInt8, UInt64),   -- how far down the page they got, in percent
+    folds     Map(UInt8, UInt64),   -- how much of the page the window showed, in percent
+    screens   Map(UInt16, UInt64)   -- window height, to the nearest 10 pixels
+)
+ENGINE = ReplacingMergeTree
+PARTITION BY toYYYYMM(day)
+ORDER BY (site_id, day, template, path, device, release)
+TTL day + INTERVAL 90 DAY;
+
+CREATE TABLE IF NOT EXISTS perf.heat_click_days
+(
+    site_id     UInt32,
+    day         Date,
+    path        String,
+    template    LowCardinality(String),
+    release     LowCardinality(String),
+    device      LowCardinality(String),
+    selector    String,
+    clicks      UInt64,
+    clicked     UInt64,  -- page views, as are rage_views and dead_views
+    rage        UInt64,
+    rage_views  UInt64,
+    dead        UInt64,
+    dead_views  UInt64,
+    points      Map(UInt16, UInt64)   -- clicks by place in the element: column + 100 * row, each 1% of its size
+)
+ENGINE = ReplacingMergeTree
+PARTITION BY toYYYYMM(day)
+ORDER BY (site_id, day, template, path, device, release, selector)
+TTL day + INTERVAL 90 DAY;
 
 -- Pictures for the heatmaps, taken by the lab worker: one page per page type,
 -- for mobile and desktop, with where each clicked element is on it. A try that

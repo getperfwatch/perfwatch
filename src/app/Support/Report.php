@@ -22,6 +22,15 @@ class Report
 
     public const METRICS = ['lcp', 'inp', 'cls', 'fcp', 'ttfb'];
 
+    /** Days heat rows are kept (the TTL in init.sql). */
+    private const HEAT_DAYS = 90;
+
+    /** Page views a month needs before its clicks and scrolling are reported. */
+    public const HEAT_MIN_VIEWS = 50;
+
+    /** An element met in fewer page views than this is left out: too few to mean anything, or to show about anybody. */
+    public const HEAT_MIN_ELEMENT = 5;
+
     /** Agency branding, app-wide: name, accent colour, logo and square icon (data: URIs), contact line, and whether it brands the dashboard too (see Brand). */
     public static function brand(): array
     {
@@ -138,6 +147,7 @@ class Report
             'checks' => self::checks($site, $from, $to),
             'flows' => self::flows($site, $ch),
             'a11y' => self::accessibility($site, $ch, $to),
+            'clicks' => self::clicks($site, $ch, $from, $to),
             'fixes' => self::fixes($lab),
             'highlights' => $highlights,
             'uptime' => $uptime,
@@ -330,6 +340,43 @@ class Report
             'fixed' => count($fixed),
             'compared' => isset($scans[1]),
         ];
+    }
+
+    /**
+     * How visitors use the site: the most clicked elements, clicks that went wrong
+     * and how far down people get. Totals only. Null unless the site has chosen to
+     * put it in the report, and for a month with few page views or whose data has
+     * started to expire. Elements are listed only when a picture gave them a name.
+     */
+    public static function clicks(Site $site, ClickHouse $ch, int $from, int $to): ?array
+    {
+        if (! $site->heatmaps_enabled || ! $site->heatmaps_in_report || $from < time() - self::HEAT_DAYS * 86400) {
+            return null;
+        }
+        $heat = new HeatReport($ch, $site, self::filters($from, $to));
+        $summary = $heat->summary();
+        if ($summary['views'] < self::HEAT_MIN_VIEWS) {
+            return null;
+        }
+        $names = (new HeatShots($ch, $site))->names();
+        $listed = fn (array $rows, string $count) => array_values(array_filter(
+            array_map(fn ($r) => $r + ['name' => $names[$r['template']][$r['selector']] ?? ''], $rows),
+            fn ($r) => $r['name'] !== '' && $r['template'] !== '' && (int) $r[$count] >= self::HEAT_MIN_ELEMENT,
+        ));
+
+        // The most viewed page types, and what's clicked most on each.
+        $types = [];
+        foreach ($listed($heat->elements(500), 'clicked') as $e) {
+            $types[$e['template']] ??= ['type' => $e['template'], 'views' => (int) $e['views'], 'elements' => []];
+            if (count($types[$e['template']]['elements']) < 3) {
+                $types[$e['template']]['elements'][] = ['name' => $e['name'], 'share' => 100 * $e['clicked'] / max(1, $e['views'])];
+            }
+        }
+        usort($types, fn ($a, $b) => $b['views'] <=> $a['views']);
+        $trouble = fn (string $kind) => array_map(fn ($r) => ['name' => $r['name'], 'type' => $r['template'], 'affected' => (int) $r['affected']],
+            array_slice($listed($heat->trouble($kind, 100), 'affected'), 0, 4));
+
+        return ['summary' => $summary, 'types' => array_slice($types, 0, 3), 'rage' => $trouble('rage'), 'dead' => $trouble('dead'), 'scroll' => $heat->scroll()];
     }
 
     private static function flows(Site $site, ClickHouse $ch): array

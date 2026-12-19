@@ -74,7 +74,7 @@ after(async () => {
 const snippet = (query = '', attrs = '') => `<script async src="/rum.js?key=${KEY}${query}"${attrs}></script>`;
 
 /** Load a page, hide it so rum.js sends, and return one beacon per page view (parsed). */
-async function beacons(head, { settings = null, before: run = null, heat = null } = {}) {
+async function beacons(head, { settings = null, before: run = null, heat = null, waitForHeat = !!heat } = {}) {
   pageHead = head;
   siteSettings = settings;
   heatSample = heat;
@@ -90,7 +90,7 @@ async function beacons(head, { settings = null, before: run = null, heat = null 
   });
   await page.goto(`${origin}/page`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.PerfWatch && window.PerfWatch.conversion, { timeout: 5000 }).catch(() => {});
-  if (heat) await page.waitForFunction(() => window.__perfwatchHeat && window.__perfwatchHeat.on, { timeout: 5000 });
+  if (waitForHeat) await page.waitForFunction(() => window.__perfwatchHeat && window.__perfwatchHeat.on, { timeout: 5000 });
   if (run) await page.evaluate(run);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
@@ -192,6 +192,56 @@ test('custom timings from performance.measure and PerfWatch.timing', { skip }, a
 });
 
 // rum.js is on every page of every site it measures: keep it small.
+test('a visitor can opt out, on a measured page or not, and back in', { skip }, async () => {
+  const BOX = '<label><input type="checkbox" data-perfwatch-opt-out> Don\'t measure my visits</label>';
+  const context = await browser.createBrowserContext();
+  const visit = async (act, { settings = { conv: '1' }, heat = 1 } = {}) => {
+    [pageHead, pageBody, siteSettings, heatSample, requests] = [snippet(), BOX, settings, heat, []];
+    const page = await context.newPage();
+    await page.evaluateOnNewDocument(() => {
+      window.__beacons = [];
+      navigator.sendBeacon = (url) => window.__beacons.push(url);
+    });
+    await page.goto(`${origin}/page`, { waitUntil: 'networkidle0' });
+    if (act) await act(page);
+    const out = await page.evaluate(() => {
+      const state = { ticked: document.querySelector('input').checked, off: PerfWatch.optedOut(), session: sessionStorage.getItem('perfwatch_sid') };
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      return { ...state, sent: window.__beacons };
+    });
+    await page.close();
+    return { ...out, heat: requests.includes('/heat.js') };
+  };
+  try {
+    const first = await visit();
+    assert.equal(first.ticked, false);
+    assert.ok(first.session);
+    assert.ok(first.sent.some((u) => u.endsWith('/api/beacon')) && first.sent.some((u) => u.endsWith('/api/heat')));
+
+    const opting = await visit((page) => page.click('input'));
+    assert.deepEqual(opting, { ticked: true, off: true, session: null, sent: [], heat: true }, 'not even the view they opted out on');
+    assert.deepEqual(await visit(), { ticked: true, off: true, session: null, sent: [], heat: false }, 'remembered, and heat.js is not fetched');
+
+    // Opting back in counts from the next page.
+    assert.deepEqual((await visit((page) => page.click('input'))).sent, []);
+    assert.ok((await visit()).sent.length);
+    // Works on a page view left out of the sample, and from a site's own button.
+    const unsampled = await visit((page) => page.evaluate(() => PerfWatch.optOut()), { settings: { sample: '0' }, heat: 0 });
+    assert.deepEqual([unsampled.ticked, unsampled.off, unsampled.sent], [true, true, []]);
+  } finally {
+    await context.close();
+    pageBody = '<h1>Test page</h1><p>Some text.</p>';
+  }
+});
+
+test('a browser asking not to be tracked gets no heatmap, only page speed', { skip }, async () => {
+  const gpc = "<script>Object.defineProperty(navigator, 'globalPrivacyControl', { value: true })</script>";
+  const sent = await beacons(gpc + snippet(), { heat: 1, waitForHeat: false });
+  assert.ok(!requests.includes('/heat.js'));
+  assert.deepEqual(sent.map((b) => b.url.split('/').pop()), ['beacon']);
+});
+
 test('the bundle stays under 12 KB gzipped', () => {
   const size = gzipSync(bundle).length;
   assert.ok(size < 12 * 1024, `rum.js is ${size} bytes gzipped`);
@@ -452,6 +502,23 @@ test('nothing typed, read or stored gets into a send', { skip }, async () => {
   for (const s of ['jo@', 'example.com', 'Plain words', 'Works', 'Done']) assert.ok(!all.includes(s), s);
   assert.equal(clicksOf(sends).length, 3);
   for (const c of clicksOf(sends)) assert.deepEqual(Object.keys(c).sort(), ['d', 'n', 'r', 's', 't', 'x', 'y']);
+});
+
+test('heat.js tells tablets from phones and computers', { skip }, async () => {
+  const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+  for (const [ua, touch, device] of [
+    [IPAD, 5, 'tablet'],
+    [IPAD, 0, 'desktop'],
+    ['Mozilla/5.0 (iPad; CPU OS 12_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1 Mobile/15E148 Safari/604.1', 5, 'tablet'],
+    ['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', 5, 'tablet'],
+    ['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', 5, 'mobile'],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 5, 'mobile'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', 10, 'desktop'],
+  ]) {
+    const set = `<script>for (const [k, v] of [['userAgent', ${JSON.stringify(ua)}], ['maxTouchPoints', ${touch}]]) Object.defineProperty(navigator, k, { value: v })</script>`;
+    const sent = (await beacons(set + snippet(), { heat: 1 })).filter(isHeat);
+    assert.equal(sent[0].body.device, device, ua);
+  }
 });
 
 test('heat.js stays under 3 KB gzipped', () => {

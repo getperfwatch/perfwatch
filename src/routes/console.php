@@ -10,6 +10,9 @@ Schedule::command('perf:flush')->everyTenSeconds()->withoutOverlapping(1);
 // Heatmap data has its own queue and job, in the background, so a slow or failing run never holds up page views.
 Schedule::command('perf:flush-heat')->everyMinute()->withoutOverlapping(5)->runInBackground();
 
+// Finished days of clicks and scrolling become totals, and the single visits are deleted. Hourly, so a missed run is soon made up.
+Schedule::command('perf:heat-days')->hourlyAt(7)->withoutOverlapping(30)->runInBackground();
+
 // Pull CrUX history for every site and its competitors once a day.
 Schedule::command('perf:crux')->dailyAt('04:17')->withoutOverlapping()->onSuccess(fn () => Heartbeat::beat('crux'));
 

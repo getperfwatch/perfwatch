@@ -19,13 +19,14 @@ class Backup
      * out on purpose: it is throwaway debug output with a 30-day TTL. A test
      * (BackupTablesTest) fails when a table in init.sql is in neither list.
      */
-    public const TABLES = ['pageviews', 'lab_runs', 'lab_task_runs', 'crux', 'errors', 'uptime_checks', 'a11y_scans', 'a11y_instances', 'heat_views', 'heat_clicks'];
+    public const TABLES = ['pageviews', 'lab_runs', 'lab_task_runs', 'crux', 'errors', 'uptime_checks', 'a11y_scans', 'a11y_instances', 'heat_view_days', 'heat_click_days'];
 
     /** Tables deliberately not backed up. */
     // lab_debug and a11y_shots: screenshots, big and replaced by the next run (pictures last 90 days anyway).
     // a11y_readouts: screen reader transcripts, remade by every scan (also kept 90 days).
     // heat_shots: page pictures for the heatmaps, retaken weekly.
-    public const SKIPPED_TABLES = ['lab_debug', 'a11y_shots', 'a11y_readouts', 'heat_shots'];
+    // heat_views, heat_clicks: single visits, deleted within two days. A backup would keep them for longer.
+    public const SKIPPED_TABLES = ['lab_debug', 'a11y_shots', 'a11y_readouts', 'heat_shots', 'heat_views', 'heat_clicks'];
 
     /** Setting keys. Secrets are only ever written, never sent back to the page. */
     public const FIELDS = [

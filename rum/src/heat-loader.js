@@ -2,13 +2,17 @@
 // in the two __HEAT_…__ names (RumScriptController). Fetches heat.js from
 // wherever rum.js came from, after the load event so it never competes with the
 // page. Marked before sampling, so the snippet on a page twice rolls the dice
-// once. Anything going wrong here must not stop rum.js, which follows it.
+// once. Left out for visitors who opted out (rum.js has the choice) and for
+// browsers that send Global Privacy Control, a request not to be tracked.
+// Anything going wrong here must not stop rum.js, which follows it.
 try {
   if (!window.__perfwatchHeat) {
     const script = document.currentScript || document.querySelector('script[src*="/rum.js"]');
     const sample = __HEAT_SAMPLE__;
-    window.__perfwatchHeat = { key: __HEAT_KEY__, sample, script };
-    if (Math.random() < sample) {
+    // heat.js asks again before each send.
+    const off = () => localStorage.getItem('perfwatch_off') === '1';
+    window.__perfwatchHeat = { key: __HEAT_KEY__, sample, script, off };
+    if (!navigator.globalPrivacyControl && !off() && Math.random() < sample) {
       const src = new URL('heat.js', script.src).href;
       const load = () => {
         const tag = document.createElement('script');

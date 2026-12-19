@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\ClickHouse;
+use App\Support\HeatDays;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 use Throwable;
@@ -32,6 +33,10 @@ class FlushHeat extends Command
             foreach ($items as $json) {
                 $item = json_decode($json, true);
                 if (! is_array($item) || empty($item['view'])) {
+                    continue;
+                }
+                // Its day has been added up already, or is about to be.
+                if (substr((string) ($item['view']['at'] ?? ''), 0, 10) < HeatDays::openFrom()) {
                     continue;
                 }
                 $views[] = $item['view'];

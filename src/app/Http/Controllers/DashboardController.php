@@ -13,6 +13,7 @@ use App\Support\LabTasks;
 use App\Support\LabCompetitors;
 use App\Support\LabThrottling;
 use App\Support\Filters;
+use App\Support\HeatCompare;
 use App\Support\HeatReport;
 use App\Support\HeatShots;
 use App\Support\Metrics;
@@ -268,20 +269,27 @@ class DashboardController extends Controller
         // Nothing is read while it's off, so an old link doesn't show what the site stopped collecting.
         $on = (bool) $site->heatmaps_enabled;
         $common['options'] = $on ? $heat->filterOptions() : [];
+        $summary = $on ? $heat->summary() : null;
+        $enough = $on && $summary['views'] >= HeatReport::MIN_VIEWS;
         $shots = new HeatShots(ClickHouse::make(), $site);
-        $names = $on ? $shots->names() : [];
+        $names = $enough ? $shots->names() : [];
         $named = fn (array $rows) => array_map(fn ($r) => $r + ['name' => $names[$r['template']][$r['selector']] ?? ''], $rows);
+        $vs = $enough ? HeatCompare::build(ClickHouse::make(), $site, $f, $heat, $summary, (string) $request->query('vs', '')) : null;
 
         return Inertia::render('Clicks', $this->shell($f, $common) + [
             'enabled' => $on,
             'ignoredFilters' => $ignored,
             'sample' => (float) $site->heatmap_sample,
-            'summary' => $on ? $heat->summary() : null,
-            'elements' => $named($on ? $heat->elements() : []),
-            'rage' => $named($on ? $heat->trouble('rage') : []),
-            'dead' => $named($on ? $heat->trouble('dead') : []),
-            'heatmap' => $on ? $this->heatmap($site, $f, $heat, $shots) : null,
-            'scroll' => $on ? $heat->scroll() : null,
+            'days' => ['from' => $heat->from, 'to' => $heat->to],
+            'minViews' => HeatReport::MIN_VIEWS,
+            'summary' => $summary,
+            'elements' => $named($enough ? $heat->elements(places: $shots->places()) : []),
+            'rage' => $named($enough ? $heat->trouble('rage') : []),
+            'dead' => $named($enough ? $heat->trouble('dead') : []),
+            'heatmap' => $enough ? $this->heatmap($site, $f, $heat, $shots) : null,
+            'scroll' => $enough ? $heat->scroll() : null,
+            'compareOptions' => $enough ? HeatCompare::options($f, $common['options']['release'] ?? []) : [],
+            'compare' => isset($vs['elements']) ? ['elements' => $named($vs['elements'])] + $vs : $vs,
             'settingsUrl' => auth()->user()?->isAdmin() ? route('site.settings', $site, false) : null,
         ]);
     }
@@ -295,9 +303,6 @@ class DashboardController extends Controller
             return null;
         }
         ['type' => $type, 'device' => $device] = $pick;
-        if (! in_array($device, HeatShots::DEVICES, true)) {
-            return $pick + ['supported' => false];
-        }
         $narrow = clone $f;
         $narrow->active = ['type' => $type, 'device' => $device] + $f->active;
         $path = $f->active['path'] ?? null;
@@ -307,7 +312,6 @@ class DashboardController extends Controller
         $sample = HeatShots::pretend($site);
 
         return $pick + [
-            'supported' => true,
             'page' => $path,
             // A made-up site: its picture came with it and can't be retaken.
             'sample' => $sample,
@@ -322,7 +326,7 @@ class DashboardController extends Controller
             'chosen' => $try && (int) $try['picked'] === HeatShots::EXAMPLE ? $try['page'] : null,
             'retakeUrl' => auth()->check() && ! $sample ? route('heat.shot.store', $site, false) : null,
             'squarePx' => HeatReport::POINT_PX,
-        ] + ($shot ? (new HeatReport(ClickHouse::make(), $site, $narrow))->onPicture($shot['elements'], (int) $shot['width'], (int) $shot['height']) : []);
+        ] + ($shot ? (new HeatReport(ClickHouse::make(), $site, $narrow))->onPicture($shot) : []);
     }
 
     public function lab(Request $request, Site $site)
