@@ -357,7 +357,12 @@ export function NavSection({ group, section }: { group: NavGroup; section: strin
             <SidebarMenuButton
               asChild
               isActive={section === item.key}
-              tooltip={item.tooltip ?? item.label}
+              // The badge itself ignores the mouse, so the row says what its number means, also when the sidebar is open.
+              tooltip={
+                item.badge
+                  ? { children: `${item.label}: ${needAttention(item.badge)}`, hidden: false }
+                  : (item.tooltip ?? item.label)
+              }
               title={item.tooltip}
               className="h-auto min-h-8 [&>span:last-child]:whitespace-normal!"
             >
@@ -369,16 +374,15 @@ export function NavSection({ group, section }: { group: NavGroup; section: strin
                     <span className="min-w-0 leading-snug break-words text-muted-foreground">{item.label}</span>
                   </span>
                 ) : (
-                  <span className="leading-snug break-words">{item.label}</span>
+                  <span className="leading-snug break-words">
+                    {item.label}
+                    {!!item.badge && <span className="sr-only">, {needAttention(item.badge)}</span>}
+                  </span>
                 )}
               </AppLink>
             </SidebarMenuButton>
             {!!item.badge && (
-              <SidebarMenuBadge
-                className="bg-ni/15 text-ni"
-                aria-label={`${item.badge} to look at`}
-                title={`${item.badge} to look at`}
-              >
+              <SidebarMenuBadge className="bg-ni/15 text-ni" aria-hidden>
                 {item.badge}
               </SidebarMenuBadge>
             )}
@@ -388,6 +392,9 @@ export function NavSection({ group, section }: { group: NavGroup; section: strin
     </SidebarGroup>
   );
 }
+
+/** What a menu badge counts, in the words of the Overview page's "What needs attention". */
+const needAttention = (n: number) => (n === 1 ? "1 notice needs attention" : `${n} notices need attention`);
 
 /** The sticky bar over every page: sidebar toggle, where you are, and page-level buttons. */
 export function TopBar({ crumb, title, children }: { crumb?: ReactNode; title: string; children?: ReactNode }) {
