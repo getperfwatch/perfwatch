@@ -343,6 +343,25 @@ TRUSTED_PROXIES=cloudflare,private,203.0.113.7
 
 Use `TRUSTED_PROXIES=*` only if PerfWatch can't be reached at all except through the proxy.
 
+## What visitors' page views and heatmaps record
+
+Two kinds of visitor data are stored on your server:
+
+| | Page views | Clicks and scrolling (heatmaps) |
+| --- | --- | --- |
+| Turned on | Always | Per site, in Site settings. Off to begin with |
+| Holds | The page, its speed, errors, the type of device and the country | Which elements were clicked, where inside them, and how far down the page the visitor scrolled |
+| Never holds | IP addresses, names, form contents | Text on the page, anything typed, the country, IP addresses |
+| Kept for | 13 months (errors 90 days) | 90 days |
+| Share links | Can see it, when at least 10 page views match | Can't see it |
+| Client report | In it | Totals only, if you turn that on in Site settings |
+
+With heatmaps on, the lab worker also takes a picture of the ten busiest page types about once a week, on mobile, tablet and desktop, and again after a release. A picture of any other single page is taken only when somebody asks for it. They wait behind lab tests, are kept for 90 days and aren't in backups, as they can be taken again. The lab worker has to be able to open your site: a firewall that blocks it leaves you with the tables and no pictures.
+
+Clicks and scrolling are recorded one page view at a time only until their day is over. `perf:heat-days` runs every hour, adds up the days that are finished (UTC) and deletes the single records. Nothing is shown for fewer than 10 page views.
+
+Neither sets cookies on your visitors. Add the [opt-out checkbox](privacy.md#letting-visitors-opt-out) to your privacy page and mention what you record. In some countries you may need consent as well: [What PerfWatch collects](privacy.md#do-i-need-consent) has the details.
+
 ## Lab tests on a private network
 
 The lab refuses private and internal addresses, such as `10.x`, `192.168.x`, `localhost`, Docker service names and cloud metadata, for every page and file it loads. This stops a lab test being used to probe your network. If a staging site really lives on your private network, list its hostnames:

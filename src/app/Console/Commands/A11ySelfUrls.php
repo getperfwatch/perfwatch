@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\ShareLink;
 use App\Models\Site;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Share-link URLs for PerfWatch's own pages, so the accessibility self-scan
@@ -46,7 +47,12 @@ class A11ySelfUrls extends Command
         $site->forceFill(['a11y_shared' => true])->save();
         [, $token] = ShareLink::issue($site, self::LABEL, now()->addHour());
         $base = rtrim($this->option('base'), '/');
-        $this->line(implode(' ', array_map(fn ($p) => "$base/share/$token?to=/sites/{$site->id}$p", self::PAGES)));
+        $urls = array_map(fn ($p) => "$base/share/$token?to=/sites/{$site->id}$p", self::PAGES);
+        // Share links can't open Clicks & scrolling, so the scan gets a signed address for that one page.
+        if ($site->heatmaps_enabled) {
+            $urls[] = $base.URL::temporarySignedRoute('selfscan.clicks', now()->addHour(), ['site' => $site], absolute: false);
+        }
+        $this->line(implode(' ', $urls));
 
         return self::SUCCESS;
     }

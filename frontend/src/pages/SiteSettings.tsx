@@ -49,6 +49,9 @@ type Form = {
   conversions_enabled: boolean;
   capture_console: boolean;
   spa_enabled: boolean;
+  heatmaps_enabled: boolean;
+  heatmap_sample: number;
+  heatmaps_in_report: boolean;
   uptime_enabled: boolean;
   uptime_path: string;
   uptime_interval: number;
@@ -531,6 +534,47 @@ function SettingsForm({
             >
               Track single-page-app navigations
             </CheckField>
+            <CheckField
+              id="s-heat"
+              checked={form.data.heatmaps_enabled}
+              onChange={(v) => form.setData("heatmaps_enabled", v)}
+              hint="Records which elements visitors click and how far down they scroll. It never records what they type, text on the page or their IP address, and it uses no cookies. Single page views are added up into daily totals and deleted once the next day is over; the totals are kept for 90 days. Recording starts as soon as this is on, so first tell visitors in your privacy notice and give them the opt-out checkbox (see What PerfWatch collects in the docs). Some countries also need their consent. Adds a small script after the page has loaded. The snippet stays the same: sites pick this up within about five minutes, and turning it off stops it at once."
+            >
+              Record clicks and scrolling (heatmaps)
+            </CheckField>
+            {form.data.heatmaps_enabled && (
+              <Field
+                label="Record clicks and scrolling on this share of page views"
+                htmlFor="s-heat-sample"
+                hint="Separate from the share above. Lower it on very busy sites to save storage."
+                error={form.errors.heatmap_sample}
+              >
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="s-heat-sample"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={1}
+                    required
+                    className="w-24"
+                    value={form.data.heatmap_sample}
+                    onChange={(e) => form.setData("heatmap_sample", Number(e.target.value))}
+                  />
+                  <span className="text-sm text-muted-foreground">%</span>
+                </div>
+              </Field>
+            )}
+            {form.data.heatmaps_enabled && (
+              <CheckField
+                id="s-heat-report"
+                checked={form.data.heatmaps_in_report}
+                onChange={(v) => form.setData("heatmaps_in_report", v)}
+                hint="Adds a page of totals to the monthly client report: what people click most, where clicks go wrong and how far down they scroll. Left out when a month has fewer than 50 recorded page views. Share links still don’t show any of it."
+              >
+                Include clicks and scrolling in the client report
+              </CheckField>
+            )}
           </FormGroup>
           <FormGroup title="Lab tests" description="Scheduled Lighthouse runs in a test browser.">
             <Field

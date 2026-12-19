@@ -22,6 +22,7 @@ class SiteDataDeletion
     public const TABLES = [
         'pageviews', 'errors', 'lab_runs', 'lab_task_runs', 'lab_debug', 'crux', 'uptime_checks',
         'a11y_scans', 'a11y_instances', 'a11y_shots', 'a11y_readouts',
+        'heat_views', 'heat_clicks', 'heat_view_days', 'heat_click_days', 'heat_shots',
     ];
 
     private const PENDING = 'site_data_deletions';

@@ -2,7 +2,7 @@
   "name": "perfwatch-rum",
   "version": "1.0.0",
   "scripts": {
-    "build": "esbuild src/index.js --bundle --minify --format=iife --target=es2019 --outfile=dist/rum.js",
+    "build": "esbuild src/index.js --bundle --minify --format=iife --target=es2019 --outfile=dist/rum.js && esbuild src/heat.js src/heat-loader.js --bundle --minify --format=iife --target=es2019 --outdir=dist",
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {

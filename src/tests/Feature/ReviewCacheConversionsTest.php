@@ -47,6 +47,9 @@ class ReviewCacheConversionsTest extends TestCase
         $off = BeaconRow::build($b, self::SITE, 'GB', '');
         $this->assertSame('', $off['session_id']);
         $this->assertSame(0, $off['landing']);
+        $this->assertSame('', $off['conversion']);
+        $this->assertNull($off['conversion_value']);
+        $this->assertSame('', $off['conversion_currency']);
 
         $on = BeaconRow::build($b, self::SITE + ['conversions' => true], 'GB', '');
         $this->assertSame('abc12345-xyz', $on['session_id']);
@@ -56,6 +59,43 @@ class ReviewCacheConversionsTest extends TestCase
 
         $bad = BeaconRow::build(['sid' => 'x;drop'] + $b, self::SITE + ['conversions' => true], 'GB', '');
         $this->assertSame('', $bad['session_id']);
+    }
+
+    public function test_page_addresses_lose_what_could_identify_a_visitor(): void
+    {
+        foreach ([
+            '/account/jane@example.com/edit' => '/account/*/edit',
+            '/unsubscribe/jane%40example.co.uk' => '/unsubscribe/*',
+            '/sales/order/view/order_id/100234/' => '/sales/order/view/order_id/*/',
+            '/orders/12' => '/orders/*',
+            '/order/view/A-10-0234' => '/order/view/*',
+            '/customer/9f8b1c2d-1111-4222-8333-444455556666/edit' => '/customer/*/edit',
+            '/reset/0123456789abcdef0123456789abcdef' => '/reset/*',
+            '/login/eyJhbGciOi.eyJzdWIi.c2ln' => '/login/*',
+            // Left alone: pages that are the same for everyone.
+            '/p/1234567' => '/p/1234567',
+            '/account/settings' => '/account/settings',
+            '/customer/account/login/' => '/customer/account/login/',
+            '/blog/2026/12/order-by-friday' => '/blog/2026/12/order-by-friday',
+            '/media/logo@2x.png' => '/media/logo@2x.png',
+            '/the-very-long-name-of-a-product-in-size-10-and-blue' => '/the-very-long-name-of-a-product-in-size-10-and-blue',
+        ] as $path => $clean) {
+            $this->assertSame($clean, BeaconRow::cleanPath($path), $path);
+        }
+
+        $row = BeaconRow::build([
+            'pv' => 'a', 'url' => 'https://shop.example/order/view/100234?utm_source=jane@example.com&page=2',
+            'lcp_el' => '#order-100234 > img', 'cls_el' => 'div.banner', 'inp_el' => '#jane@example.com',
+            'inp_script_invoker' => 'BUTTON#pay-100234.onclick',
+        ], self::SITE + ['keep_params' => ['utm_*', 'page']], 'GB', '');
+        $this->assertSame('/order/view/*', $row['path']);
+        $this->assertStringStartsWith('https://shop.example/order/view/*', $row['url']);
+        $this->assertStringNotContainsString('jane', $row['url']);
+        $this->assertStringContainsString('page=2', $row['url']);
+        $this->assertSame('#order-* > img', $row['lcp_element']);
+        $this->assertSame('div.banner', $row['cls_element']);
+        $this->assertSame('#*', $row['inp_element']);
+        $this->assertSame('BUTTON#pay-*.onclick', $row['inp_script_invoker']);
     }
 
     public function test_currencies_are_kept_per_page_view_and_per_value(): void

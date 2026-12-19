@@ -7,6 +7,12 @@ use Illuminate\Support\Facades\Schedule;
 // The lock expires after a minute, so a flush killed mid-run (e.g. by a deploy) can't block ingest for the 24-hour default.
 Schedule::command('perf:flush')->everyTenSeconds()->withoutOverlapping(1);
 
+// Heatmap data has its own queue and job, in the background, so a slow or failing run never holds up page views.
+Schedule::command('perf:flush-heat')->everyMinute()->withoutOverlapping(5)->runInBackground();
+
+// Finished days of clicks and scrolling become totals, and the single visits are deleted. Hourly, so a missed run is soon made up.
+Schedule::command('perf:heat-days')->hourlyAt(7)->withoutOverlapping(30)->runInBackground();
+
 // Pull CrUX history for every site and its competitors once a day.
 Schedule::command('perf:crux')->dailyAt('04:17')->withoutOverlapping()->onSuccess(fn () => Heartbeat::beat('crux'));
 
@@ -21,6 +27,9 @@ Schedule::command('perf:lab-competitors')->dailyAt('03:17')->withoutOverlapping(
 
 // Weekly accessibility scans for sites that turned them on. Checked hourly so each site keeps roughly its own day and time.
 Schedule::command('perf:a11y')->hourlyAt(41)->withoutOverlapping();
+
+// Page pictures for the heatmaps: weekly for each page type. Checked hourly, like the scans above.
+Schedule::command('perf:heat-shots')->hourlyAt(47)->withoutOverlapping(30)->runInBackground();
 
 // Google PageSpeed Insights for sites that turned it on: daily, plus "Run tests now".
 // In the background, so slow PSI calls never hold up the beacon flush.

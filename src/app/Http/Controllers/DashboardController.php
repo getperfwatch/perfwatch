@@ -13,6 +13,9 @@ use App\Support\LabTasks;
 use App\Support\LabCompetitors;
 use App\Support\LabThrottling;
 use App\Support\Filters;
+use App\Support\HeatCompare;
+use App\Support\HeatReport;
+use App\Support\HeatShots;
 use App\Support\Metrics;
 use App\Support\SiteData;
 use App\Support\Uptime;
@@ -252,6 +255,78 @@ class DashboardController extends Controller
             'consoleEnabled' => (bool) $site->capture_console,
             'settingsUrl' => auth()->user()?->isAdmin() ? route('site.settings', $site, false) : null,
         ]);
+    }
+
+    /**
+     * Clicks & scrolling, for sites that turned it on. Signed-in people only: it's
+     * a record of what visitors did, so client share links don't get it.
+     */
+    public function clicks(Request $request, Site $site)
+    {
+        [$f, , $common] = $this->setup($request, $site, 'clicks', options: false);
+        $ignored = HeatReport::dropUnusable($f);
+        $heat = new HeatReport(ClickHouse::make(), $site, $f);
+        // Nothing is read while it's off, so an old link doesn't show what the site stopped collecting.
+        $on = (bool) $site->heatmaps_enabled;
+        $common['options'] = $on ? $heat->filterOptions() : [];
+        $summary = $on ? $heat->summary() : null;
+        $enough = $on && $summary['views'] >= HeatReport::MIN_VIEWS;
+        $shots = new HeatShots(ClickHouse::make(), $site);
+        $names = $enough ? $shots->names() : [];
+        $named = fn (array $rows) => array_map(fn ($r) => $r + ['name' => $names[$r['template']][$r['selector']] ?? ''], $rows);
+        $vs = $enough ? HeatCompare::build(ClickHouse::make(), $site, $f, $heat, $summary, (string) $request->query('vs', '')) : null;
+
+        return Inertia::render('Clicks', $this->shell($f, $common) + [
+            'enabled' => $on,
+            'ignoredFilters' => $ignored,
+            'sample' => (float) $site->heatmap_sample,
+            'days' => ['from' => $heat->from, 'to' => $heat->to],
+            'minViews' => HeatReport::MIN_VIEWS,
+            'summary' => $summary,
+            'elements' => $named($enough ? $heat->elements(places: $shots->places()) : []),
+            'rage' => $named($enough ? $heat->trouble('rage') : []),
+            'dead' => $named($enough ? $heat->trouble('dead') : []),
+            'heatmap' => $enough ? $this->heatmap($site, $f, $heat, $shots) : null,
+            'scroll' => $enough ? $heat->scroll() : null,
+            'compareOptions' => $enough ? HeatCompare::options($f, $common['options']['release'] ?? []) : [],
+            'compare' => isset($vs['elements']) ? ['elements' => $named($vs['elements'])] + $vs : $vs,
+            'settingsUrl' => auth()->user()?->isAdmin() ? route('site.settings', $site, false) : null,
+        ]);
+    }
+
+    /** One page type's clicks, or one page's when filtered to it, over a picture; null when there are no page views. */
+    private function heatmap(Site $site, Filters $f, HeatReport $heat, HeatShots $shots): ?array
+    {
+        $tries = $shots->tries();
+        $pick = $heat->busiest(array_filter($tries, fn ($t) => (int) $t['good'] > 0));
+        if ($pick === null) {
+            return null;
+        }
+        ['type' => $type, 'device' => $device] = $pick;
+        $narrow = clone $f;
+        $narrow->active = ['type' => $type, 'device' => $device] + $f->active;
+        $path = $f->active['path'] ?? null;
+        // Until a single page has a picture of its own, its clicks go on its type's example.
+        $shot = ($path !== null ? $shots->latest($type, $device, $path) : null) ?? $shots->latest($type, $device);
+        $try = ($path !== null ? $shots->tries($path) : $tries)[HeatShots::key($type, $device)] ?? null;
+        $sample = HeatShots::pretend($site);
+
+        return $pick + [
+            'page' => $path,
+            // A made-up site: its picture came with it and can't be retaken.
+            'sample' => $sample,
+            'shot' => $shot ? [
+                'url' => route('heat.shot', [$site, $shot['shot_id']], false), 'path' => $shot['path'], 'takenAt' => (int) $shot['taken'],
+                'width' => (int) $shot['width'], 'height' => (int) $shot['height'], 'pageHeight' => (int) $shot['page_height'],
+            ] : null,
+            // Only when the newest try is the one that failed.
+            'error' => ! $sample && $try && $try['why'] !== '' ? ['at' => (int) $try['taken'], 'path' => $try['page'], 'message' => HeatShots::reason($try['why'])] : null,
+            'pending' => ! $sample && $shots->pending($type, $device, $try['id'] ?? null, $path),
+            'pages' => $shots->pages($type, $device),
+            'chosen' => $try && (int) $try['picked'] === HeatShots::EXAMPLE ? $try['page'] : null,
+            'retakeUrl' => auth()->check() && ! $sample ? route('heat.shot.store', $site, false) : null,
+            'squarePx' => HeatReport::POINT_PX,
+        ] + ($shot ? (new HeatReport(ClickHouse::make(), $site, $narrow))->onPicture($shot) : []);
     }
 
     public function lab(Request $request, Site $site)

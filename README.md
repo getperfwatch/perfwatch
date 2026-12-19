@@ -238,6 +238,7 @@ Each site has its own sidebar, and a filter bar runs across every page: date ran
 | Cache | CDN or server cache hit rate (from a `Server-Timing` header) and how much slower misses were, with pages that should have been cached |
 | Conversions | Conversion rate by how fast the first page was, for sites that mark the page that converts |
 | Errors & console | JavaScript errors and failed requests from real visitors, new ones since a release, and when web fonts arrived |
+| Clicks & scrolling | What visitors click, drawn over a picture of the page, rage and dead clicks, and how far down the page they get. Compares two periods or releases. Off until you turn it on for a site |
 | Releases & review | Each release and note, with a before/after verdict from real visitors and a sign-off |
 | Lab tests | Lighthouse (median of 3 runs) next to field data for the same page, with top opportunities, budgets, a filmstrip, waterfall and console for each run, and score history with release markers. Optionally also the busiest page of the top page types from real traffic, and a daily comparison with competitors' homepages |
 | User flows | Scripted journeys (click, type, wait) measured step by step, such as search → product → basket |

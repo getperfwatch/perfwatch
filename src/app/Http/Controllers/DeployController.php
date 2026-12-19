@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Site;
 use App\Support\A11y\Scans;
+use App\Support\ClickHouse;
+use App\Support\HeatShots;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -46,6 +48,11 @@ class DeployController extends Controller
             } else {
                 $scan = Scans::queue($site, trigger: 'release');
             }
+        }
+
+        // New pictures for the heatmaps, as the page may look different now. Never a reason for a deploy call to fail.
+        if ($site->heatmaps_enabled) {
+            rescue(fn () => (new HeatShots(ClickHouse::make(), $site))->queueDue(released: true));
         }
 
         return response()->json(['id' => $deploy->id] + ($scan ? ['a11y_scan' => $scan->id] : []), 201);

@@ -5,6 +5,10 @@ return [
     // The built rum.js, served by RumScriptController with each site's settings in front of it.
     'rum_script' => env('RUM_SCRIPT', resource_path('rum/rum.js')),
 
+    // The built heat.js, for sites with heatmaps on, and the lines in front of rum.js that fetch it.
+    'heat_script' => env('HEAT_SCRIPT', resource_path('rum/heat.js')),
+    'heat_loader_script' => env('HEAT_LOADER_SCRIPT', resource_path('rum/heat-loader.js')),
+
     // Who may tell us a visitor's IP (X-Forwarded-For): "cloudflare" and "private" (the
     // default), any IPs/CIDRs, or "*" for anyone, only if the server is unreachable except via the proxy.
     'trusted_proxies' => env('TRUSTED_PROXIES', 'cloudflare,private'),
@@ -79,6 +83,11 @@ return [
 
     // How many beacons one flush moves into ClickHouse at most.
     'flush_batch' => (int) env('PERF_FLUSH_BATCH', 5000),
+
+    // Heatmap sends wait in a list of their own. Once it's full, new ones are dropped: page views share this Redis.
+    'heat_queue' => 'perf:heat',
+    'heat_queue_max' => (int) env('HEAT_QUEUE_MAX', 20000),
+    'heat_flush_batch' => 1000,
 
     // How long the status page's "Send a test page view" waits for it to reach ClickHouse.
     'test_beacon_wait' => 20,

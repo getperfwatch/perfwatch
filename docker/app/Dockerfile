@@ -55,7 +55,7 @@ RUN composer require "laravel/socialite:^5.0" "inertiajs/inertia-laravel:^3.0" "
 # Our application code overlays the skeleton (routes, bootstrap, app/, views, migrations).
 COPY src/ /app/
 # Not in public/: /rum.js is a route that puts the site's settings in front of it.
-COPY --from=rum /rum/dist/rum.js /app/resources/rum/rum.js
+COPY --from=rum /rum/dist/rum.js /rum/dist/heat.js /rum/dist/heat-loader.js /app/resources/rum/
 # The CI script, served at /ci/perfwatch.sh.
 COPY integrations/ci/perfwatch.sh /app/resources/ci/perfwatch.sh
 COPY --from=frontend /frontend/dist /app/public/build

@@ -84,10 +84,12 @@ function content(t: Thresholds): Group[] {
               ],
             },
             "The visitor’s IP address is used to work out the country, limit floods of requests and leave out excluded traffic. It isn’t stored with the page view, but a web server, proxy or CDN in front of PerfWatch may keep its own logs.",
+            "Clicks and scrolling, when turned on, add which page elements were clicked, where inside them, and how far down the page the visitor scrolled. The text on the page and anything typed are never recorded. Single page views are added up into daily totals and then deleted, within two days.",
+            'To let visitors opt out, put <input type="checkbox" data-perfwatch-opt-out> in a label on your privacy page. It stops page speed and clicks alike in that browser.',
             "Conversions, when turned on, add a random ID to the browser tab’s session storage to link the page views in one visit. The browser clears it when the tab closes.",
-            "Page views are kept for 13 months and errors for 90 days. Deleting a site deletes everything collected for it, usually within a minute. Backups made before then still hold it until they’re replaced.",
+            "Page views are kept for 13 months, and errors and the daily totals of clicks and scrolling for 90 days. Deleting a site deletes everything collected for it, usually within a minute. Backups made before then still hold it until they’re replaced.",
             {
-              tip: "Page paths and custom dimensions are stored as they are, so keep names, emails and customer numbers out of them. Whether you need visitors’ consent depends on your country and your own legal advice.",
+              tip: "Emails, long tokens, and order and customer numbers are removed from page paths, but a name in a path can’t be spotted, and custom dimensions are stored as they are. Keep names, emails and customer numbers out of both. Whether you need visitors’ consent depends on your country and your own legal advice.",
             },
           ],
         },
@@ -261,6 +263,27 @@ function content(t: Thresholds): Group[] {
           ],
         },
         {
+          id: "clicks",
+          title: "Clicks & scrolling",
+          summary: "What visitors click, where it goes wrong, and how far down they get.",
+          body: [
+            "Off until an admin turns on “Record clicks and scrolling (heatmaps)” in Site settings. The page then appears in this menu for people who are signed in. Share links never show it. An admin can add a page of totals to the client report, also in Site settings.",
+            {
+              list: [
+                "Where they click: clicks drawn over a picture of the page, for mobile, tablet or desktop. Choose one page to see only its clicks, or all pages of a type to see them together on one example page. Darker means more clicks. The line above the picture says how many of the clicks could be placed on it, and the rest are listed below. The dashed line is the typical fold: how much of the page visitors’ windows showed before scrolling. It’s the middle window height for that device, so some saw more and some less.",
+                "Most clicked: the elements clicked in the most page views, as a share of the page views of that page type, and of those that got as far down as the element.",
+                "Compare: this range beside the days before it. Filter by a release first to put another release beside it. “Could be chance” marks differences too small for that many page views to tell.",
+                "Rage clicks: several quick clicks in the same spot, often because something is slow or broken.",
+                "Dead clicks: clicks after which nothing on the page seemed to happen, such as a picture that looks like a link. This is a best guess, so try the element yourself before fixing it.",
+                "How far down visitors get: the share of page views that reached each tenth of the page.",
+              ],
+            },
+            "Pictures are taken about once a week, as a new visitor who isn’t signed in, so a basket or account page may have none. A single page is pictured when you ask for it. Use “Retake picture” after a redesign. Each click is placed on the element it landed on, so one on something that has since gone can’t be drawn.",
+            "A heatmap shows what happens on one page at a time. It doesn’t follow visitors from page to page. It’s kept as daily totals, so ranges cover whole days (UTC), and nothing is shown for fewer than 10 page views.",
+            "Elements are named from the picture where there is one, and otherwise the way the page’s code names them, for example button.add-to-basket. Only the device, page type, page and release filters apply here. Below 50 page views the numbers can still change a lot.",
+          ],
+        },
+        {
           id: "releases",
           title: "Releases & review",
           summary: "What each deploy did, and signing it off.",
@@ -411,7 +434,7 @@ function content(t: Thresholds): Group[] {
           link: (r) => r.report,
           linkLabel: "Client report",
           body: [
-            "Pick a month to see a preview, then download it as a PDF. It covers real-visitor results against the month before, daily trends with releases, the busiest pages and page types, lab tests with screenshots and filmstrips, budgets, CrUX, releases and their verdicts, staging checks, experiments and flows, and the biggest fixes Lighthouse found.",
+            "Pick a month to see a preview, then download it as a PDF. It covers real-visitor results against the month before, daily trends with releases, the busiest pages and page types, lab tests with screenshots and filmstrips, budgets, CrUX, releases and their verdicts, staging checks, experiments and flows, and the biggest fixes Lighthouse found. A page on clicks and scrolling is added if an admin turns that on in Site settings.",
             "Admins set the agency name, accent colour, logo, contact line and introduction under Branding on the same page. Branding applies to every site’s report.",
             "The PDF is printed by the lab worker’s browser, so it may wait behind a lab test that’s already running, usually for less than a minute.",
             "To have it sent automatically, an admin adds addresses under Monthly report by email in Site settings. On the 1st of each month, from 07:00 UTC, last month’s PDF is emailed to each address separately. The first one goes out the month after it’s set up; “Send last month’s report now” sends one straight away to check it arrives. A report that can’t be printed is tried three times, then Site settings says what went wrong. It needs email set up in Settings.",
@@ -425,6 +448,7 @@ function content(t: Thresholds): Group[] {
           linkLabel: "Site settings",
           body: [
             "An admin can create a link that opens one site’s dashboard without signing in, for a client or a colleague. It can’t change anything, see other sites, the install snippet or settings, and it can be turned off at any time.",
+            "When fewer than 10 page views match the dates and filters, a share link shows no visitor figures, so nobody can narrow it down to one visitor. People who sign in see them as usual.",
           ],
         },
         {

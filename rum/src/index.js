@@ -44,6 +44,10 @@
 // its own, with nav "soft-navigation", its own URL, metrics and errors. The
 // page before it is sent as soon as the route changes, since its numbers are
 // final by then.
+// Opting out: a visitor who ticks <input type="checkbox"
+// data-perfwatch-opt-out> on any page isn't measured again in that browser, by
+// this or by heatmaps. PerfWatch.optOut(), .optIn() and .optedOut() do the same
+// from your own button. It's remembered in localStorage, so once per origin.
 import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals/attribution';
 
 (function () {
@@ -116,6 +120,34 @@ import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals/attribution';
     maybeFlush();
   };
   window.perfwatch = window.PerfWatch;
+
+  // Before sampling, so the checkbox works on page views that aren't measured too.
+  const OFF = 'perfwatch_off'; // heat-loader.js reads it as well
+  let stopped = false; // nothing more from this page view, even if they opt in again
+  window.PerfWatch.optedOut = () => {
+    try { return localStorage.getItem(OFF) === '1'; } catch (e) { return stopped; }
+  };
+  const choose = (off) => {
+    stopped = stopped || off;
+    try {
+      if (off) {
+        localStorage.setItem(OFF, '1');
+        sessionStorage.removeItem('perfwatch_sid');
+        sessionStorage.removeItem('perfwatch_in');
+      } else localStorage.removeItem(OFF);
+    } catch (e) { /* storage blocked: holds for this page view */ }
+    showChoice();
+  };
+  window.PerfWatch.optOut = () => choose(true);
+  window.PerfWatch.optIn = () => choose(false);
+  const BOX = 'input[data-perfwatch-opt-out]';
+  const showChoice = () => document.querySelectorAll(BOX).forEach((box) => { box.checked = window.PerfWatch.optedOut(); });
+  showChoice();
+  document.addEventListener('DOMContentLoaded', showChoice);
+  document.addEventListener('change', (e) => {
+    if (e.target.matches && e.target.matches(BOX)) choose(e.target.checked);
+  });
+  if (window.PerfWatch.optedOut()) return;
 
   // With conversions on, sampling is decided once per tab session, so a sampled
   // visit keeps all its page views and the conversion isn't lost.
@@ -499,6 +531,7 @@ import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals/attribution';
   // Send a record. The current one is stamped first unless the page has
   // already moved on (a route change stamps it just before).
   function flush(r, stamped) {
+    if (stopped || window.PerfWatch.optedOut()) return; // they may have opted out in another tab
     r = r && r.data ? r : cur;
     if (r === cur && !stamped) stamp();
     r.data.errs = Array.from(r.errs.values());

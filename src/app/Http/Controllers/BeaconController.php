@@ -2,14 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Site;
+use App\Support\BeaconGate;
 use App\Support\BeaconRow;
-use App\Support\ClientIp;
-use App\Support\Exclude;
-use App\Support\Hosts;
 use App\Support\Geo;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
 
 /**
@@ -33,44 +29,12 @@ class BeaconController extends Controller
     {
         $done = response('', 204)->withHeaders(self::CORS);
 
-        // Over the limit: drop it quietly. A 429 would only show up as errors in visitors' consoles.
-        // The visitor's own address, not the Cloudflare edge shared by many visitors (and not a header anyone can send).
-        $ip = ClientIp::of($request);
-        if (! RateLimiter::attempt('beacon:'.$ip, self::PER_IP_PER_MINUTE, fn () => true, 60)) {
+        // Dropped quietly: a 429 or an error would only show up in visitors' consoles.
+        $in = BeaconGate::pass($request, 'beacon', self::PER_IP_PER_MINUTE, 32_000, recordLeftOut: true);
+        if ($in === null) {
             return $done;
         }
-
-        if (self::isTestBrowser((string) $request->userAgent())) {
-            return $done;
-        }
-
-        $raw = $request->getContent();
-        if ($raw === '' || strlen($raw) > 32_000) {
-            return $done;
-        }
-
-        $b = json_decode($raw, true);
-        if (! is_array($b) || empty($b['key']) || empty($b['pv']) || empty($b['url'])) {
-            return $done;
-        }
-
-        $site = Site::lookup((string) $b['key']);
-        if (! $site) {
-            return $done;
-        }
-        // The site's own exclusions: the owner's office, a monitoring service.
-        if (isset($site['exclude']) && Exclude::matches($site['exclude'], $ip, (string) $request->userAgent())) {
-            return $done;
-        }
-
-        // A staging copy of the live database still sends with the live key: leave it out, and
-        // remember the host so Site settings can offer to count it (a demo store, say).
-        $host = strtolower((string) (parse_url((string) $b['url'], PHP_URL_HOST) ?? ''));
-        if (Hosts::leftOut($host, $site) === 'staging') {
-            Hosts::recordLeftOut($site['id'], $host);
-
-            return $done;
-        }
+        ['body' => $b, 'site' => $site, 'ip' => $ip] = $in;
 
         $row = BeaconRow::build(
             $b,
@@ -101,14 +65,8 @@ class BeaconController extends Controller
         return Geo::country($ip);
     }
 
-    /**
-     * Lab tools load the page like a visitor and run rum.js, but their numbers aren't
-     * real visits: Lighthouse grows the viewport for its full-page screenshot, which
-     * makes LCP land 20-50 s late. Our lab worker marks itself as PerfWatch-Lab;
-     * Google PSI says Chrome-Lighthouse; WebPageTest says PTST.
-     */
     public static function isTestBrowser(string $userAgent): bool
     {
-        return (bool) preg_match('/PerfWatch-Lab|Chrome-Lighthouse|HeadlessChrome|\bPTST\//i', $userAgent);
+        return BeaconGate::isTestBrowser($userAgent);
     }
 }

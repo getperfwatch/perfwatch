@@ -92,7 +92,7 @@ class Scans
             $rows = ($ch ?? ClickHouse::make())->select("
                 SELECT template, path, views FROM (
                     SELECT template, path, count() AS views FROM pageviews
-                    WHERE site_id = {site:UInt32} AND started_at >= now() - INTERVAL 7 DAY AND path != ''
+                    WHERE site_id = {site:UInt32} AND started_at >= now() - INTERVAL 7 DAY AND path != '' AND ".\App\Support\BeaconRow::REAL_PATH_SQL."
                     GROUP BY template, path
                 ) ORDER BY template, views DESC LIMIT {n:UInt32} BY template", ['site' => $site->id, 'n' => self::TRAFFIC_PER_TYPE]);
             foreach ($rows as $r) {

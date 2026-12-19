@@ -6,6 +6,7 @@ use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\HeatShotController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LabTaskController;
 use App\Http\Controllers\NoticeController;
@@ -164,6 +165,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/sites/{site}/releases/{deploy}/review', [ReleaseController::class, 'reopen'])->name('release.reopen');
     Route::get('/sites/{site}/install', [DashboardController::class, 'install'])->name('site.install');
     Route::get('/sites/{site}/install/status', [DashboardController::class, 'installStatus'])->name('site.install.status');
+    // Clicks & scrolling: not in the share link group below, on purpose.
+    Route::get('/sites/{site}/clicks', [DashboardController::class, 'clicks'])->name('site.clicks');
+    Route::post('/sites/{site}/clicks/picture', [HeatShotController::class, 'store'])->middleware('throttle:10,1')->name('heat.shot.store');
+    Route::get('/sites/{site}/clicks/picture/{shot}', [HeatShotController::class, 'show'])->where('shot', '[a-f0-9-]{36}')->middleware('throttle:120,1')->name('heat.shot');
 });
 
 // Dashboards: signed-in people, or anyone holding a share link for that site (read-only).
@@ -198,6 +203,9 @@ Route::middleware('auth.share')->group(function () {
     Route::get('/sites/{site}/accessibility/picture', [AccessibilityController::class, 'picture'])->middleware('throttle:240,1')->name('site.a11y.picture');
     Route::get('/sites/{site}/accessibility/readout', [AccessibilityController::class, 'readout'])->middleware('throttle:120,1')->name('site.a11y.readout');
 });
+
+// The same page for PerfWatch's own accessibility scan, which isn't signed in (a11y:self-urls). Signed and short-lived.
+Route::get('/self-scan/sites/{site}/clicks', [DashboardController::class, 'clicks'])->middleware(['signed:relative', 'throttle:30,1'])->name('selfscan.clicks');
 
 // The report as print-ready HTML, for the lab worker to turn into a PDF. Signed, short-lived, relative (the worker uses the internal address).
 Route::get('/report-render/{site}', [ReportController::class, 'render'])->middleware(['signed:relative', 'throttle:30,1'])->name('report.render');

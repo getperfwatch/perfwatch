@@ -35,10 +35,10 @@ class AppServiceProvider extends ServiceProvider
         \App\Support\MailSettings::apply();
         // In worker mode the app boots once per worker, and each request gets a copy of
         // the config made at boot. Apply the saved settings again per request, so a change
-        // on the Settings page reaches every worker. Beacons and rum.js never send mail,
+        // on the Settings page reaches every worker. Beacons and scripts never send mail,
         // so they skip the extra cache read.
         \Illuminate\Support\Facades\Event::listen(\Laravel\Octane\Events\RequestReceived::class, function ($event) {
-            if (! $event->request->is('api/beacon', 'rum.js')) {
+            if (! $event->request->is('api/beacon', 'api/heat', 'rum.js', 'heat.js')) {
                 \App\Support\MailSettings::apply();
             }
         });

@@ -22,7 +22,11 @@ class ExportController extends Controller
     public function pages(Request $request, Site $site): StreamedResponse
     {
         $f = Filters::fromRequest($request);
-        $rows = (new Metrics(ClickHouse::make(), $site, $f))->pages(5000);
+        $m = new Metrics(ClickHouse::make(), $site, $f);
+        if ($request->attributes->has('share')) {
+            $f->hideFew($m->views());
+        }
+        $rows = $m->pages(5000);
 
         $header = ['Path', 'Page type', 'Page views', 'Estimated page views'];
         foreach (self::METRICS as $m) {

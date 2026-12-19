@@ -113,3 +113,10 @@ export function valueName(key: string | null | undefined, v: string): string {
   }
   return v;
 }
+
+/** One number as a percentage of another, with a decimal only where it matters. */
+export const share = (part: number, whole: number) => {
+  if (!whole) return "–";
+  const p = (100 * part) / whole;
+  return p > 0 && p < 0.1 ? "<0.1%" : p > 0 && p < 10 ? `${p.toFixed(1)}%` : `${Math.round(p)}%`;
+};

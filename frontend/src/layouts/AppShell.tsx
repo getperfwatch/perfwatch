@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  MousePointer2,
   MousePointerClick,
   Move,
   Plug,
@@ -189,6 +190,9 @@ export function AppShell({
         { key: "cache", label: "Cache", href: keep(routes.cache), icon: DatabaseZap },
         { key: "custom", label: "Custom timings", href: keep(routes.custom), icon: Ruler },
         { key: "conversions", label: "Conversions", href: keep(routes.conversions), icon: ShoppingCart },
+        ...(routes.clicks
+          ? [{ key: "clicks", label: "Clicks & scrolling", href: keep(routes.clicks), icon: MousePointer2 }]
+          : []),
         { key: "errors", label: "Errors & console", href: keep(routes.errors), icon: Bug },
         { key: "releases", label: "Releases & review", href: keep(routes.releases), icon: BookMarked },
       ],
@@ -296,6 +300,12 @@ export function AppShell({
         </PageBody>
         <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 px-4 pb-10 md:px-6">
           {!NO_FILTERS.includes(section) && !waiting && <FilterBar filters={filters} path={path} />}
+          {!NO_FILTERS.includes(section) && !waiting && filters.tooFew && (
+            <p role="status" className="rounded-lg border bg-muted/40 px-4 py-2.5 text-sm">
+              Fewer than {filters.tooFew} page views match, so shared links don’t show them, to protect visitors’
+              privacy. Choose a longer date range or remove a filter.
+            </p>
+          )}
           {children}
         </div>
       </SidebarInset>
@@ -353,7 +363,12 @@ export function NavSection({ group, section }: { group: NavGroup; section: strin
             <SidebarMenuButton
               asChild
               isActive={section === item.key}
-              tooltip={item.tooltip ?? item.label}
+              // The badge itself ignores the mouse, so the row says what its number means, also when the sidebar is open.
+              tooltip={
+                item.badge
+                  ? { children: `${item.label}: ${needAttention(item.badge)}`, hidden: false }
+                  : (item.tooltip ?? item.label)
+              }
               title={item.tooltip}
               className="h-auto min-h-8 [&>span:last-child]:whitespace-normal!"
             >
@@ -365,16 +380,15 @@ export function NavSection({ group, section }: { group: NavGroup; section: strin
                     <span className="min-w-0 leading-snug break-words text-muted-foreground">{item.label}</span>
                   </span>
                 ) : (
-                  <span className="leading-snug break-words">{item.label}</span>
+                  <span className="leading-snug break-words">
+                    {item.label}
+                    {!!item.badge && <span className="sr-only">, {needAttention(item.badge)}</span>}
+                  </span>
                 )}
               </AppLink>
             </SidebarMenuButton>
             {!!item.badge && (
-              <SidebarMenuBadge
-                className="bg-ni/15 text-ni"
-                aria-label={`${item.badge} to look at`}
-                title={`${item.badge} to look at`}
-              >
+              <SidebarMenuBadge className="bg-ni/15 text-ni" aria-hidden>
                 {item.badge}
               </SidebarMenuBadge>
             )}
@@ -384,6 +398,9 @@ export function NavSection({ group, section }: { group: NavGroup; section: strin
     </SidebarGroup>
   );
 }
+
+/** What a menu badge counts, in the words of the Overview page's "What needs attention". */
+const needAttention = (n: number) => (n === 1 ? "1 notice needs attention" : `${n} notices need attention`);
 
 /** The sticky bar over every page: sidebar toggle, where you are, and page-level buttons. */
 export function TopBar({ crumb, title, children }: { crumb?: ReactNode; title: string; children?: ReactNode }) {

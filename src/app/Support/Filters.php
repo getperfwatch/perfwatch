@@ -64,6 +64,18 @@ class Filters
     /** @var array<string,string> active filters, query key => value */
     public array $active = [];
 
+    /** Fewest page views a share link shows figures for: fewer could show what one visitor did. */
+    public const SHARE_MIN_VIEWS = 10;
+
+    /** Set on share links when the filters match too few page views: every query then finds nothing. */
+    public bool $tooFew = false;
+
+    /** For share links: show nothing when only a few page views match. $views is how many do. */
+    public function hideFew(int $views): void
+    {
+        $this->tooFew = $views < self::SHARE_MIN_VIEWS;
+    }
+
     public static function fromRequest(Request $request): self
     {
         $f = new self;
@@ -143,10 +155,10 @@ class Filters
     public function periodWhere(): string
     {
         if ($this->from !== null) {
-            return 'site_id = {site:UInt32} AND started_at >= {from:DateTime} AND started_at < {to:DateTime}';
+            return 'site_id = {site:UInt32} AND started_at >= {from:DateTime} AND started_at < {to:DateTime}'.($this->tooFew ? ' AND 0' : '');
         }
 
-        return 'site_id = {site:UInt32} AND started_at >= now() - INTERVAL {hours:UInt32} HOUR';
+        return 'site_id = {site:UInt32} AND started_at >= now() - INTERVAL {hours:UInt32} HOUR'.($this->tooFew ? ' AND 0' : '');
     }
 
     /** True when a custom window is active rather than a preset range. */
@@ -171,7 +183,7 @@ class Filters
     /** " AND device = ..." for the active dimension filters, for queries with their own time window. */
     public function dimensionSql(?string $skip = null): string
     {
-        $sql = '';
+        $sql = $this->tooFew ? ' AND 0' : '';
         foreach ($this->active as $key => $value) {
             if (isset(self::DIMENSIONS[$key]) && $key !== $skip) {
                 $sql .= ' AND '.self::DIMENSIONS[$key][0]." = {f_$key:String}";
@@ -335,6 +347,8 @@ class Filters
             'labels' => array_map(fn ($d) => $d[1], self::DIMENSIONS) + $this->customLabels($options),
             'options' => (object) $options,
             'bucketMinutes' => $this->bucketMinutes(),
+            // Share links only: how many page views it takes to see anything, when fewer match.
+            'tooFew' => $this->tooFew ? self::SHARE_MIN_VIEWS : null,
         ];
     }
 

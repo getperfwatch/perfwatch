@@ -48,6 +48,12 @@ class Metrics
         return implode(",\n", $cols);
     }
 
+    /** How many page views match the filters. */
+    public function views(): int
+    {
+        return (int) ($this->ch->select("SELECT count() AS n FROM pageviews FINAL WHERE {$this->f->where()}", $this->p)[0]['n'] ?? 0);
+    }
+
     // ----- Overview -----------------------------------------------------
 
     public function summary(): array

@@ -11,7 +11,7 @@ ENV CHROME_PATH=/usr/bin/chromium \
 WORKDIR /worker
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY worker.js extract.js tasks.js ipguard.js a11y.js a11y-checks.js a11y-behaviour.js a11y-input.js a11y-text.js a11y-flashes.js a11y-contrast.js screen-reader.js self-scan.js calibrate.js calibrate-compare.js calibrate-report.js benchmark.js benchmark.json ./
+COPY worker.js extract.js tasks.js ipguard.js a11y.js a11y-checks.js a11y-behaviour.js a11y-input.js a11y-text.js a11y-flashes.js a11y-contrast.js heat-shot.js screen-reader.js self-scan.js calibrate.js calibrate-compare.js calibrate-report.js benchmark.js benchmark.json ./
 
 USER node
 CMD ["node", "worker.js"]

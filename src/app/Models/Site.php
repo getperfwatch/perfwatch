@@ -35,6 +35,9 @@ class Site extends Model
             'conversions_enabled' => 'boolean',
             'capture_console' => 'boolean',
             'spa_enabled' => 'boolean',
+            'heatmaps_enabled' => 'boolean',
+            'heatmap_sample' => 'float',
+            'heatmaps_in_report' => 'boolean',
             'uptime_enabled' => 'boolean',
             'status_page_enabled' => 'boolean',
             'status_page_response_times' => 'boolean',
@@ -187,6 +190,8 @@ class Site extends Model
                 'conversions' => (bool) $site->conversions_enabled,
                 'exclude' => Exclude::compile($site->exclude ?? []),
                 'rum' => $site->rumSettings(),
+                // Heatmaps: the share of page views to record, 0 when off. Not in 'rum', so rum.js is the same without them.
+                'heat' => $site->heatmaps_enabled ? round((float) $site->heatmap_sample, 3) : 0,
             ] : null;
         });
     }

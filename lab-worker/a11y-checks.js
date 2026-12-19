@@ -650,7 +650,7 @@ function clickToggle(path) {
 }
 
 /** The cookie banner's most private answer (reject or necessary only), clicked if found. */
-function answerCookieBanner() {
+export function answerCookieBanner() {
   const known = ['#onetrust-reject-all-handler', '#CybotCookiebotDialogBodyButtonDecline', '.cky-btn-reject', '#truste-consent-required',
     'button[data-cookiefirst-action="reject"]', '.cc-deny', '#didomi-notice-disagree-button', '.qc-cmp2-summary-buttons button[mode="secondary"]'];
   for (const s of known) {

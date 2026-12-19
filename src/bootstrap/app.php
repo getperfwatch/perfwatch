@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             \Illuminate\Support\Facades\Route::get('/rum.js', \App\Http\Controllers\RumScriptController::class)
                 ->middleware('throttle:600,1');
+            // Clicks and scrolling, fetched only by pages of sites with heatmaps on.
+            \Illuminate\Support\Facades\Route::get('/heat.js', \App\Http\Controllers\HeatScriptController::class)
+                ->middleware('throttle:600,1');
         },
     )
     ->withMiddleware(function (Middleware $middleware) {

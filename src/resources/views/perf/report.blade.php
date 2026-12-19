@@ -36,6 +36,7 @@
     foreach ($labPages as $i => $_) $sections[] = 'lab'.$i;
     $sections[] = 'more';
     if ($r['a11y'] ?? null) $sections[] = 'a11y';
+    if ($r['clicks'] ?? null) $sections[] = 'clicks';
     $sections[] = 'fixes';
     $gradeTone = fn ($g) => match ($g) { 'A', 'B' => 'good', 'C', 'D' => 'ni', 'F' => 'poor', default => 'none' };
     $total = count($sections);
@@ -551,6 +552,69 @@ th.r, td.r { text-align: right; }
     @endif
   </div>
   @include('perf.report-foot', ['n' => $pageNo('a11y')])
+</section>
+@endif
+
+{{-- 6c. Clicks and scrolling, when the site puts them in the report --}}
+@if ($u = ($r['clicks'] ?? null))
+@php $pct = fn ($n, $of) => $of > 0 ? (($p = 100 * $n / $of) > 0 && $p < 1 ? 'under 1%' : round($p).'%') : '0%'; @endphp
+<section class="page">
+  @include('perf.report-head', ['title' => 'Clicks and scrolling'])
+  <div class="eyebrow">Clicks and scrolling</div>
+  <h2>How visitors use the site</h2>
+  <p class="lede">Based on {{ number_format($u['summary']['views']) }} recorded page views. These are totals: no visitor is identified or followed from page to page, and nothing typed is recorded.</p>
+  <div class="grid g2" style="margin-bottom: 6mm">
+    <div class="card">
+      <h3>Clicks</h3>
+      @foreach ([['Page views with a click', 'clicked'], ['With repeated, frustrated clicks', 'rage'], ['With a click that seemed to do nothing', 'dead']] as [$label, $k])
+        <div class="cwvrow"><span>{{ $label }}</span><b class="tnum">{{ $pct($u['summary'][$k], $u['summary']['views']) }}</b></div>
+      @endforeach
+    </div>
+    <div class="card">
+      <h3>How far down the page people get</h3>
+      @if ($u['scroll']['views'] > 0)
+        @foreach ([30 => 2, 50 => 4, 80 => 7, 100 => 9] as $depth => $i)
+          <div class="cwvrow"><span>{{ $depth === 100 ? 'Reached the end' : "Reached $depth% of the page" }}</span><b class="tnum">{{ $pct($u['scroll']['reached'][$i]['views'], $u['scroll']['views']) }}</b></div>
+        @endforeach
+        <p class="small muted" style="margin-top: 1.5mm">A typical visitor sees the first {{ $u['scroll']['fold'] }}% without scrolling.</p>
+      @else
+        <p class="muted small">No page heights were recorded.</p>
+      @endif
+    </div>
+  </div>
+  <div class="card" style="margin-bottom: 6mm">
+    <h3>What people click most</h3>
+    @if ($u['types'])
+      <table class="tnum">
+        <thead><tr><th>Page type</th><th>Element</th><th class="r">Share of page views</th></tr></thead>
+        <tbody>
+        @foreach ($u['types'] as $t)
+          @foreach ($t['elements'] as $e)
+            <tr><td class="muted">{{ $loop->first ? \Illuminate\Support\Str::limit($t['type'], 40) : '' }}</td><td style="font-weight:600">{{ \Illuminate\Support\Str::limit($e['name'], 60) }}</td><td class="r">{{ $pct($e['share'], 100) }}</td></tr>
+          @endforeach
+        @endforeach
+        </tbody>
+      </table>
+    @else
+      <p class="muted small">No element was clicked often enough to list, or PerfWatch has no picture of these pages to name them from yet.</p>
+    @endif
+  </div>
+  @if ($u['rage'] || $u['dead'])
+  <div class="grid g2">
+    @foreach ([['Where people click in frustration', 'rage', 'Several quick clicks in one spot, often because something is slow or broken.'], ['Clicks that seem to do nothing', 'dead', 'A best guess: some pages respond in ways that can’t be seen.']] as [$title, $k, $note])
+      <div class="card">
+        <h3>{{ $title }}</h3>
+        @forelse ($u[$k] as $e)
+          <div class="cwvrow"><span><b>{{ \Illuminate\Support\Str::limit($e['name'], 40) }}</b><br><span class="small muted">{{ \Illuminate\Support\Str::limit($e['type'], 40) }}</span></span><span class="tnum small" style="white-space:nowrap">{{ number_format($e['affected']) }} page views</span></div>
+        @empty
+          <p class="muted small">None seen often enough to list.</p>
+        @endforelse
+        <p class="small muted" style="margin-top: 1.5mm">{{ $note }}</p>
+      </div>
+    @endforeach
+  </div>
+  @endif
+  @include('perf.report-foot', ['n' => $pageNo('clicks')])
 </section>
 @endif
 
