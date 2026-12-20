@@ -39,7 +39,7 @@ It isn't saved with the page view. Your own web server, proxy, CDN or hosting co
 
 These are off, or send nothing, until you set them up:
 
-- **Conversions** (Site settings): puts a random ID in the browser tab's session storage, so the page views in one visit can be linked to a conversion. The browser clears it when the tab closes. The conversion's name, value and currency are stored. While this is off, none of them are stored, even if your site sends them.
+- **Conversions** (Site settings, off by default): puts a random ID in the browser tab's session storage, so the page views in one visit can be linked to a conversion. The browser clears it when the tab closes. The conversion's name, value and currency are stored. While this is off, none of them are stored, even if your site sends them. Storing an ID on the visitor's device can need their consent under ePrivacy rules, so turn this on only after you've checked that for your visitors.
 - **Console messages** (Site settings): also records your site's own `console.error` and `console.warn` messages, cleaned like other errors.
 - **Clicks and scrolling (heatmaps)** (Site settings): loads a second script, `heat.js`. For each page view it stores:
   - which page elements were clicked, named as in the page's code (such as `button.add-to-basket`), where inside the element, when, and whether the click seemed to do nothing or was one of several in quick succession,
@@ -71,7 +71,8 @@ PerfWatch doesn't ask for personal data, but your website could put some in what
 
 | | Kept for |
 | --- | --- |
-| Page views | 13 months |
+| Page views (each visit's pages and loading times) | Once the 90-day clean-up is turned on in Settings, 90 days, then deleted. Until then, 13 months |
+| Monthly figures from those page views, for client reports | Kept while the site exists. They hold totals only, no single page views. Their list of pages leaves out pages with fewer than 10 page views, so a saved report can list fewer pages than the live one |
 | Errors | 90 days |
 | Clicks and scrolling, single page views | Until the end of the next day (UTC), then deleted within about an hour. Not included in backups |
 | Clicks and scrolling, daily totals | 90 days |
@@ -123,12 +124,14 @@ Some countries let you measure how your site is used without asking first, on co
 | **France** | Audience measurement can be [exempt](https://www.cnil.fr/sites/default/files/2025-07/outil_d_auto-evaluation_mesure_d_audience.pdf), including link and button clicks and scroll statistics | As above. Also turn off campaign tags (take `utm_*` out of the query parameters you keep), conversions and custom labels that describe a person |
 | **Elsewhere in the EU** | Differs by country. An EU-wide exemption has been proposed but isn't law | Check the country's regulator |
 
-Heatmaps were built to meet the UK and French conditions: daily totals, a minimum of 10 page views, no link to anything else, and a way to opt out. They still need you to add the checkbox and tell visitors. The regulators decide, not us, so take advice if it matters to you. Page speed data is different: it keeps one record for each page view for 13 months.
+Heatmaps were built to meet the UK and French conditions: daily totals, a minimum of 10 page views, no link to anything else, and a way to opt out. They still need you to add the checkbox and tell visitors. Once the 90-day clean-up is on, page speed data is kept as one record per page view for 90 days, then deleted; until then it's kept for 13 months.
+
+The plain page speed snippet was designed with those UK and French conditions in mind: it sets no cookies, and a page view isn't stored with the visitor's IP address. Once the clean-up is on, its single page views are deleted after 90 days, and only totals are kept after that. Turn conversions off (it's off by default) and don't add anything that identifies a person. Whether you need consent or a privacy notice is still for you and your own adviser to decide. The regulators decide, not us, so take advice if it matters to you. No regulator has approved PerfWatch.
 
 ### Wording for your privacy notice
 
 Change it to fit what you've turned on:
 
-> We measure how quickly our pages load and how they're used, so we can fix and improve them. This records the page, loading times, errors, your type of device, browser and connection, and your country. *[With heatmaps:]* It also counts which buttons and links are clicked and how far down pages people scroll, which we keep only as daily totals. It never records what you type, and we don't store your IP address with it. We run this ourselves and don't share it with advertisers. You can opt out here: *[the checkbox]*.
+> We measure how quickly our pages load and how they're used, so we can fix and improve them. This records the page, loading times, errors, your type of device, browser and connection, and your country. *[Only once the 90-day clean-up is on:]* We keep each visit's records for 90 days. *[With heatmaps:]* It also counts which buttons and links are clicked and how far down pages people scroll, which we keep only as daily totals. It never records what you type, and we don't store your IP address with it. We run this ourselves and don't share it with advertisers. You can opt out here: *[the checkbox]*.
 
 If you need consent first, load the snippet through your consent manager or tag manager so it only runs once the visitor agrees. You'll then have no speed data for visitors who say no.

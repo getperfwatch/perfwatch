@@ -22,7 +22,7 @@ Postgres, Redis and ClickHouse are reachable only inside the project's own Docke
 ## Before you start
 
 - **Resources:** at least 2 CPUs and 4 GB of RAM free for PerfWatch, on top of what your other containers use. ClickHouse and Chromium are the heavy parts. The lab worker gives Chromium 1 GB of shared memory, and runs 2 accessibility scans at once (`A11Y_CONCURRENCY`, below).
-- **Disk:** about 4 GB for the images, plus data, which grows with traffic. Page views are kept for 13 months. Start with 30 GB free (10 to 15 GB more if you build the images yourself with `--build`); the README's [What you need](../README.md#what-you-need) has sizes by number of sites. Nightly backups go in `backups/`, the last 7 of them.
+- **Disk:** about 4 GB for the images, plus data, which grows with traffic. Page views are kept for 90 days once the clean-up is on (**Settings → Page views**); until then, 13 months. Start with 30 GB free (10 to 15 GB more if you build the images yourself with `--build`); the README's [What you need](../README.md#what-you-need) has sizes by number of sites. Nightly backups go in `backups/`, the last 7 of them.
 - **Docker Compose 2.24 or later**: check with `docker compose version`. The older `docker-compose` v1 won't work.
 - **A hostname** pointing at the server, e.g. `perf.example.com`, with HTTPS on your proxy. This matters: sites served over HTTPS can only load `rum.js` and send data to an HTTPS address.
 - **Outbound internet** from the containers, for lab tests, CrUX, email, webhooks and the monthly IP-to-country database.
@@ -352,13 +352,15 @@ Two kinds of visitor data are stored on your server:
 | Turned on | Always | Per site, in Site settings. Off to begin with |
 | Holds | The page, its speed, errors, the type of device and the country | Which elements were clicked, where inside them, and how far down the page the visitor scrolled |
 | Never holds | IP addresses, names, form contents | Text on the page, anything typed, the country, IP addresses |
-| Kept for | 13 months (errors 90 days) | 90 days |
+| Kept for | 90 days once the clean-up is on (until then 13 months); monthly totals for client reports are kept while the site exists (errors 90 days) | 90 days |
 | Share links | Can see it, when at least 10 page views match | Can't see it |
 | Client report | In it | Totals only, if you turn that on in Site settings |
 
 With heatmaps on, the lab worker also takes a picture of the ten busiest page types about once a week, on mobile, tablet and desktop, and again after a release. A picture of any other single page is taken only when somebody asks for it. They wait behind lab tests, are kept for 90 days and aren't in backups, as they can be taken again. The lab worker has to be able to open your site: a firewall that blocks it leaves you with the tables and no pictures.
 
 Clicks and scrolling are recorded one page view at a time only until their day is over. `perf:heat-days` runs every hour, adds up the days that are finished (UTC) and deletes the single records. Nothing is shown for fewer than 10 page views.
+
+Upgrading doesn't delete any page views. The 90-day clean-up starts only when an admin presses **Settings → Page views older than 90 days**, after showing how many rows would go; a new install has it on from the start. Once it's on, a nightly job saves each month's figures and then deletes older page views, and a site whose figures can't be saved keeps its page views and shows why in **System status**.
 
 Neither sets cookies on your visitors. Add the [opt-out checkbox](privacy.md#letting-visitors-opt-out) to your privacy page and mention what you record. In some countries you may need consent as well: [What PerfWatch collects](privacy.md#do-i-need-consent) has the details.
 

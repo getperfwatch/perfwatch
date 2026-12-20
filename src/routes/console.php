@@ -13,6 +13,11 @@ Schedule::command('perf:flush-heat')->everyMinute()->withoutOverlapping(5)->runI
 // Finished days of clicks and scrolling become totals, and the single visits are deleted. Hourly, so a missed run is soon made up.
 Schedule::command('perf:heat-days')->hourlyAt(7)->withoutOverlapping(30)->runInBackground();
 
+// Monthly report figures are saved before their single page views are deleted. Once the 90-day clean-up is on
+// (Settings), page views older than 90 days go here too. Nightly, and within a minute of pressing the button.
+Schedule::command('perf:trim-pageviews')->dailyAt('03:37')->withoutOverlapping(120)->runInBackground();
+Schedule::command('perf:trim-pageviews --if-requested')->everyMinute()->withoutOverlapping(30)->runInBackground();
+
 // Pull CrUX history for every site and its competitors once a day.
 Schedule::command('perf:crux')->dailyAt('04:17')->withoutOverlapping()->onSuccess(fn () => Heartbeat::beat('crux'));
 

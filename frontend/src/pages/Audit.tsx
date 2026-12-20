@@ -73,6 +73,12 @@ function Changes({ changes }: { changes: Row["changes"] }) {
   );
 }
 
+/** Readable names for actions that a raw name doesn't say enough about; any other shows as it's recorded. */
+const ACTION_LABELS: Record<string, string> = {
+  "page_views.clean_up_on": "Turned on the 90-day page view clean-up (page_views.clean_up_on)",
+};
+const actionLabel = (a: string) => ACTION_LABELS[a] ?? a;
+
 export default function Audit({ rows, page, filters, users, sites, actions, retentionDays, url }: Props) {
   const go = (next: Partial<Props["filters"]>) => {
     const f = { ...filters, ...next };
@@ -125,7 +131,7 @@ export default function Audit({ rows, page, filters, users, sites, actions, rete
                     .filter((a) => a.startsWith(`${g}.`))
                     .map((a) => (
                       <option key={a} value={a}>
-                        {a}
+                        {actionLabel(a)}
                       </option>
                     ))}
                 </optgroup>
@@ -165,7 +171,7 @@ export default function Audit({ rows, page, filters, users, sites, actions, rete
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{r.user}</TableCell>
                     <TableCell>
-                      <Tag>{r.action}</Tag>
+                      <Tag>{actionLabel(r.action)}</Tag>
                       <div className="mt-1 text-sm">
                         {r.subject}
                         {r.site && <span className="text-muted-foreground"> · {r.site}</span>}

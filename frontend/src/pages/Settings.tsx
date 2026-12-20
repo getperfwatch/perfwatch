@@ -34,6 +34,14 @@ type Backup = {
   hasSecret: boolean;
   hasDriveToken: boolean;
 };
+type PageViews = {
+  on: boolean;
+  days: number;
+  requested: boolean;
+  plan: { rows: number; first: string | null; last: string | null; cutoff: string } | null;
+  planError: string | null;
+  failing: { name: string; error: string }[];
+};
 type Mail = {
   host: string;
   port: number | string | null;
@@ -52,6 +60,7 @@ type Props = {
   backupLast: { at: string; ago: string; ok: boolean; size: number; uploaded: string | null; error?: string } | null;
   backupLocal: { count: number; size: number };
   backupRequested: boolean;
+  pageViews: PageViews;
   mail: Mail;
   mailEnv: boolean;
   webhook: { kind: string; masked: string } | null;
@@ -62,6 +71,7 @@ type Props = {
     cruxPull: string;
     backup: string;
     backupRun: string;
+    pageViews: string;
     mail: string;
     mailTest: string;
     webhook: string;
@@ -82,6 +92,7 @@ export default function Settings(props: Props) {
         items={[
           { id: "crux", label: "Google CrUX" },
           { id: "backups", label: "Backups" },
+          { id: "page-views", label: "Page views" },
           { id: "email", label: "Email" },
           { id: "chat", label: "Slack & Teams" },
           { id: "lab", label: "Lab throttling" },
@@ -89,9 +100,12 @@ export default function Settings(props: Props) {
           ...(props.sites.length > 0 ? [{ id: "site-keys", label: "Keys per site" }] : []),
         ]}
       />
-      <ErrorBox errors={[errors.mail, errors.backup, errors.crux, errors.webhook, errors.throttling]} />
+      <ErrorBox
+        errors={[errors.mail, errors.backup, errors.pageViews, errors.crux, errors.webhook, errors.throttling]}
+      />
       <CruxKey {...props} />
       <Backups {...props} />
+      <PageViewClean {...props} />
       <Email {...props} />
       <Webhook {...props} />
       <LabThrottling {...props} />
@@ -433,6 +447,83 @@ function Backups({ backup, backupLast: last, backupLocal, backupRequested, urls 
             <Hint>Saving writes a small test file to the destination first, so you know it works.</Hint>
           </div>
         </form>
+      </div>
+    </Section>
+  );
+}
+
+function PageViewClean({ pageViews: pv, urls }: Props) {
+  const rows = pv.plan ? pv.plan.rows.toLocaleString("en-GB") : null;
+  const span = pv.plan?.first && pv.plan?.last ? `${pv.plan.first} to ${pv.plan.last}` : null;
+  return (
+    <Section
+      id="page-views"
+      title={`Page views older than ${pv.days} days`}
+      description={`Each visit's page views are kept for ${pv.days} days, which is all the dashboard and alerts use. Past months are kept as monthly figures for the client report, so their reports read the same.`}
+    >
+      <div className="grid gap-4">
+        {pv.failing.length > 0 && (
+          <div className="rounded-lg border border-poor/40 bg-poor/10 px-4 py-3 text-sm">
+            <strong>
+              {pv.failing.length === 1 ? "One site keeps" : `${pv.failing.length} sites keep`} page views past {pv.days}{" "}
+              days, because the clean-up couldn’t finish for {pv.failing.length === 1 ? "it" : "them"} yet. It tries
+              again each night.
+            </strong>
+            <ul className="mt-1 list-disc pl-5 text-xs">
+              {pv.failing.map((f) => (
+                <li key={f.name}>
+                  <strong>{f.name}</strong>: {f.error}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {pv.on ? (
+          <div className="rounded-lg border border-good/40 bg-good/10 px-4 py-3 text-sm">
+            <strong>The 90-day clean-up is on.</strong> Each night, each month’s figures are saved and page views older
+            than {pv.days} days are deleted.
+            {pv.requested && " A run has been asked for: it takes a minute or two, then refresh to see the result."}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-start gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+            <div className="min-w-0 flex-1">
+              <strong>Not turned on yet.</strong> Page views are kept for 13 months until this is on.
+              {pv.plan && (
+                <div className="mt-1">
+                  Turning it on now would delete{" "}
+                  <strong>
+                    {rows} {pv.plan.rows === 1 ? "page view row" : "page view rows"}
+                  </strong>
+                  {span && <> from {span}</>}, all started before {pv.plan.cutoff}.
+                </div>
+              )}
+              {pv.planError && <div className="mt-1 text-xs text-destructive">Couldn’t count them: {pv.planError}</div>}
+            </div>
+            {pv.plan && (
+              <ConfirmAction
+                url={urls.pageViews}
+                method="post"
+                data={{ confirm: 1 }}
+                title={`Delete page views older than ${pv.days} days?`}
+                confirm="Delete and turn on"
+                description={
+                  <>
+                    {pv.plan.rows > 0
+                      ? `${rows} page view rows${span ? `, from ${span},` : ""} will be deleted. `
+                      : "No page views older than " + pv.days + " days are stored. "}
+                    Each month’s figures are saved first, and client reports for those months are read from them. The
+                    saved figures leave out pages with fewer than 10 page views, so a past month’s report can list fewer
+                    pages than it did before. Page views older than {pv.days} days can’t be recovered from PerfWatch
+                    after this; backups made before it still hold them until they’re replaced. From now on the clean-up
+                    runs every night.
+                  </>
+                }
+              >
+                Delete page views older than {pv.days} days…
+              </ConfirmAction>
+            )}
+          </div>
+        )}
       </div>
     </Section>
   );

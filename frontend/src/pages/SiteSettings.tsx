@@ -514,7 +514,7 @@ function SettingsForm({
               id="s-conv"
               checked={form.data.conversions_enabled}
               onChange={(v) => form.setData("conversions_enabled", v)}
-              hint="Links each visit's pages together so the Conversions page can compare how fast pages were for visitors who bought or signed up with those who didn't. It uses a random ID kept in the browser tab's session storage, deleted when the tab closes. No cookies, and nothing that identifies a person. The snippet stays the same: sites pick this up within about five minutes."
+              hint="Links each visit's pages together so the Conversions page can compare how fast pages were for visitors who bought or signed up with those who didn't. It uses a random ID kept in the browser tab's session storage, deleted when the tab closes. No cookies, and nothing that identifies a person. It is off by default. Storing an ID on a visitor’s device can need their consent in some places, so turn this on only after checking that for your visitors. The snippet stays the same: sites pick this up within about five minutes."
             >
               Track conversions
             </CheckField>

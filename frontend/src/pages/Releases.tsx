@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   MetricChange,
+  NotComparable,
   REVIEW_HINT,
   ReviewButton,
   ReviewedLine,
@@ -148,7 +149,7 @@ export default function Releases(props: Props) {
                     {d.review ? (
                       <>
                         <TableCell>
-                          <VerdictBadge verdict={d.review.verdict} />
+                          {d.review.partial ? <NotComparable /> : <VerdictBadge verdict={d.review.verdict} />}
                           {(d.review.errors?.new.length ?? 0) > 0 && (
                             <div className="mt-1 text-xs whitespace-nowrap text-poor">
                               {d.review.errors!.new.length} new error{d.review.errors!.new.length === 1 ? "" : "s"}
@@ -157,7 +158,11 @@ export default function Releases(props: Props) {
                         </TableCell>
                         {(["lcp", "inp", "cls"] as const).map((m) => (
                           <TableCell key={m}>
-                            <MetricChange m={m} r={d.review!.metrics[m]} minSamples={minSamples} compact />
+                            {d.review!.partial ? (
+                              "–"
+                            ) : (
+                              <MetricChange m={m} r={d.review!.metrics[m]} minSamples={minSamples} compact />
+                            )}
                           </TableCell>
                         ))}
                       </>
@@ -200,7 +205,7 @@ function QueueCard({ d, minSamples }: { d: MarkerRow; minSamples: number }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <VerdictBadge verdict={r.verdict} />
+            {r.partial ? <NotComparable /> : <VerdictBadge verdict={r.verdict} />}
             <KindTag kind={d.kind} />
             <AppLink href={d.href} className="font-medium hover:underline">
               {d.release}
@@ -219,9 +224,15 @@ function QueueCard({ d, minSamples }: { d: MarkerRow; minSamples: number }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-1">
-        {(["lcp", "inp", "cls", "ttfb"] as const).map((m) => (
-          <MetricChange key={m} m={m} r={r.metrics[m]} minSamples={minSamples} />
-        ))}
+        {r.partial ? (
+          <span className="text-sm text-muted-foreground">
+            Some of the page views it needs are older than 90 days and have been deleted.
+          </span>
+        ) : (
+          (["lcp", "inp", "cls", "ttfb"] as const).map((m) => (
+            <MetricChange key={m} m={m} r={r.metrics[m]} minSamples={minSamples} />
+          ))
+        )}
       </div>
       {r.flags.length > 0 && (
         <ul className="grid gap-0.5 text-sm">

@@ -167,6 +167,23 @@ class Filters
         return $this->from !== null;
     }
 
+    /** Unix time before which single page views have been deleted (Site::pageviews_trimmed_before); null when none have. */
+    public ?int $keptFrom = null;
+
+    /**
+     * Whether every page view in the period just before this one is still stored. A comparison
+     * with a part-deleted period would look like a fall in traffic, so it's hidden instead.
+     */
+    public function previousKept(): bool
+    {
+        if ($this->keptFrom === null) {
+            return true;
+        }
+        $start = $this->from !== null ? 2 * $this->from - $this->to : time() - 2 * $this->hours * 3600;
+
+        return $start >= $this->keptFrom;
+    }
+
     /** WHERE clause for the period of equal length just before the current one. */
     public function previousWhere(): string
     {

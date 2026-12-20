@@ -38,7 +38,7 @@ class SystemStatus
     {
         $now ??= time();
         $checks = [];
-        foreach (['ingest', 'redis', 'clickhouse', 'database', 'worker', 'jobs', 'backup', 'disk', 'mail'] as $name) {
+        foreach (['ingest', 'redis', 'clickhouse', 'database', 'worker', 'jobs', 'backup', 'pageviews', 'disk', 'mail'] as $name) {
             try {
                 array_push($checks, ...self::$name($now));
             } catch (Throwable $e) {
@@ -211,6 +211,30 @@ class SystemStatus
         $row['link'] = ['label' => 'Backup settings', 'href' => route('settings', [], false).'#backups'];
 
         return [$row];
+    }
+
+    /** Page views past 90 days: deleted nightly once turned on, and kept where a site's monthly reports couldn't be saved. */
+    private static function pageviews(int $now): array
+    {
+        $label = 'Page views past 90 days';
+        $help = 'Each month’s figures are saved for the client report, then page views older than 90 days are deleted. Turn it on in Settings.';
+        $failing = Site::whereNotNull('pageviews_trim_error')->orderBy('name')->get(['name', 'pageviews_trim_error']);
+        if ($failing->isNotEmpty()) {
+            $summary = ($failing->count() === 1 ? $failing->first()->name.' keeps its page views' : $failing->count().' sites keep their page views')
+                .' past 90 days. '.mb_substr((string) $failing->first()->pageviews_trim_error, 0, 200);
+
+            return [self::row('pageviews', $label, 'warn', $summary, $help)];
+        }
+        if (! PageViewTrim::enabled()) {
+            return [self::row('pageviews', $label, 'off', 'Kept for 13 months. The 90-day clean-up is not on yet.', $help)];
+        }
+        $last = Heartbeat::get(['trim'])['trim'];
+        if ($last === null) {
+            return [self::row('pageviews', $label, 'off', 'The clean-up is on and waiting for its first run (03:37 UTC).', $help)];
+        }
+        $level = $now - $last > 26 * 3600 ? 'warn' : 'ok';
+
+        return [self::row('pageviews', $label, $level, 'Clean-up last ran '.self::ago($now - $last).' ago · older page views deleted nightly', $help)];
     }
 
     private static function disk(int $now): array

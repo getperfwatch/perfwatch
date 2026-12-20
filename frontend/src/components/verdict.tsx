@@ -48,12 +48,14 @@ export type Review = {
   after: Row;
   window: { before_h: number; after_h: number };
   closed: boolean;
+  /** Page views from the comparison window have been deleted (90-day clean-up), so there's no verdict. */
+  partial: boolean;
   /** JavaScript errors either side; shown next to the verdict, never part of it. */
-  errors?: {
+  errors: {
     before: { views: number; js_views: number; share: number | null };
     after: { views: number; js_views: number; share: number | null };
     new: { fingerprint: string; kind: string; message: string; source: string; views: number }[];
-  };
+  } | null;
 };
 
 export type Reviewed = { at: string; by: string | null; note: string | null } | null;
@@ -78,6 +80,15 @@ export function VerdictBadge({ verdict, className }: { verdict: VerdictWord; cla
     >
       <span aria-hidden>{s.mark}</span>
       {s.word}
+    </span>
+  );
+}
+
+/** Shown instead of a verdict when page views it needs have been deleted. */
+export function NotComparable() {
+  return (
+    <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground">
+      Can’t be compared
     </span>
   );
 }

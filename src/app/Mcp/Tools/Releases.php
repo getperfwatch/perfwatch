@@ -38,7 +38,8 @@ class Releases extends PerfWatchTool
             $rows[] = [
                 'id' => $d->id, 'kind' => $d->kind, 'release' => self::clip($d->release, 100), 'note' => self::clip($d->note),
                 'at' => $d->deployed_at->utc()->toIso8601String(), 'by' => $d->user?->name,
-                'verdict' => $r['verdict'] ?? null,
+                'verdict' => ($r['partial'] ?? false) ? null : ($r['verdict'] ?? null),
+                'page_views_deleted' => $r['partial'] ?? false,
                 'metrics' => $r ? array_map(fn ($x) => ['verdict' => $x['verdict'], 'change_pct' => $x['change']], $r['metrics']) : null,
                 'page_types_flagged' => $r ? count($r['flags']) : null,
                 'window_closed' => $r['closed'] ?? null,
@@ -47,7 +48,7 @@ class Releases extends PerfWatchTool
             ];
         }
 
-        $lines = array_map(fn ($r) => "#{$r['id']} {$r['release']} (".substr($r['at'], 0, 10).'): '.($r['verdict'] ?? 'not reviewed')
+        $lines = array_map(fn ($r) => "#{$r['id']} {$r['release']} (".substr($r['at'], 0, 10).'): '.($r['page_views_deleted'] ? 'no verdict, page views deleted' : ($r['verdict'] ?? 'not reviewed'))
             .($r['signed_off'] ? ', signed off' : ''), $rows);
 
         return $this->answer(count($rows).' markers, newest first.'.($lines ? "\n".implode("\n", $lines) : ''),

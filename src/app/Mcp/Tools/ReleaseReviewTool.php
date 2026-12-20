@@ -55,7 +55,8 @@ class ReleaseReviewTool extends PerfWatchTool
             'site' => ['id' => $site->id, 'name' => $site->name],
             'marker' => ['id' => $deploy->id, 'kind' => $deploy->kind, 'release' => self::clip($deploy->release, 100), 'note' => self::clip($deploy->note),
                 'at' => $deploy->deployed_at->utc()->toIso8601String(), 'by' => $deploy->user?->name],
-            'verdict' => $r['verdict'],
+            'verdict' => $r['partial'] ? null : $r['verdict'],
+            'page_views_deleted' => $r['partial'],
             'window' => ['hours_before' => $w['before_h'], 'hours_after' => $w['after_h'], 'closed' => $r['closed'], 'max_hours_each_side' => ReleaseReview::HOURS,
                 'min_samples' => ReleaseReview::MIN_SAMPLES],
             'views_before' => (int) ($r['before']['views'] ?? 0),
@@ -79,6 +80,9 @@ class ReleaseReviewTool extends PerfWatchTool
         $parts = [];
         foreach ($metrics as $m => $x) {
             $parts[] = Fmt::LABELS[$m].' '.$x['verdict'].($x['change_pct'] !== null ? sprintf(' (%+.1f%%)', $x['change_pct']) : '');
+        }
+        if ($r['partial']) {
+            return $this->answer("Release {$out['marker']['release']}: no verdict, because page views from its comparison window have been deleted (they are kept for 90 days).", $out);
         }
         $text = "Release {$out['marker']['release']}: {$r['verdict']}".($r['closed'] ? '' : ' so far (the week after is still running)').'. '.implode(', ', $parts).'. '
             .count($out['page_types_flagged']).' page types flagged, '.count($out['errors']['new_after_release']).' new errors. '

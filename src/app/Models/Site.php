@@ -42,6 +42,7 @@ class Site extends Model
             'status_page_enabled' => 'boolean',
             'status_page_response_times' => 'boolean',
             'status_page_indexable' => 'boolean',
+            'pageviews_trimmed_before' => 'datetime',
             'uptime_changed_at' => 'datetime',
             'uptime_checked_at' => 'datetime',
             'lab_auto_urls' => 'array',

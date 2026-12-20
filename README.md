@@ -13,7 +13,7 @@ PerfWatch runs on any Linux server with Docker. ClickHouse (the database for pag
 | **Recommended** | An agency or team with 10 to 30 sites, regular accessibility scans | 4 | 8 GB | 80 GB |
 | Large | 50+ sites, or several million page views a month | 8 | 16 GB | 160 GB or more |
 
-- **Disk:** PerfWatch's ready-made images and the databases' images take about 4 GB before any data. After that, data grows with traffic: page views are kept for 13 months, and the last 7 nightly backups are kept on the server. Expect a few GB per million page views (a rough guide). **System status** in the dashboard shows how full the disk is. Building the images yourself (`--build`, below) needs another 10 to 15 GB for Docker's build cache; `docker builder prune -f` frees it.
+- **Disk:** PerfWatch's ready-made images and the databases' images take about 4 GB before any data. After that, data grows with traffic: page views are kept for 90 days (13 months until you turn on the clean-up in **Settings → Page views**), and the last 7 nightly backups are kept on the server. Expect a few GB per million page views (a rough guide). **System status** in the dashboard shows how full the disk is. Building the images yourself (`--build`, below) needs another 10 to 15 GB for Docker's build cache; `docker builder prune -f` frees it.
 - **CPUs:** more CPUs make accessibility scans faster. Set `A11Y_CONCURRENCY` in `.env` to about one scan per CPU (the default is 2).
 - **Operating system:** Ubuntu 22.04 or 24.04, or Debian 12, are simplest. Any Linux with Docker works.
 - **A web address** such as `perf.yourcompany.com`, served over HTTPS. Your websites can only send data to an HTTPS address, so a bare IP address is fine for trying the dashboard but not for real sites.
@@ -317,7 +317,7 @@ docker compose exec app php artisan perf:demo   # add a demo site with synthetic
 - Long Animation Frames script attribution is Chromium-only, and browser support for INP, LCP and CLS varies. Other browsers report whichever metrics they support, so expect Chromium to dominate the INP views.
 - `APP_URL` must be the public URL that sites load `rum.js` from. Put the app behind your usual TLS proxy or load balancer in production.
 - Lab tests use Lighthouse's simulated throttling unless an admin picks **Applied** under **Settings → Lab test throttling**. Applied (devtools) throttling really slows the browser down: tests take longer and scores are usually lower, but closer to DebugBear's numbers. `LAB_THROTTLING` in `.env` (`simulate` or `devtools`) is only the default until a choice is saved. Each run records its method; lab alerts, staging checks and the score history compare like with like, and the chart marks where the method changed. Review lab budgets after switching.
-- Page views are kept for 13 months (a ClickHouse TTL).
+- Page views are kept for 90 days once an admin turns on the clean-up in **Settings → Page views** (a button, with a count first; upgrading never deletes by itself). Until then they're kept for 13 months (a ClickHouse TTL). Each month's totals are saved for client reports before the page views go.
 - [Privacy: what PerfWatch collects](docs/privacy.md) lists what is stored about visitors, what isn't, and for how long.
 
 ## Magento

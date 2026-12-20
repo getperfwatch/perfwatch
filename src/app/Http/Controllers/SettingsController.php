@@ -11,6 +11,7 @@ use App\Support\Backup;
 use App\Support\Crux;
 use App\Support\LabThrottling;
 use App\Support\MailSettings;
+use App\Support\PageViewTrim;
 use App\Support\Psi;
 use App\Support\TwoFactor;
 use Illuminate\Http\Request;
@@ -48,6 +49,7 @@ class SettingsController extends Controller
             'backupLast' => $last ? $last + ['ago' => Carbon::parse($last['at'])->diffForHumans()] : null,
             'backupLocal' => ['count' => count($local), 'size' => array_sum(array_column($local, 'size'))],
             'backupRequested' => Backup::isRequested(),
+            'pageViews' => PageViewTrim::status(),
             'mail' => array_diff_key($mail, ['password' => 1]) + ['hasPassword' => ($mail['password'] ?? '') !== ''],
             // The URL is a secret: anyone with it can post to the channel.
             'webhook' => $hook ? ['kind' => AlertWebhook::label(AlertWebhook::kind($hook)), 'masked' => AlertWebhook::mask($hook)] : null,
@@ -59,6 +61,7 @@ class SettingsController extends Controller
                 'cruxPull' => route('settings.crux.pull', [], false),
                 'backup' => route('settings.backup', [], false),
                 'backupRun' => route('settings.backup.run', [], false),
+                'pageViews' => route('settings.pageviews.trim', [], false),
                 'mail' => route('settings.mail', [], false),
                 'mailTest' => route('settings.mail.test', [], false),
                 'webhook' => route('settings.webhook', [], false),
@@ -204,6 +207,30 @@ class SettingsController extends Controller
         Audit::record('backup.run');
 
         return back()->with('status', 'Backup started. It takes a minute or so; refresh this page to see the result.');
+    }
+
+    /**
+     * Turn on the 90-day clean-up and start it now: monthly reports are saved first, then each site's page views
+     * older than 90 days are deleted (PageViewTrim). Runs in the background, a minute or so after this.
+     */
+    public function trimPageViews(Request $request)
+    {
+        $request->validate(['confirm' => ['required', 'accepted']], ['confirm.accepted' => 'Confirm that page views older than 90 days can be deleted.']);
+        try {
+            $plan = PageViewTrim::plan();
+        } catch (\Throwable $e) {
+            return back()->withErrors(['pageViews' => 'Couldn’t count the page views in ClickHouse, so nothing was deleted: '.mb_substr($e->getMessage(), 0, 200)]);
+        }
+        $was = PageViewTrim::enabled();
+        PageViewTrim::enable();
+        PageViewTrim::requestRun();
+        if (! $was) {
+            Audit::record('page_views.clean_up_on', null, ['days' => $plan['days'], 'rows' => $plan['rows'], 'first' => $plan['first'], 'last' => $plan['last']]);
+        }
+
+        return back()->with('status', $plan['rows'] > 0
+            ? 'Started. The monthly reports are saved first, then '.number_format($plan['rows']).' page view rows older than '.PageViewTrim::DAYS.' days are deleted. Refresh in a few minutes to see the result.'
+            : 'Nothing older than '.PageViewTrim::DAYS.' days to delete. The nightly clean-up is on.');
     }
 
     public function updateMail(Request $request)
