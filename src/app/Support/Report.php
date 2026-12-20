@@ -6,6 +6,7 @@ use App\Models\Deploy;
 use App\Models\LabFlow;
 use App\Models\LabTask;
 use App\Models\Notice;
+use App\Models\ReportMonth;
 use App\Models\Setting;
 use App\Models\Site;
 use App\Support\A11y\Grade;
@@ -21,6 +22,12 @@ class Report
     public const SETTING = 'report.brand';
 
     public const METRICS = ['lcp', 'inp', 'cls', 'fcp', 'ttfb'];
+
+    /**
+     * Pages with fewer page views than this are left out of a month's saved figures (ReportMonths). The live
+     * report still lists every page the query returns.
+     */
+    public const PAGE_MIN_VIEWS = 10;
 
     /** Days heat rows are kept (the TTL in init.sql). */
     private const HEAT_DAYS = 90;
@@ -80,20 +87,14 @@ class Report
     {
         $ch ??= ClickHouse::make();
         [$from, $to] = self::window($month);
-        $f = self::filters($from, $to);
-        $m = new Metrics($ch, $site, $f);
-
-        $summary = $m->summary();
-        $previous = $m->previousSummary();
-        $devices = [];
-        foreach (['mobile', 'desktop'] as $d) {
-            $dm = new Metrics($ch, $site, self::filters($from, $to, ['device' => $d]));
-            $devices[$d] = ['now' => $dm->summary(), 'before' => $dm->previousSummary()];
-        }
-        $pages = $m->pages(10);
-        $pagesBefore = $m->pagesPrevious(array_column($pages, 'path'));
+        $m = new Metrics($ch, $site, self::filters($from, $to));
+        $parts = self::savedParts($site, $month) ?? self::pageViewParts($site, $from, $to, $ch);
+        $summary = $parts['summary'];
+        $previous = $parts['previous'];
+        $devices = $parts['devices'];
+        $pages = $parts['pages'];
+        $releases = $parts['releases'];
         $lab = self::lab($site, $ch, $from, $to);
-        $releases = self::releases($site, $m, $from, $to);
 
         $metrics = [];
         foreach (self::METRICS as $k) {
@@ -135,10 +136,10 @@ class Report
             'metrics' => $metrics,
             'devices' => $devices,
             'assessment' => $assess,
-            'trend' => $m->trend(),
+            'trend' => $parts['trend'],
             'markers' => array_map(fn ($r) => ['t' => $r['date'], 'release' => $r['release']], $releases),
-            'pages' => array_map(fn ($p) => $p + ['before' => $pagesBefore[$p['path']] ?? null], $pages),
-            'types' => $m->pageTypes(8),
+            'pages' => $pages,
+            'types' => $parts['types'],
             'lab' => $lab,
             'crux' => array_values(array_filter($m->cruxLatest(), fn ($c) => ! $c['competitor'] && $c['target'] === $site->origin)),
             'competitors' => array_values(array_filter($m->cruxLatest(), fn ($c) => $c['competitor'])),
@@ -154,6 +155,54 @@ class Report
             'thresholds' => config('perf.thresholds'),
             'hasPrevious' => ($previous['views'] ?? 0) > 0,
         ];
+    }
+
+    /**
+     * The page-view figures of a month, as the report uses them and as they're saved once the month's
+     * single page views start to be deleted (ReportMonths). Everything else in the report is live.
+     */
+    public static function pageViewParts(Site $site, int $from, int $to, ClickHouse $ch): array
+    {
+        $m = new Metrics($ch, $site, self::filters($from, $to));
+        $devices = [];
+        foreach (['mobile', 'desktop'] as $d) {
+            $dm = new Metrics($ch, $site, self::filters($from, $to, ['device' => $d]));
+            $devices[$d] = ['now' => $dm->summary(), 'before' => $dm->previousSummary()];
+        }
+        $pages = $m->pages(10);
+        $pagesBefore = $m->pagesPrevious(array_column($pages, 'path'));
+
+        return [
+            'summary' => $m->summary(),
+            'previous' => $m->previousSummary(),
+            'devices' => $devices,
+            'pages' => array_map(fn ($p) => $p + ['before' => $pagesBefore[$p['path']] ?? null], $pages),
+            'types' => $m->pageTypes(8),
+            'trend' => $m->trend(),
+            'releases' => self::releases($site, $m, $from, $to),
+        ];
+    }
+
+    /**
+     * A month's saved page-view figures, used once the month or the period before it (which the report
+     * compares with) is no longer fully stored. Null while both are, or when nothing was saved: the live
+     * figures are then complete. The current month has no saved figures until it's settled.
+     */
+    public static function savedParts(Site $site, string $month): ?array
+    {
+        $trimmed = $site->pageviews_trimmed_before?->getTimestamp();
+        if ($trimmed === null) {
+            return null;
+        }
+        [$from, $to] = self::window($month);
+        $f = self::filters($from, $to);
+        $f->keptFrom = $trimmed;
+        if ($from >= $trimmed && $f->previousKept()) {
+            return null;
+        }
+        $figures = ReportMonth::where('site_id', $site->id)->where('month', $month)->value('figures');
+
+        return is_array($figures) ? $figures : null;
     }
 
     /** Google's Core Web Vitals assessment: all three p75s good. */
@@ -256,7 +305,7 @@ class Report
             $next = $all[$i + 1] ?? null;
             $verdict = null;
             $changes = [];
-            if (count($all) <= 15) {
+            if (count($all) <= 15 && $m->kept($at - ReleaseReview::HOURS * 3600)) {
                 $c = $m->markerCompare($at, $prev?->deployed_at->getTimestamp(), $next?->deployed_at->getTimestamp(), ReleaseReview::HOURS);
                 $metrics = ReleaseReview::metrics($c['before'], $c['after']);
                 $verdict = ReleaseReview::overall($metrics);

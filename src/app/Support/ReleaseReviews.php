@@ -70,11 +70,20 @@ class ReleaseReviews
     {
         $at = $d->deployed_at->getTimestamp();
         $closed = $next !== null || time() - $at >= ReleaseReview::HOURS * 3600;
-        $key = 'perf:review:'.$d->id.':'.md5(json_encode([$at, $prev, $next, $f->active, ReleaseReview::HOURS, ReleaseReview::Z, ReleaseReview::TYPE_Z, 'errors-v1']));
+        // keptFrom is in the key: once the clean-up moves it, a cached verdict for a window now part-deleted must go.
+        $key = 'perf:review:'.$d->id.':'.md5(json_encode([$at, $prev, $next, $f->active, $f->keptFrom, ReleaseReview::HOURS, ReleaseReview::Z, ReleaseReview::TYPE_Z, 'errors-v3']));
 
         return Cache::remember($key, $closed ? 86400 : 600, function () use ($m, $at, $prev, $next, $closed) {
             $total = $m->markerCompare($at, $prev, $next, ReleaseReview::HOURS);
             $types = $m->markerCompare($at, $prev, $next, ReleaseReview::HOURS, byType: true)['types'];
+            // A window that starts before the clean-up's cut-off has lost page views (the before side, and the
+            // after side too when the release is older than the cut-off): no verdict, rather than a wrong one.
+            $partial = ! $m->kept($total['window']['start']);
+            if ($partial) {
+                $total['before'] = ['views' => 0];
+                $total['after'] = ['views' => 0];
+                $types = [];
+            }
             $metrics = ReleaseReview::metrics($total['before'], $total['after']);
             $flags = ReleaseReview::typeFlags($types);
 
@@ -86,9 +95,10 @@ class ReleaseReviews
                 'after' => $total['after'],
                 'window' => $total['window'],
                 'closed' => $closed,
+                'partial' => $partial,
                 'types' => $types,
                 // Shown alongside the verdict, not part of it.
-                'errors' => $m->markerErrors($total['window']['start'], $at, $total['window']['end']),
+                'errors' => $partial ? null : $m->markerErrors($total['window']['start'], $at, $total['window']['end']),
             ];
         });
     }

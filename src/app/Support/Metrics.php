@@ -22,6 +22,13 @@ class Metrics
     public function __construct(private ClickHouse $ch, private Site $site, private Filters $f)
     {
         $this->p = $f->params($site->id);
+        $f->keptFrom ??= $site->pageviews_trimmed_before?->getTimestamp();
+    }
+
+    /** Whether single page views from this time on are still stored (see PageViewTrim). */
+    public function kept(int $time): bool
+    {
+        return $this->f->keptFrom === null || $time >= $this->f->keptFrom;
     }
 
     private static function check(string $metric): string
@@ -66,6 +73,10 @@ class Metrics
 
     public function previousSummary(): array
     {
+        if (! $this->f->previousKept()) {
+            return ['views' => 0];
+        }
+
         return $this->ch->select("
             SELECT count() AS views, {$this->ratingColumns()}
             FROM pageviews FINAL WHERE {$this->f->previousWhere()}
@@ -92,6 +103,9 @@ class Metrics
      */
     public function previousTrend(): array
     {
+        if (! $this->f->previousKept()) {
+            return [];
+        }
         $shift = $this->f->end() - $this->f->start();
         $bucket = $this->f->bucketSql("(started_at + INTERVAL $shift SECOND)");
 
@@ -270,7 +284,7 @@ class Metrics
     /** p75 LCP, INP and CLS for these paths in the period just before, keyed by path. */
     public function pagesPrevious(array $paths): array
     {
-        if (! $paths) {
+        if (! $paths || ! $this->f->previousKept()) {
             return [];
         }
         $rows = $this->ch->select("

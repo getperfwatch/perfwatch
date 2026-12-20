@@ -118,6 +118,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/settings/security', [SettingsController::class, 'updateSecurity'])->name('settings.security');
         Route::put('/settings/lab', [SettingsController::class, 'updateLab'])->name('settings.lab');
         Route::post('/settings/backup/run', [SettingsController::class, 'runBackup'])->name('settings.backup.run');
+        Route::post('/settings/page-views/trim', [SettingsController::class, 'trimPageViews'])->name('settings.pageviews.trim');
         Route::put('/settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail');
         Route::post('/settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test');
         Route::put('/settings/webhook', [SettingsController::class, 'updateWebhook'])->middleware('throttle:10,1')->name('settings.webhook');

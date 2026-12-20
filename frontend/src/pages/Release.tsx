@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   MetricChange,
+  NotComparable,
   ReviewButton,
   ReviewedLine,
   VerdictBadge,
@@ -51,6 +52,9 @@ const SUMMARY: Record<string, string> = {
   collecting: "Not enough visits yet on one side to call it. The verdict updates as data arrives.",
 };
 
+const DELETED =
+  "Page views are kept for 90 days. Some from before or after this release have been deleted, so it can’t be compared any more.";
+
 export default function Release(props: Props) {
   const { deploy, review, types, routes, spanUrl, minSamples, a11y } = props;
   const link = "text-primary underline-offset-4 hover:underline";
@@ -75,10 +79,10 @@ export default function Release(props: Props) {
       <Section
         title={
           <span className="flex flex-wrap items-center gap-2">
-            Verdict <VerdictBadge verdict={review.verdict} />
+            Verdict {review.partial ? <NotComparable /> : <VerdictBadge verdict={review.verdict} />}
           </span>
         }
-        description={SUMMARY[review.verdict]}
+        description={review.partial ? DELETED : SUMMARY[review.verdict]}
         action={
           deploy.reviewUrl ? (
             <ReviewButton url={deploy.reviewUrl} reviewed={deploy.reviewed} release={deploy.release} />
@@ -100,26 +104,28 @@ export default function Release(props: Props) {
         </div>
       </Section>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {(["lcp", "inp", "cls", "ttfb"] as Metric[]).map((m) => {
-          const r = review.metrics[m];
-          return (
-            <Card key={m} className="gap-2 px-4 py-4">
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  <span className="font-semibold text-foreground">{LABELS[m]}</span> · {NAMES[m]}
-                </span>
-                <VerdictBadge verdict={r.verdict} />
-              </div>
-              <MetricChange m={m} r={r} minSamples={minSamples} compact />
-              <div className="text-xs text-muted-foreground tabular-nums">
-                Good: {r.good_before ?? "–"}% → {r.good_after ?? "–"}% · {int(r.n_before)} → {int(r.n_after)}{" "}
-                measurements
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+      {!review.partial && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {(["lcp", "inp", "cls", "ttfb"] as Metric[]).map((m) => {
+            const r = review.metrics[m];
+            return (
+              <Card key={m} className="gap-2 px-4 py-4">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>
+                    <span className="font-semibold text-foreground">{LABELS[m]}</span> · {NAMES[m]}
+                  </span>
+                  <VerdictBadge verdict={r.verdict} />
+                </div>
+                <MetricChange m={m} r={r} minSamples={minSamples} compact />
+                <div className="text-xs text-muted-foreground tabular-nums">
+                  Good: {r.good_before ?? "–"}% → {r.good_after ?? "–"}% · {int(r.n_before)} → {int(r.n_after)}{" "}
+                  measurements
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       {review.errors && (
         <ReleaseErrors errors={review.errors} href={routes.errors + spanUrl.slice(Math.max(0, spanUrl.indexOf("?")))} />
@@ -127,52 +133,54 @@ export default function Release(props: Props) {
 
       {a11y && <ReleaseA11y a={a11y} />}
 
-      <Section
-        title="By page type"
-        description="Where the change landed. Click a row to see that page type across these days."
-      >
-        {types.length === 0 ? (
-          <Empty>No page views either side of this marker.</Empty>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Page type</TableHead>
-                    <TableHead className="text-right">Views before → after</TableHead>
-                    {(["lcp", "inp", "cls"] as const).map((m) => (
-                      <TableHead key={m}>{LABELS[m]} p75</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {types.map((t) => (
-                    <LinkRow key={t.type} href={t.href}>
-                      <TableCell className="font-medium">
-                        <RowLink href={t.href}>{t.type}</RowLink>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {int(num(t.before.views))} → {int(num(t.after.views))}
-                      </TableCell>
+      {!review.partial && (
+        <Section
+          title="By page type"
+          description="Where the change landed. Click a row to see that page type across these days."
+        >
+          {types.length === 0 ? (
+            <Empty>No page views either side of this marker.</Empty>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Page type</TableHead>
+                      <TableHead className="text-right">Views before → after</TableHead>
                       {(["lcp", "inp", "cls"] as const).map((m) => (
-                        <TableCell key={m}>
-                          <MetricChange m={m} r={t.verdicts[m]} minSamples={minSamples} compact />
-                        </TableCell>
+                        <TableHead key={m}>{LABELS[m]} p75</TableHead>
                       ))}
-                    </LinkRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <Hint className="mt-3">
-              ▲ worse and ▼ better only when the change is 10% or more and very unlikely to be chance (stricter than the
-              site-wide check, because many page types are tested at once). A fraction such as 40/{minSamples} means
-              there aren't enough measurements yet to call it.
-            </Hint>
-          </>
-        )}
-      </Section>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {types.map((t) => (
+                      <LinkRow key={t.type} href={t.href}>
+                        <TableCell className="font-medium">
+                          <RowLink href={t.href}>{t.type}</RowLink>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {int(num(t.before.views))} → {int(num(t.after.views))}
+                        </TableCell>
+                        {(["lcp", "inp", "cls"] as const).map((m) => (
+                          <TableCell key={m}>
+                            <MetricChange m={m} r={t.verdicts[m]} minSamples={minSamples} compact />
+                          </TableCell>
+                        ))}
+                      </LinkRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <Hint className="mt-3">
+                ▲ worse and ▼ better only when the change is 10% or more and very unlikely to be chance (stricter than
+                the site-wide check, because many page types are tested at once). A fraction such as 40/{minSamples}{" "}
+                means there aren't enough measurements yet to call it.
+              </Hint>
+            </>
+          )}
+        </Section>
+      )}
     </AppShell>
   );
 }

@@ -444,7 +444,7 @@ th.r, td.r { text-align: right; }
         <thead><tr><th>Release</th><th>When</th><th>For visitors</th><th>Signed off</th></tr></thead>
         <tbody>
         @foreach (array_slice(array_reverse($r['releases']), 0, 10) as $rel)
-          @php $vw = ['worse' => ['poor', 'Slower'], 'better' => ['good', 'Faster'], 'same' => ['none', 'No clear change'], 'collecting' => ['none', 'Too few visits to tell']][$rel['verdict'] ?? 'collecting'] ?? ['none', '–']; @endphp
+          @php $vw = ['worse' => ['poor', 'Slower'], 'better' => ['good', 'Faster'], 'same' => ['none', 'No clear change'], 'collecting' => ['none', 'Too few visits to tell']][$rel['verdict'] ?? ''] ?? ['none', 'Not compared']; @endphp
           <tr>
             <td class="path" style="font-weight:600">{{ $rel['release'] }}</td>
             <td class="muted">{{ $rel['when'] }}</td>
