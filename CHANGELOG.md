@@ -2,8 +2,13 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## Unreleased
+
+- Page views are kept for 90 days, then only monthly totals
+
 ## [1.7.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.7.0) - 2026-12-19
 
+- Changelog for 1.7.0
 - Heatmaps, step 5: clicks and scrolling are kept only as daily totals, with an opt-out checkbox for visitors, a comparison of two periods or releases, tablet pictures and an optional page in the client report.
 - Less that could identify a visitor is stored or shown: conversions are only kept when a site has them on, emails, tokens and customer numbers are taken out of page addresses and element names, and share links need at least 10 page views.
 - Heatmaps, step 4: clicks are drawn over a picture of the page, for mobile and desktop, with a line at the typical fold.
