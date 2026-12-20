@@ -2,8 +2,9 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
-## Unreleased
+## [1.8.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.8.0) - 2026-12-20
 
+- Changelog for 1.8.0
 - Page views are kept for 90 days, then only monthly totals
 
 ## [1.7.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.7.0) - 2026-12-19
