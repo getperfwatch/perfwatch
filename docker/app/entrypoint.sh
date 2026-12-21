@@ -25,6 +25,8 @@ if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
     echo "Waiting for the databases..."
     sleep 2
   done
+  # Frees the space held by ClickHouse's old logs about itself. Never a reason not to start.
+  php artisan perf:clean-clickhouse-logs || true
 fi
 
 php artisan config:cache >/dev/null
