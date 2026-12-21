@@ -77,6 +77,9 @@ Schedule::command('perf:prune-audit')->dailyAt('03:11')->withoutOverlapping();
 Schedule::command('perf:delete-site-data')->everyMinute()->withoutOverlapping(30)->runInBackground();
 Schedule::command('perf:delete-site-data --sweep')->dailyAt('03:29')->withoutOverlapping(120)->runInBackground();
 
+// ClickHouse's old logs about itself: normally gone when the app starts, tried again here in case that failed.
+Schedule::command('perf:clean-clickhouse-logs')->dailyAt('02:41')->withoutOverlapping(60)->runInBackground();
+
 // Ask GitHub once a day whether a newer PerfWatch is out, for the admin Upgrade page. UPDATE_CHECK=false turns it off.
 if (config('perf.update_check')) {
     Schedule::command('perf:check-release')->dailyAt('06:23')->withoutOverlapping()->runInBackground();

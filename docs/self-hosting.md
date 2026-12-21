@@ -315,6 +315,8 @@ It keeps `.env` and the data, pulls the newest images (or the pinned `PERFWATCH_
 
 Migrations run when the app starts, and data in the Docker volumes is kept. `.env`, `backups/` and `docker-compose.override.yml` aren't in Git, so a pull never touches them.
 
+ClickHouse's own diagnostic logs (`system.trace_log`, `system.text_log` and others) are limited by the compose file: most are off, and the rest are kept for 7 days. The first start after upgrading from 1.8.1 or earlier deletes the old ones, which can free several GB. PerfWatch's own data isn't touched. If you keep your own copy of the compose file, as on Portainer, replace it with the new one: updating only the images doesn't add the limits.
+
 From a development machine with the repository, `make deploy` ships your own committed code over SSH and builds it there (so an install on the prebuilt images switches to building). It checks `/up`, and puts the previous release back by itself if the new one isn't healthy. See [DEPLOY.md, Update](../DEPLOY.md#update).
 
 ## Day to day
@@ -385,4 +387,5 @@ LAB_ALLOW_PRIVATE_HOSTS=staging.internal.example.com
 | Lab test says the address is private | See [Lab tests on a private network](#lab-tests-on-a-private-network). |
 | `port is already allocated` | Another container holds that port. Pick another in `APP_PORT`, keeping the `127.0.0.1:` part, and change the proxy to match. |
 | ClickHouse restarts with `too many open files` | The compose file already raises the limit for ClickHouse. If your Docker daemon caps it lower, raise `LimitNOFILE` for the Docker service. |
+| Now and then a page fails with a 500, and the app log says `MEMORY_LIMIT_EXCEEDED` | In 1.8.1 and earlier, ClickHouse's own logs could use up its memory. Update PerfWatch and its compose file: see [Updating](#updating). |
 | Disk filling up | `docker system df`. Old images pile up after updates: `docker image prune -f`. `backups/` keeps 7 nights. |

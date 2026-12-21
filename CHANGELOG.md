@@ -2,6 +2,15 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.8.2](https://github.com/getperfwatch/perfwatch/releases/tag/v1.8.2) - 2026-12-21
+
+- Changelog for 1.8.2
+- ClickHouse's own logs no longer fill its memory on small servers, which caused occasional 500s
+
+## [1.8.1](https://github.com/getperfwatch/perfwatch/releases/tag/v1.8.1) - 2026-12-20
+
+- Changelog for 1.8.1
+
 ## [1.8.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.8.0) - 2026-12-20
 
 - Changelog for 1.8.0
