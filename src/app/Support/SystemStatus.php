@@ -167,6 +167,9 @@ class SystemStatus
                 $now - $last > $every => ['warn', 'Last ran '.self::ago($now - $last).' ago, later than expected'],
                 default => ['ok', 'Last ran '.self::ago($now - $last).' ago'],
             };
+            if ($job === 'psi' && $needed[$job]) {
+                [$level, $summary] = self::psiResults($now, $level, $summary);
+            }
             if ($job === 'regressions' && $needed[$job]) {
                 $help .= ' '.self::alertRules();
             }
@@ -174,6 +177,27 @@ class SystemStatus
         }
 
         return $rows;
+    }
+
+    /** The PSI job runs even when Google fails every test, so add how the tests themselves went. */
+    private static function psiResults(int $now, string $level, string $summary): array
+    {
+        try {
+            $h = Psi::health(Site::where('psi_enabled', true)->pluck('id')->all());
+        } catch (Throwable) {
+            return [$level, $summary]; // ClickHouse has its own row here.
+        }
+        if (! $h['total']) {
+            return $h['lastSuccess'] ? ['warn', $summary.' · no tests in the last 7 days'] : [$level, $summary];
+        }
+        if (! $h['failed']) {
+            return [$level, $summary.' · all '.$h['total'].' tests in the last 7 days worked'];
+        }
+        $summary .= " · {$h['failed']} of {$h['total']} tests failed in the last 7 days · "
+            .($h['lastSuccess'] ? 'last worked '.self::ago($now - $h['lastSuccess']).' ago' : 'none has worked yet')
+            .' · most common error: '.mb_substr($h['error'], 0, 160);
+
+        return [$h['failed'] * 2 >= $h['total'] ? 'warn' : $level, $summary];
     }
 
     /** The alert thresholds in a sentence, then this week's near misses, to show whether they're set right. */

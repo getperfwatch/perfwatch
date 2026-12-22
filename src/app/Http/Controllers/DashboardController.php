@@ -17,7 +17,9 @@ use App\Support\HeatCompare;
 use App\Support\HeatReport;
 use App\Support\HeatShots;
 use App\Support\Metrics;
+use App\Support\Psi;
 use App\Support\SiteData;
+use App\Support\SystemStatus;
 use App\Support\Uptime;
 use App\Support\Notices;
 use Illuminate\Http\Request;
@@ -345,6 +347,7 @@ class DashboardController extends Controller
                 ->map(fn ($d) => ['t' => $d->deployed_at->utc()->format('Y-m-d H:i'), 'release' => $d->release, 'kind' => $d->kind]),
             'interval' => $mins >= 60 ? ($mins / 60).' hours' : $mins.' minutes',
             'psiEnabled' => (bool) $site->psi_enabled,
+            'psiHealth' => $site->psi_enabled ? self::psiHealth($site) : null,
             'throttling' => LabThrottling::current(),
             // Pages added from real traffic (Site settings), by URL, so the cards can say why they're there.
             'labPicks' => (object) collect((int) $site->lab_auto > 0 ? ($site->lab_auto_urls ?? []) : [])
@@ -353,6 +356,17 @@ class DashboardController extends Controller
             'runUrl' => auth()->check() ? route('site.lab.run', $site, false) : null,
             'competitorLab' => LabCompetitors::compare($site, ClickHouse::make()),
         ]);
+    }
+
+    /** PSI's failures over the last 7 days for the Lab page, or null when there's nothing to say. */
+    private static function psiHealth(Site $site): ?array
+    {
+        $h = Psi::health([$site->id]);
+        if (! $h['failed'] && ($h['total'] || ! $h['lastSuccess'])) {
+            return null;
+        }
+
+        return ['lastSuccess' => $h['lastSuccess'] ? SystemStatus::ago(max(0, time() - $h['lastSuccess'])) : null] + $h;
     }
 
     /** One lab run's timeline: filmstrip, screenshot, waterfall, fonts and console. */
