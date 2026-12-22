@@ -85,8 +85,8 @@ class PullCrux extends Command
 
     private function fetch(string $key, int $siteId, string $type, string $target, int $isCompetitor, string $formFactor, string $device): array
     {
-        $response = Http::timeout(30)->post(
-            'https://chromeuxreport.googleapis.com/v1/records:queryHistoryRecord?key='.urlencode($key),
+        $response = Http::withHeaders(Crux::keyHeader($key))->timeout(30)->post(
+            'https://chromeuxreport.googleapis.com/v1/records:queryHistoryRecord',
             [
                 $type => $target,
                 'formFactor' => $formFactor,
