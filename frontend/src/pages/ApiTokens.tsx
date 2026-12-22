@@ -48,7 +48,7 @@ type Fields = {
   rate_limit: number | string;
 };
 
-const GUIDE = "https://github.com/getperfwatch/perfwatch/blob/main/docs/api.md";
+const GUIDE = "https://getperfwatch.github.io/perfwatch/";
 
 export default function ApiTokens({
   tokens,

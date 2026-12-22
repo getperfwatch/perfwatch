@@ -1,0 +1,17 @@
+{
+  "data": {
+    "api": "v1",
+    "perfwatch_version": "1.9.0",
+    "token": {
+      "name": "Agency dashboard",
+      "expires_at": "2027-12-22T21:27:07+00:00",
+      "rate_limit_per_minute": 120,
+      "all_sites": false,
+      "sites": 1,
+      "conversions": true
+    }
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:27:07+00:00"
+  }
+}

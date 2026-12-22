@@ -1,0 +1,45 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "api_key_configured": true,
+    "rows": [
+      {
+        "target": "https://demo-shop.example",
+        "competitor": false,
+        "device": "mobile",
+        "period_end": "2026-12-12",
+        "lcp_p75_ms": 2929,
+        "lcp_rating": "needs_improvement",
+        "lcp_good_pct": 65,
+        "inp_p75_ms": 261,
+        "inp_rating": "needs_improvement",
+        "inp_good_pct": 67.9,
+        "cls_p75": 0.141,
+        "cls_rating": "needs_improvement",
+        "cls_good_pct": 65.4,
+        "fcp_p75_ms": 2041,
+        "fcp_rating": "needs_improvement",
+        "fcp_good_pct": 68,
+        "ttfb_p75_ms": 924,
+        "ttfb_rating": "needs_improvement",
+        "ttfb_good_pct": 70.7
+      },
+      {
+        "target": "https://rival.example",
+        "competitor": true,
+        "device": "desktop",
+        "period_end": "2026-12-12",
+        "inp_p75_ms": 320,
+        "inp_rating": "needs_improvement",
+        "inp_good_pct": 60
+      }
+    ],
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/crux"
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:27:07+00:00"
+  }
+}

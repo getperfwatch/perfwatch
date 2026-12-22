@@ -269,7 +269,7 @@ Tools: `list-sites`, `site-overview`, `metric-breakdown`, `diagnose-metric`, `re
 
 ## API for other systems
 
-Other systems, such as an agency's own dashboard, can read the figures as JSON from `APP_URL/api/v1`. An admin creates a token for each system under **API access**, and picks the sites it can read. Tokens can only read, expire after a year unless you pick another time, and can be limited to certain IP addresses. See the [API guide](docs/api.md).
+Other systems, such as an agency's own dashboard, can read the figures as JSON from `APP_URL/api/v1`. An admin creates a token for each system under **API access**, and picks the sites it can read. Tokens can only read, expire after a year unless you pick another time, and can be limited to certain IP addresses. See the [API documentation](https://getperfwatch.github.io/perfwatch/), or the [guide on its own](docs/api.md).
 
 ## How it fits together
 

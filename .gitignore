@@ -11,3 +11,6 @@ src/VERSION
 
 # Design notes stay local
 docs/plans/
+
+# Built from docs/api.md and the API description, see docs/site/README.md
+docs/site/dist/

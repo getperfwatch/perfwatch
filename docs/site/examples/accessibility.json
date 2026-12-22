@@ -1,0 +1,191 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "target": "2.2-AA",
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/accessibility",
+    "note": "Automated checks only, guidance not legal advice.",
+    "scan": {
+      "task_id": "01a29f00-0000-7000-8000-000000000001",
+      "status": "done",
+      "at": "2026-12-22T21:28:47Z",
+      "pages": 2,
+      "page_types": 2,
+      "failed_page_loads": 0,
+      "page_scans_with_unfinished_checks": 0,
+      "axe_version": "4.14.0"
+    },
+    "showing": "2.2-AA",
+    "grade": "C",
+    "score": 85.5,
+    "counts": {
+      "fail": 2,
+      "review": 0,
+      "pass": 2,
+      "na": 0,
+      "untested": 51
+    },
+    "coverage": {
+      "tested": 4,
+      "auto": 4,
+      "byHand": 0,
+      "total": 55
+    },
+    "path_to_A": [
+      {
+        "ids": [
+          "1.1.1"
+        ],
+        "name": "Non-text Content",
+        "impact": "critical",
+        "score": 95.5,
+        "grade": "B",
+        "gain": 10
+      },
+      {
+        "ids": [
+          "1.4.3"
+        ],
+        "name": "Contrast (Minimum)",
+        "impact": "serious",
+        "score": 100,
+        "grade": "A",
+        "gain": 4.5
+      }
+    ],
+    "all_grades": {
+      "2.1-A": {
+        "grade": "C",
+        "score": 90,
+        "failing_criteria": 1
+      },
+      "2.1-AA": {
+        "grade": "C",
+        "score": 85.5,
+        "failing_criteria": 2
+      },
+      "2.2-AA": {
+        "grade": "C",
+        "score": 85.5,
+        "failing_criteria": 2
+      }
+    },
+    "laws": [
+      {
+        "id": "eaa",
+        "name": "European Accessibility Act",
+        "jurisdiction": "EU",
+        "checked_against": "2.1-AA",
+        "grade": "C",
+        "upcoming": [
+          {
+            "standard": "EN 301 549 v4.1.1",
+            "wcag": "2.2-AA",
+            "from": null,
+            "status": "expected",
+            "extra_criteria": 6,
+            "extra_failing_now": [],
+            "grade": "C"
+          }
+        ],
+        "deadlines": [
+          {
+            "date": "2030-06-28",
+            "label": "End of the transition for services under contracts made before 28 June 2025"
+          }
+        ],
+        "verified": true
+      },
+      {
+        "id": "ada-title-ii",
+        "name": "ADA Title II (2024 rule, as amended)",
+        "jurisdiction": "US",
+        "checked_against": "2.1-AA",
+        "grade": "C",
+        "upcoming": [],
+        "deadlines": [
+          {
+            "date": "2027-04-26",
+            "label": "Compliance date for governments serving 50,000 people or more"
+          },
+          {
+            "date": "2028-04-26",
+            "label": "Compliance date for smaller governments and special districts"
+          }
+        ],
+        "verified": true
+      }
+    ],
+    "questions_left_for_a_person": 51,
+    "not_on_pages_scanned": [],
+    "failing_criteria": [
+      {
+        "id": "1.1.1",
+        "name": "Non-text Content",
+        "level": "A",
+        "worst_impact": "critical",
+        "elements": 4
+      },
+      {
+        "id": "1.4.3",
+        "name": "Contrast (Minimum)",
+        "level": "AA",
+        "worst_impact": "serious",
+        "elements": 2
+      }
+    ],
+    "issues": [
+      {
+        "issue_id": "d6425dfb1a017e8e",
+        "result": "fails",
+        "impact": "critical",
+        "rule": "image-alt",
+        "what": "Images must have alternative text",
+        "wcag": [
+          "1.1.1"
+        ],
+        "pages": 2,
+        "elements": 4,
+        "page_types": [
+          "Product page",
+          "Home"
+        ],
+        "found_by_hand": false,
+        "example_selector": ".product-card img",
+        "example_html": "<img src=\"/img/boots.jpg\">",
+        "example_page": "https://demo-shop.example/",
+        "since_last_scan": null,
+        "how_to_fix": "https://dequeuniversity.com/rules/axe/4.14/image-alt"
+      },
+      {
+        "issue_id": "6052dd4033cb82e8",
+        "result": "fails",
+        "impact": "serious",
+        "rule": "color-contrast",
+        "what": "Elements must meet minimum color contrast ratio thresholds",
+        "wcag": [
+          "1.4.3"
+        ],
+        "pages": 1,
+        "elements": 2,
+        "page_types": [
+          "Product page"
+        ],
+        "found_by_hand": false,
+        "example_selector": ".price-was",
+        "example_html": "<span class=\"price-was\">49.00</span>",
+        "example_page": "https://demo-shop.example/products/boots",
+        "since_last_scan": null,
+        "how_to_fix": "https://dequeuniversity.com/rules/axe/4.14/color-contrast"
+      }
+    ],
+    "issues_total": 2,
+    "csv_url": "https://perfwatch.example.com/sites/3-demo-shop/accessibility.csv?scan=01a29f00-0000-7000-8000-000000000001",
+    "running_scan": null
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:28:47+00:00"
+  }
+}
