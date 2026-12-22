@@ -2073,7 +2073,7 @@
         "properties": {
           "too_few_views": {
             "type": "boolean",
-            "description": "True when a filter or a short period leaves fewer than 10 page views. Figures are then left empty, so one visitor can't be picked out."
+            "description": "True when there are fewer than 10 page views to answer from: a narrow filter, a short period or a quiet site. Figures are then left empty, so one visitor can't be picked out."
           },
           "site": {
             "type": "object",
@@ -2416,7 +2416,7 @@
           },
           "too_few_views": {
             "type": "boolean",
-            "description": "True when a filter or a short period leaves fewer than 10 page views. Figures are then left empty, so one visitor can't be picked out."
+            "description": "True when there are fewer than 10 page views to answer from: a narrow filter, a short period or a quiet site. Figures are then left empty, so one visitor can't be picked out."
           },
           "period": {
             "type": "string",
@@ -4046,7 +4046,7 @@
           },
           "too_few_views": {
             "type": "boolean",
-            "description": "True when a filter or a short period leaves fewer than 10 page views. Figures are then left empty, so one visitor can't be picked out."
+            "description": "True when there are fewer than 10 page views to answer from: a narrow filter, a short period or a quiet site. Figures are then left empty, so one visitor can't be picked out."
           },
           "period": {
             "type": "string",

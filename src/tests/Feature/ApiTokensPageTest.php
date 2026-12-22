@@ -47,6 +47,8 @@ class ApiTokensPageTest extends TestCase
             $page->component('ApiTokens')->where('tokens.0.siteIds', [$a->id])->where('tokens.0.allowedIps', ['127.0.0.1', '10.0.0.0/8'])->etc();
             $plain = $page->toArray()['props']['newToken']['token'];
         });
+        // The page kept for the Back button is encrypted, and signing out throws away the key.
+        $this->get('/api-tokens')->assertInertia(fn (Assert $page) => $this->assertTrue($page->toArray()['encryptHistory']));
         $again = $this->get('/api-tokens');
         $again->assertInertia(fn (Assert $page) => $page->where('newToken', null)->etc());
         $this->assertStringNotContainsString($plain, $again->getContent());
@@ -61,6 +63,12 @@ class ApiTokensPageTest extends TestCase
         $log = AuditLog::where('action', 'api_token.created')->sole();
         $this->assertSame([$a->id], $log->changes['sites']);
         $this->assertStringNotContainsString($plain, $log->toJson());
+    }
+
+    public function test_signing_out_clears_the_browsers_history_of_pages(): void
+    {
+        $this->actingAs($this->admin())->post('/logout')->assertRedirect('/login');
+        $this->assertTrue(session('inertia.clear_history'));
     }
 
     public function test_bad_settings_are_refused(): void

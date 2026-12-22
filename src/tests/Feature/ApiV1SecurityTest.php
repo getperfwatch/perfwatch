@@ -178,6 +178,17 @@ class ApiV1SecurityTest extends TestCase
         $get("/api/v1/sites/{$this->site->id}/conversions", $one)->assertForbidden();
     }
 
+    /** Links in an answer start with the address it was asked at. A made-up one must not be kept for the next caller. */
+    public function test_a_forged_host_never_reaches_another_caller(): void
+    {
+        $h = $this->token(['conversions' => true]);
+        foreach ($this->everyAddress($this->site) as $path => $url) {
+            Cache::flush();
+            $this->getJson("http://evil.example$url", $h)->assertOk();
+            $this->assertStringNotContainsString('evil.example', $this->getJson("http://perfwatch.example$url", $h)->assertOk()->getContent(), $path);
+        }
+    }
+
     public function test_access_changes_count_from_the_next_request(): void
     {
         [$token, $plain] = ApiToken::issue(['name' => 'x', 'conversions' => true], [$this->site->id]);

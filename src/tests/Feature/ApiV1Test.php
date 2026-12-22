@@ -195,6 +195,19 @@ class ApiV1Test extends TestCase
                 $this->assertDoesNotMatchRegularExpression('/1234|4321|"order"/', $r->getContent(), $path.$q);
             }
         }
+        // Also without a filter, on a site or in a period with hardly any visitors.
+        $quiet = Site::create(['name' => 'Quieter', 'origin' => 'https://quieter.example', 'conversions_enabled' => true]);
+        self::clickhouse("INSERT INTO pageviews (site_id, pv_id, started_at, received_at, path, template, device, lcp, sample_rate, session_id)
+            SELECT {$quiet->id}, 'only', now() - 60, now(), '/', 'Page', 'mobile', 1234, 1, 'only'");
+        foreach (["{$quiet->id}?range=1h", "{$quiet->id}?range=28d", "{$quiet->id}/metrics/lcp?range=1h", "{$quiet->id}/conversions?range=1h"] as $q) {
+            $r = $this->ask("/api/v1/sites/$q", $h)->assertOk()->assertJsonPath('data.too_few_views', true);
+            $this->assertStringNotContainsString('1234', $r->getContent(), $q);
+        }
+        $list = $this->ask('/api/v1/sites', $h)->assertOk();
+        $rows = collect($list->json('data.sites'))->keyBy('id');
+        $this->assertSame([1, 'not_enough_data', null], [$rows[$quiet->id]['views'], $rows[$quiet->id]['cwv_assessment'], $rows[$quiet->id]['metrics']['lcp']['lcp_p75_ms']]);
+        $this->assertSame(1234, $rows[$site->id]['metrics']['lcp']['lcp_p75_ms']);
+
         $this->ask("$base?page=/ten", $h)->assertJsonPath('data.too_few_views', false)->assertJsonPath('data.metrics.lcp.lcp_p75_ms', 1234);
         $b = $this->ask("$base/metrics/lcp?by=page", $h)->json('data.breakdown');
         $this->assertSame(['/ten'], array_column($b['rows'], 'value'));
