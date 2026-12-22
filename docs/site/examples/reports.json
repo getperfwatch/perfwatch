@@ -7,11 +7,13 @@
     "months": [
       {
         "month": "2026-12",
-        "label": "December 2026 (so far)"
+        "label": "December 2026 (so far)",
+        "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/report?month=2026-12"
       },
       {
         "month": "2026-11",
-        "label": "November 2026"
+        "label": "November 2026",
+        "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/report?month=2026-11"
       }
     ]
   },

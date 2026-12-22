@@ -245,7 +245,7 @@ class V1Controller extends Controller
         $months = Report::months($site, 24);
 
         return $this->json(['site' => ['id' => $site->id, 'name' => $site->name],
-            'months' => array_map(fn ($m, $label) => ['month' => $m, 'label' => $label], array_keys($months), $months)]);
+            'months' => array_map(fn ($m, $label) => ['month' => $m, 'label' => $label, 'dashboard_url' => SiteFigures::reportUrl($site, $m)], array_keys($months), $months)]);
     }
 
     public function report(Request $request, string $site, string $month): JsonResponse

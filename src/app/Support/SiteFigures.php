@@ -298,6 +298,12 @@ class SiteFigures
         return ['site' => ['id' => $site->id, 'name' => $site->name], 'markers' => $rows, 'dashboard_url' => route('site.releases', $site)];
     }
 
+    /** The report's page in PerfWatch, on this month. For people who can sign in: share links don't cover it. */
+    public static function reportUrl(Site $site, string $month): string
+    {
+        return route('site.report', $site).'?month='.$month;
+    }
+
     /** The numbers behind the monthly client report. $month must be one of Report::months(). */
     public static function report(Site $site, string $month, int $limit): array
     {
@@ -337,7 +343,7 @@ class SiteFigures
                 array_slice($r['fixes'], 0, 5)),
             'uptime' => $u ? ['availability_pct' => $u['availability'], 'checks' => $u['checks'], 'outages' => $u['outages'],
                 'down' => $u['down_seconds'] ? Fmt::duration($u['down_seconds']) : null, 'median_response_ms' => $u['median_ms']] : null,
-            'dashboard_url' => route('site.report', $site).'?month='.$month,
+            'dashboard_url' => self::reportUrl($site, $month),
         ];
     }
 }
