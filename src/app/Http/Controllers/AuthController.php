@@ -102,6 +102,8 @@ class AuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        // Pages with a new token on them are encrypted in the browser's history: throw away the key.
+        Inertia::clearHistory();
 
         return redirect()->route('login');
     }

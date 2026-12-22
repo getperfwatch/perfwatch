@@ -77,6 +77,16 @@ class V1Controller extends Controller
             $headlines = SiteHeadlines::for($ch, $sites);
             $notices = Notices::counts();
 
+            // As for a single site: no figures from only a few page views, which could show what one visitor did.
+            foreach ($now as $id => $row) {
+                if ($row['views'] < Filters::SHARE_MIN_VIEWS) {
+                    foreach (Metrics::METRICS as $m) {
+                        $now[$id] = [$m => null, "{$m}_n" => 0, "{$m}_good" => 0, "{$m}_poor" => 0] + $now[$id];
+                    }
+                    unset($before[$id]);
+                }
+            }
+
             return self::scope($f) + ['sites' => $sites->map(fn (Site $s) => [
                 'id' => $s->id, 'name' => $s->name, 'origin' => $s->origin,
                 'views' => (int) $now[$s->id]['views'],
@@ -318,8 +328,8 @@ class V1Controller extends Controller
             }
         }
         $f = Filters::fromRequest(Request::create('/', 'GET', $query));
-        // As on a share link: a filter or a short window that leaves a few page views shows nothing.
-        if ($site && ($f->active || $f->isWindow())) {
+        // As on a share link: nothing is shown for only a few page views, whether a filter, a short period or a quiet site left so few.
+        if ($site) {
             $f->hideFew(self::metrics($site, $f)->views());
         }
 
@@ -328,10 +338,15 @@ class V1Controller extends Controller
 
     // ----- Output --------------------------------------------------------
 
-    /** @param  int|array<int>  $sites  what the answer is about, so tokens for different sites never share one */
+    /**
+     * Links in an answer start with the address it was asked at, which the caller picks (the Host header),
+     * so that's part of the key: a made-up one must never reach anybody else.
+     *
+     * @param  int|array<int>  $sites  what the answer is about, so tokens for different sites never share one
+     */
     private function answer(Request $request, int|array $sites, array $in, Closure $build): JsonResponse
     {
-        $key = 'api:v1:'.hash('sha256', json_encode([self::SHAPE, $request->route()->getName(), $sites, $in], JSON_THROW_ON_ERROR));
+        $key = 'api:v1:'.hash('sha256', json_encode([self::SHAPE, $request->root(), $request->route()->getName(), $sites, $in], JSON_THROW_ON_ERROR));
         [$at, $data] = Cache::remember($key, self::CACHE, fn () => [now()->utc()->toIso8601String(), $build()]);
 
         return $this->json($data, $at);

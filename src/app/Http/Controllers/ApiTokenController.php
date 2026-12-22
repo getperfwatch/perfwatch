@@ -26,6 +26,9 @@ class ApiTokenController extends Controller
 
     public function index(Request $request)
     {
+        // The browser keeps each page for its Back button. Encrypted, a new token can't be read there after signing out.
+        Inertia::encryptHistory();
+
         return Inertia::render('ApiTokens', [
             'tokens' => ApiToken::with(['sites:id', 'creator:id,name'])->orderByDesc('id')->get()->map(fn (ApiToken $t) => [
                 'id' => $t->id, 'name' => $t->name, 'hint' => ApiToken::PREFIX.'…'.$t->hint,

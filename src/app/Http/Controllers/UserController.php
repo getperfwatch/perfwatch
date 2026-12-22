@@ -138,6 +138,8 @@ class UserController extends Controller
     public function account(Request $request)
     {
         $u = $request->user();
+        // Encrypted in the browser's history, so a new token can't be read with the Back button after signing out.
+        Inertia::encryptHistory();
 
         return Inertia::render('Account', [
             'user' => ['name' => $u->name, 'email' => $u->email, 'role' => User::ROLES[$u->role] ?? $u->role, 'digest' => (bool) $u->digest, 'alerts' => (bool) $u->alerts,

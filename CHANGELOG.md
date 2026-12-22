@@ -2,6 +2,18 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.0) - 2026-12-22
+
+- Changelog for 1.9.0
+- API security review: links in an answer can't be forged by another caller, figures from fewer than 10 page views are never shown, and a new token can't be read with the Back button after signing out
+- Pin the redis extension to 6.3.0 so the app image builds again
+- A read-only API lets other systems, such as an agency's own dashboard, show PerfWatch's figures
+- Numbers as page types or releases no longer break a page, and heavy queries are limited
+- The Lab page and System status show how often PageSpeed Insights tests fail
+- Scheduled jobs' output and errors go to the scheduler's log
+- PageSpeed Insights tests that time out are tried again, and give up sooner
+- The Google API key no longer appears in stored PageSpeed Insights errors
+
 ## [1.8.2](https://github.com/getperfwatch/perfwatch/releases/tag/v1.8.2) - 2026-12-21
 
 - Changelog for 1.8.2

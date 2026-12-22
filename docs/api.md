@@ -132,7 +132,7 @@ The figures are the same as on the dashboard. Each answer has a `dashboard_url` 
 
 ### Fewer than 10 page views
 
-When a filter or a period set with `from` and `to` leaves fewer than 10 page views, `too_few_views` is `true` and the figures are empty. Breakdowns leave out rows with fewer than 10 page views and count them in `rows_left_out`. This makes it hard to pick out a single visitor.
+When there are fewer than 10 page views to answer from (a narrow filter, a short period or a quiet site), `too_few_views` is `true` and the figures are empty. In the list of sites, such a site has its number of page views but no metrics. Breakdowns leave out rows with fewer than 10 page views and count them in `rows_left_out`. This makes it hard to pick out a single visitor.
 
 ### Escape text before you show it
 
