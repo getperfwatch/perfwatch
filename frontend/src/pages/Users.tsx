@@ -3,7 +3,8 @@ import { router, useForm, usePage } from "@inertiajs/react";
 import { Check } from "lucide-react";
 import { PlainShell } from "@/layouts/PlainShell";
 import { ErrorBox } from "@/components/flash";
-import { CheckField, Code, ConfirmAction, Field, NativeSelect, Section, Tag } from "@/components/kit";
+import { SitePicker } from "@/components/site-picker";
+import { Code, ConfirmAction, Field, NativeSelect, Section, Tag } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -239,53 +240,6 @@ export default function Users({ users, roles, sites, providers, domains, callbac
   );
 }
 
-/** "All sites", or tick the ones this person may see: for client logins that should only show their own sites. */
-function SitePicker({
-  idPrefix,
-  sites,
-  all,
-  picked,
-  onChange,
-}: {
-  idPrefix: string;
-  sites: SiteRef[];
-  all: boolean;
-  picked: number[];
-  onChange: (all: boolean, picked: number[]) => void;
-}) {
-  return (
-    <fieldset className="grid gap-2">
-      <legend className="mb-1 text-xs font-medium text-muted-foreground">Sites they can see</legend>
-      <CheckField
-        id={`${idPrefix}-all`}
-        checked={all}
-        onChange={(v) => onChange(v, picked)}
-        hint={
-          all
-            ? undefined
-            : "Only the sites ticked below: the others don't appear anywhere for them, including the weekly email, alerts and AI access."
-        }
-      >
-        All sites, including ones added later
-      </CheckField>
-      {!all && (
-        <div className="grid gap-2 pl-6 sm:grid-cols-3">
-          {sites.map((s) => (
-            <CheckField
-              key={s.id}
-              id={`${idPrefix}-site-${s.id}`}
-              checked={picked.includes(s.id)}
-              onChange={(v) => onChange(false, v ? [...picked, s.id] : picked.filter((id) => id !== s.id))}
-            >
-              {s.name}
-            </CheckField>
-          ))}
-        </div>
-      )}
-    </fieldset>
-  );
-}
-
 /** What each role can do. Keep in step with routes/web.php and the README's "Users and roles". */
 const ROLE_GRID: [string, Cell, Cell, Cell][] = [
   [
@@ -298,10 +252,11 @@ const ROLE_GRID: [string, Cell, Cell, Cell][] = [
   ["Download PDF reports and accessibility statements", true, true, true],
   ["Add release notes, review releases and dismiss notices", true, true, true],
   ["Delete release notes", "Their own", "Their own", "Any"],
-  ["Own account: password, two-factor, weekly email, alerts, API and MCP tokens", true, true, true],
+  ["Own account: password, two-factor, weekly email, alerts, tokens for AI assistants", true, true, true],
   ["Record accessibility results by hand, add screenshot evidence, mark issues", false, true, true],
   ["Add, change or delete sites, page templates, targets, budgets, flows, staging and scan URLs", false, false, true],
   ["Share links, public status pages, webhooks and monthly report emails", false, false, true],
+  ["API access for other systems (integration tokens)", false, false, true],
   ["Users and roles, install settings, email, backups, audit log and system status", false, false, true],
 ];
 

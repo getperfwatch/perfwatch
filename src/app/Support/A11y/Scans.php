@@ -572,8 +572,17 @@ class Scans
         if (! $task) {
             return null;
         }
+        $g = self::gradeOf($site, $task, $ch);
+
+        return $g ? ['grade' => $g['grade'], 'score' => $g['score'], 'failing' => $g['failing'], 'review' => $g['review'], 'label' => $g['label'],
+            'pages' => $g['pages'], 'ago' => $task->created_at->diffForHumans(), 'href' => route('site.a11y', $site, false)] : null;
+    }
+
+    /** One finished scan's grade at the site's target. Null when no page could be scanned. */
+    public static function gradeOf(Site $site, LabTask $task, ?ClickHouse $ch = null): ?array
+    {
         try {
-            $in = self::gradeInputs($task, $ch ??= ClickHouse::make());
+            $in = self::gradeInputs($task, $ch ?? ClickHouse::make());
             if (! $in['scans']) {
                 return null;
             }
@@ -586,8 +595,8 @@ class Scans
             return null;
         }
 
-        return ['grade' => $g['grade'], 'score' => $g['score'], 'failing' => $g['counts']['fail'], 'review' => $g['counts']['review'], 'label' => $t['label'],
-            'pages' => $in['pages'], 'ago' => $task->created_at->diffForHumans(), 'href' => route('site.a11y', $site, false)];
+        return ['target' => $target, 'label' => $t['label'], 'grade' => $g['grade'], 'score' => $g['score'],
+            'failing' => $g['counts']['fail'], 'review' => $g['counts']['review'], 'pages' => $in['pages']];
     }
 
     /** Issue ids in a scan that have a picture of a failing element. */

@@ -81,6 +81,8 @@ CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
 FROM app AS test
 RUN composer install --no-scripts --no-interaction --no-progress
 COPY docker/clickhouse/init.sql /app/tests/clickhouse-schema.sql
+# The API's guide must cover every address: ApiV1SecurityTest checks.
+COPY docs/api.md /app/tests/api-guide.md
 ENTRYPOINT []
 CMD ["vendor/bin/phpunit"]
 

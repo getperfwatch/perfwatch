@@ -2,9 +2,7 @@
 
 namespace App\Mcp\Tools;
 
-use App\Support\Certificate;
-use App\Support\ClickHouse;
-use App\Support\Fmt;
+use App\Support\SiteFigures;
 use App\Support\Uptime;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -29,36 +27,17 @@ class UptimeStatus extends PerfWatchTool
     {
         $this->user($request);
         $site = $this->site($request);
-        $cert = $site->cert_expires_at ? ['expires' => $site->cert_expires_at->utc()->toIso8601String(),
-            'days_left' => Certificate::daysLeft($site->cert_expires_at, now()), 'issuer' => $site->cert_issuer] : null;
-        $base = ['site' => ['id' => $site->id, 'name' => $site->name], 'enabled' => (bool) $site->uptime_enabled, 'url' => Uptime::url($site),
-            'certificate' => $cert, 'dashboard_url' => route('site.uptime', $site)];
-
-        if (! $site->uptime_enabled && ! $site->uptime_checked_at) {
-            return $this->answer("Uptime checks are off for {$site->name}. An admin can turn them on in Site settings.", $base);
+        $data = SiteFigures::uptime($site, self::ROWS);
+        if (! isset($data['state'])) {
+            return $this->answer("Uptime checks are off for {$site->name}. An admin can turn them on in Site settings.", $data);
         }
-        $report = Uptime::report($site, '24h', ClickHouse::make());
-        $outages = array_map(fn ($o) => ['start' => $o['start'].'Z', 'end' => $o['end'] ? $o['end'].'Z' : null,
-            'length' => Fmt::duration($o['seconds']), 'seconds' => $o['seconds'], 'failed_checks' => $o['checks'], 'error' => self::clip($o['error'])],
-            array_slice($report['outages'], 0, self::ROWS));
-
-        $data = $base + [
-            'state' => $site->uptime_state ?? 'not_checked_yet',
-            'since' => $site->uptime_changed_at?->utc()->toIso8601String(),
-            'last_check' => $site->uptime_checked_at?->utc()->toIso8601String(),
-            'last_error' => $site->uptime_state === 'down' ? self::clip($site->uptime_error) : null,
-            'interval_minutes' => (int) $site->uptime_interval,
-            'availability_pct' => $report['availability'],
-            'median_response_ms_24h' => $report['median'],
-            'outages_30d' => $outages,
-        ];
-
-        $a = $report['availability'];
+        $cert = $data['certificate'];
+        $a = $data['availability_pct'];
         $fmt = fn ($p) => $p === null ? 'no checks' : Uptime::pct($p);
         $text = "{$site->name} is ".($site->uptime_state ?? 'not checked yet')
             .($data['since'] ? ' since '.substr($data['since'], 0, 16).' UTC' : '').'. Available: '
             .$fmt($a['24h']).' (24h), '.$fmt($a['7d']).' (7d), '.$fmt($a['30d']).' (30d). '
-            .count($report['outages']).' outages in 30 days.'
+            .$data['outages_30d_total'].' outages in 30 days.'
             .($cert ? " Certificate expires in {$cert['days_left']} days." : '');
 
         return $this->answer($text, $data);

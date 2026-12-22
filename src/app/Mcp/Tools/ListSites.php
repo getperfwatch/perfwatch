@@ -5,8 +5,8 @@ namespace App\Mcp\Tools;
 use App\Models\Site;
 use App\Support\ClickHouse;
 use App\Support\Filters;
-use App\Support\Metrics;
 use App\Support\Notices;
+use App\Support\SiteFigures;
 use App\Support\SiteSummaries;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
@@ -30,13 +30,7 @@ class ListSites extends PerfWatchTool
         $visible = Site::visibleTo($user)->orderBy('name')->get();
         $summaries = SiteSummaries::current(ClickHouse::make(), $visible, $f);
         foreach ($visible as $site) {
-            $s = $summaries[$site->id];
-            $row = ['id' => $site->id, 'name' => $site->name, 'origin' => $site->origin, 'views_7d' => (int) ($s['views'] ?? 0),
-                'cwv_assessment' => self::assessment($s)];
-            foreach (Metrics::CORE as $m) {
-                $row[self::key($m)] = (int) ($s[$m.'_n'] ?? 0) ? self::num($m, $s[$m] ?? null) : null;
-            }
-            $sites[] = $row + ['open_notices' => $notices[$site->id] ?? 0, 'dashboard_url' => route('site', $site)];
+            $sites[] = SiteFigures::siteRow($site, $summaries[$site->id], $notices[$site->id] ?? 0);
         }
 
         $lines = array_map(fn ($s) => "#{$s['id']} {$s['name']}: CWV ".str_replace('_', ' ', $s['cwv_assessment'])

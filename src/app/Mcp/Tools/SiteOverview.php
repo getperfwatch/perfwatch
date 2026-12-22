@@ -2,10 +2,9 @@
 
 namespace App\Mcp\Tools;
 
-use App\Models\Notice;
 use App\Support\Fmt;
 use App\Support\Metrics;
-use App\Support\SiteData;
+use App\Support\SiteFigures;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
@@ -30,36 +29,8 @@ class SiteOverview extends PerfWatchTool
         $this->user($request);
         $site = $this->site($request);
         $f = $this->filters($request);
-        $data = SiteData::overview($site, $f, $this->metrics($site, $f));
-        $s = $data['summary'];
-
-        $metrics = [];
-        foreach (Metrics::METRICS as $m) {
-            $metrics[$m] = self::metric($m, $s, $data['previous']);
-        }
-        $out = [
-            'site' => ['id' => $site->id, 'name' => $site->name, 'origin' => $site->origin],
-            ...$this->scope($f),
-            'views' => (int) ($s['views'] ?? 0),
-            'estimated_views' => self::int($s['est_views'] ?? null),
-            'pages' => (int) ($s['pages'] ?? 0),
-            'cwv_assessment' => self::assessment($s),
-            'metrics' => $metrics,
-            'targets' => array_map(fn ($t) => [
-                'page_type' => self::clip($t['type'] === '*' ? 'whole site' : $t['type']), 'metric' => $t['metric'],
-                self::key($t['metric'], 'target') => self::num($t['metric'], $t['value']), self::key($t['metric']) => self::num($t['metric'], $t['p75']),
-                'met' => $t['met'],
-            ], array_slice($data['targets'], 0, self::ROWS)),
-            'insights' => array_map(fn ($i) => ['level' => $i['level'] === 'ni' ? 'needs_improvement' : $i['level'],
-                'title' => self::clip($i['title']), 'detail' => self::clip($i['detail']), 'metric' => $i['metric'] ?? null],
-                array_slice($data['insights'], 0, self::ROWS)),
-            'open_notices' => $data['notices']->take(self::ROWS)->map(fn (Notice $n) => [
-                'kind' => $n->kind, 'level' => $n->level === 'ni' ? 'needs_improvement' : $n->level,
-                'title' => self::clip($n->title), 'detail' => self::clip($n->detail), 'since' => $n->first_seen_at->utc()->toIso8601String(),
-                'url' => $n->href ? url($n->href) : null,
-            ])->values()->all(),
-            'dashboard_url' => self::link($f, 'site', [$site]),
-        ];
+        $out = SiteFigures::overview($site, $f, self::ROWS);
+        $metrics = $out['metrics'];
 
         $parts = [];
         foreach (Metrics::CORE as $m) {
