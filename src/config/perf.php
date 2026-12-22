@@ -40,6 +40,8 @@ return [
         'database' => env('CLICKHOUSE_DB', 'perf'),
         'user' => env('CLICKHOUSE_USER', 'perf'),
         'password' => env('CLICKHOUSE_PASSWORD', ''),
+        // Most memory one dashboard query may use, in MB. 0 = no limit of its own.
+        'query_memory_mb' => (int) env('CLICKHOUSE_QUERY_MEMORY_MB', 2048),
     ],
 
     // How long the audit log (Audit page) keeps entries, in days.
