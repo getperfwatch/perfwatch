@@ -4164,11 +4164,17 @@
                 },
                 "label": {
                   "type": "string"
+                },
+                "dashboard_url": {
+                  "type": "string",
+                  "description": "This month's report in PerfWatch. Opening it needs a PerfWatch login.",
+                  "format": "uri"
                 }
               },
               "required": [
                 "month",
-                "label"
+                "label",
+                "dashboard_url"
               ]
             },
             "description": "Newest first."

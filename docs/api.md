@@ -81,7 +81,7 @@ All are `GET`, below `APP_URL/api/v1`.
 | `/sites/{site}/releases` | Releases, and whether each made the site faster or slower | `kind` |
 | `/sites/{site}/notices` | What needs attention now | |
 | `/sites/{site}/conversions` | Conversion rate and value. Needs a token with "Can read conversions" | Period and filters |
-| `/sites/{site}/reports` | The months that have a report | |
+| `/sites/{site}/reports` | The months that have a report, with a link to each | |
 | `/sites/{site}/reports/{month}` | The figures in a monthly client report. `month` is like `2026-11` | |
 
 `site` is the number from `/sites`. Every field of every answer is listed in `/openapi.json`, which you can open in tools such as Postman or Insomnia, or use to generate a client.
@@ -131,6 +131,8 @@ A parameter that isn't known, or has a wrong value, gets an error. A misspelt fi
 - Accessibility grades come from automated checks. They're guidance, not legal advice.
 
 The figures are the same as on the dashboard. Each answer has a `dashboard_url` to link to. Opening it needs a PerfWatch login.
+
+To link staff to the monthly client reports, use `/sites/{site}/reports`: each month has its own `dashboard_url` (in versions after 1.9.0). Someone who isn't signed in is asked to, then taken to the report. The links don't work for clients without a login.
 
 ### Fewer than 10 page views
 

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Deploy;
 use App\Models\LabTask;
 use App\Models\Notice;
+use App\Models\ShareLink;
 use App\Models\Site;
 use App\Support\A11y\Scans;
 use App\Support\Filters;
@@ -127,6 +128,30 @@ class ApiV1Test extends TestCase
     }
 
     /** Every figure is worked out by the dashboard's own code: compare with what the pages show. */
+    public function test_each_month_links_to_its_report_for_people_who_can_sign_in(): void
+    {
+        $site = $this->demoSite();
+        $months = $this->ask("/api/v1/sites/{$site->id}/reports", $this->token())->assertOk()->json('data.months');
+        $this->assertGreaterThan(1, count($months));
+        foreach ($months as $m) {
+            $this->assertSame(route('site.report', $site)."?month={$m['month']}", $m['dashboard_url']);
+        }
+        // Not the newest month, which the page falls back to.
+        $m = $months[1];
+        $this->assertSame($m['dashboard_url'], $this->ask("/api/v1/sites/{$site->id}/reports/{$m['month']}", $this->token())->json('data.dashboard_url'));
+
+        // A share link for the site isn't enough.
+        [, $share] = ShareLink::issue($site, 'Client');
+        $this->get("/share/$share")->assertRedirect();
+        $this->get(route('site', $site))->assertOk();
+        $this->get($m['dashboard_url'])->assertRedirect(route('login'));
+
+        // Signing in leads on to the report asked for.
+        $this->viewer();
+        $this->post('/login', ['email' => 'viewer@example.test', 'password' => 'secret-password'])->assertRedirect($m['dashboard_url']);
+        $this->get($m['dashboard_url'])->assertOk()->assertInertia(fn ($page) => $page->component('Report')->where('month', $m['month']));
+    }
+
     public function test_figures_match_the_dashboard(): void
     {
         $site = $this->fullSite();
