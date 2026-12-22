@@ -84,3 +84,14 @@ Schedule::command('perf:clean-clickhouse-logs')->dailyAt('02:41')->withoutOverla
 if (config('perf.update_check')) {
     Schedule::command('perf:check-release')->dailyAt('06:23')->withoutOverlapping()->runInBackground();
 }
+
+// What the jobs print goes to the container's log (docker compose logs scheduler); Laravel throws it away by default.
+// Keep this last, so it covers every job above. Skipped where the log can't be written to: the job itself would then not start.
+// Asked of the shell, which is what opens it: PHP's is_writable() always says no here, as the log is a pipe.
+$log = '/proc/1/fd/1';
+exec("[ -w $log ]", result_code: $denied);
+if ($denied === 0) {
+    foreach (Schedule::events() as $event) {
+        $event->appendOutputTo($log);
+    }
+}

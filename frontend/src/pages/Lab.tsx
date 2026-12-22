@@ -56,6 +56,8 @@ type Props = ShellProps & {
   labDeploys: Marker[];
   interval: string;
   psiEnabled: boolean;
+  /** Set only when Google's tests have been failing, or have stopped. */
+  psiHealth: { total: number; failed: number; error: string; lastSuccess: string | null } | null;
   throttling: string;
   labPicks: Record<string, { type: string; views: number }>;
   runUrl: string | null;
@@ -122,6 +124,7 @@ export default function Lab(props: Props) {
         </div>
       }
     >
+      {props.psiHealth && <PsiNotice h={props.psiHealth} />}
       {lab.length === 0 ? (
         <Section>
           <Empty>
@@ -144,6 +147,23 @@ export default function Lab(props: Props) {
       )}
       <CompetitorComparison data={props.competitorLab} settingsHref={auth?.admin ? routes.settings : null} />
     </AppShell>
+  );
+}
+
+/** How often Google's own tests fail, so one failed card isn't mistaken for a problem with that page. */
+function PsiNotice({ h }: { h: NonNullable<Props["psiHealth"]> }) {
+  return (
+    <div className="grid gap-1 rounded-lg border border-ni/40 bg-ni/5 px-4 py-3 text-sm">
+      <p className="font-medium">
+        {h.total
+          ? `Google PageSpeed Insights: ${h.failed} of ${h.total} tests failed in the last 7 days`
+          : "Google PageSpeed Insights: no tests in the last 7 days"}
+      </p>
+      <p className="break-words text-muted-foreground">
+        {h.lastSuccess ? `A test last worked ${h.lastSuccess} ago.` : "No test has worked yet."}
+        {h.error && ` Most common error: ${h.error.slice(0, 300)}`}
+      </p>
+    </div>
   );
 }
 
