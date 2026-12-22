@@ -51,14 +51,23 @@ class Crux
     }
 
     /**
+     * The key goes to Google in a header, never in the address: a failed request's
+     * error message quotes the whole address, and those are stored, shown and logged.
+     */
+    public static function keyHeader(string $key): array
+    {
+        return ['X-Goog-Api-Key' => $key];
+    }
+
+    /**
      * Make one small CrUX request with the key. Returns null when the key works,
      * or Google's error message when it doesn't.
      */
     public static function check(string $key): ?string
     {
         try {
-            $response = Http::timeout(15)->post(
-                'https://chromeuxreport.googleapis.com/v1/records:queryRecord?key='.urlencode($key),
+            $response = Http::withHeaders(self::keyHeader($key))->timeout(15)->post(
+                'https://chromeuxreport.googleapis.com/v1/records:queryRecord',
                 ['origin' => 'https://www.google.com', 'formFactor' => 'PHONE', 'metrics' => ['largest_contentful_paint']],
             );
         } catch (\Throwable $e) {

@@ -31,7 +31,7 @@ class Psi
     public static function check(string $key): ?string
     {
         try {
-            $response = Http::timeout(20)->get(self::ENDPOINT, ['url' => 'not-a-url', 'key' => $key]);
+            $response = Http::withHeaders(Crux::keyHeader($key))->timeout(20)->get(self::ENDPOINT, ['url' => 'not-a-url']);
         } catch (\Throwable $e) {
             return "Couldn't reach the PageSpeed Insights API: ".$e->getMessage();
         }
@@ -61,6 +61,31 @@ class Psi
     public static function takeRequested(): array
     {
         return array_map('intval', Cache::pull(self::REQUEST_CACHE, []));
+    }
+
+    /**
+     * How PSI has been doing for these sites: tests and failures in the last 7 days,
+     * the most common error among them, and when a test last worked (at any time).
+     *
+     * @param  list<int>  $siteIds
+     * @return array{total: int, failed: int, error: string, lastSuccess: ?int}
+     */
+    public static function health(array $siteIds): array
+    {
+        $r = $siteIds ? ClickHouse::make()->select("
+            SELECT countIf(recent) AS total, countIf(recent AND error != '') AS failed,
+                topKIf(1)(error, recent AND error != '')[1] AS common,
+                toUnixTimestamp(maxIf(run_at, error = '')) AS last_success
+            FROM (SELECT error, run_at, run_at >= now() - INTERVAL 7 DAY AS recent
+                FROM lab_runs WHERE source = 'psi' AND site_id IN ({sites:Array(UInt32)}))
+        ", ['sites' => '['.implode(',', array_map('intval', $siteIds)).']'])[0] ?? [] : [];
+
+        return [
+            'total' => (int) ($r['total'] ?? 0),
+            'failed' => (int) ($r['failed'] ?? 0),
+            'error' => (string) ($r['common'] ?? ''),
+            'lastSuccess' => ((int) ($r['last_success'] ?? 0)) ?: null,
+        ];
     }
 
     /** Turn a PSI response into a lab_runs row, matching what the lab worker writes. */
