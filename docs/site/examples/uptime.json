@@ -1,0 +1,49 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "enabled": true,
+    "url": "https://demo-shop.example/",
+    "certificate": {
+      "expires": "2027-01-31T21:28:47+00:00",
+      "days_left": 40,
+      "issuer": "Let's Encrypt"
+    },
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/uptime",
+    "state": "up",
+    "since": "2026-12-20T21:33:47+00:00",
+    "last_check": "2026-12-22T21:28:47+00:00",
+    "last_error": null,
+    "interval_minutes": 5,
+    "availability_pct": {
+      "24h": 100,
+      "7d": 99.752,
+      "30d": 99.838
+    },
+    "median_response_ms_24h": 228,
+    "outages_30d_total": 2,
+    "outages_30d": [
+      {
+        "start": "2026-12-20T21:13:47Z",
+        "end": "2026-12-20T21:33:47Z",
+        "length": "20 minutes",
+        "seconds": 1200,
+        "failed_checks": 4,
+        "error": "HTTP 503 Service Unavailable"
+      },
+      {
+        "start": "2026-12-10T00:28:47Z",
+        "end": "2026-12-10T01:13:47Z",
+        "length": "45 minutes",
+        "seconds": 2700,
+        "failed_checks": 9,
+        "error": "HTTP 502 Bad Gateway"
+      }
+    ]
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:28:47+00:00"
+  }
+}

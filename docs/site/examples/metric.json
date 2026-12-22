@@ -1,0 +1,81 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "too_few_views": false,
+    "period": "Last 28 days",
+    "range": "28d",
+    "metric": "lcp",
+    "summary": {
+      "lcp_p75_ms": 2664,
+      "rating": "needs_improvement",
+      "samples": 89084,
+      "good_pct": 71.4,
+      "poor_pct": 5.5,
+      "change_pct": 5.3,
+      "lcp_previous_p75_ms": 2529
+    },
+    "trend": [
+      {
+        "at": "2026-11-24",
+        "views": 384,
+        "lcp_p75_ms": 2427,
+        "rating": "good",
+        "samples": 384,
+        "good_pct": 77.6,
+        "poor_pct": 2.6
+      },
+      {
+        "at": "2026-11-25",
+        "views": 3556,
+        "lcp_p75_ms": 2449,
+        "rating": "good",
+        "samples": 3556,
+        "good_pct": 76,
+        "poor_pct": 2.1
+      },
+      {
+        "at": "2026-11-26",
+        "views": 3616,
+        "lcp_p75_ms": 2375,
+        "rating": "good",
+        "samples": 3616,
+        "good_pct": 77.7,
+        "poor_pct": 1.9
+      }
+    ],
+    "breakdown": {
+      "by": "page_type",
+      "dimension": null,
+      "rows": [
+        {
+          "value": "Product page",
+          "views": 25972,
+          "lcp_p75_ms": 3228,
+          "rating": "needs_improvement",
+          "samples": 25972,
+          "good_pct": 60.3,
+          "poor_pct": 13.6,
+          "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/metric/lcp?range=28d&type=Product+page"
+        },
+        {
+          "value": "Checkout",
+          "views": 19255,
+          "lcp_p75_ms": 2825,
+          "rating": "needs_improvement",
+          "samples": 19255,
+          "good_pct": 66.7,
+          "poor_pct": 6,
+          "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/metric/lcp?range=28d&type=Checkout"
+        }
+      ],
+      "rows_left_out": 0
+    },
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/metric/lcp?range=28d"
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:27:07+00:00"
+  }
+}

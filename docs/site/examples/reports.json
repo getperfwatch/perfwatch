@@ -1,0 +1,21 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "months": [
+      {
+        "month": "2026-12",
+        "label": "December 2026 (so far)"
+      },
+      {
+        "month": "2026-11",
+        "label": "November 2026"
+      }
+    ]
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:27:07+00:00"
+  }
+}

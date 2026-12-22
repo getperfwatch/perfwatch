@@ -1,0 +1,125 @@
+{
+  "data": {
+    "too_few_views": false,
+    "site": {
+      "id": 3,
+      "name": "Demo shop",
+      "origin": "https://demo-shop.example"
+    },
+    "period": "Last 28 days",
+    "range": "28d",
+    "views": 89084,
+    "estimated_views": 89084,
+    "pages": 11,
+    "cwv_assessment": "failed",
+    "metrics": {
+      "lcp": {
+        "lcp_p75_ms": 2664,
+        "rating": "needs_improvement",
+        "samples": 89084,
+        "good_pct": 71.4,
+        "poor_pct": 5.5,
+        "change_pct": 5.3,
+        "lcp_previous_p75_ms": 2529
+      },
+      "inp": {
+        "inp_p75_ms": 480,
+        "rating": "needs_improvement",
+        "samples": 58580,
+        "good_pct": 33.7,
+        "poor_pct": 23.4,
+        "change_pct": -1,
+        "inp_previous_p75_ms": 485
+      },
+      "cls": {
+        "cls_p75": 0.113,
+        "rating": "needs_improvement",
+        "samples": 89084,
+        "good_pct": 73.8,
+        "poor_pct": 13,
+        "change_pct": 0.5,
+        "cls_previous_p75": 0.112
+      },
+      "fcp": {
+        "fcp_p75_ms": 1485,
+        "rating": "good",
+        "samples": 87619,
+        "good_pct": 88,
+        "poor_pct": 0.1,
+        "change_pct": -2,
+        "fcp_previous_p75_ms": 1516
+      },
+      "ttfb": {
+        "ttfb_p75_ms": 479,
+        "rating": "good",
+        "samples": 89084,
+        "good_pct": 85.7,
+        "poor_pct": 0,
+        "change_pct": -15,
+        "ttfb_previous_p75_ms": 563
+      }
+    },
+    "targets": [
+      {
+        "page_type": "Product page",
+        "metric": "lcp",
+        "lcp_target_ms": 2000,
+        "lcp_p75_ms": 3228,
+        "met": false
+      },
+      {
+        "page_type": "whole site",
+        "metric": "cls",
+        "cls_target": 0.1,
+        "cls_p75": 0.113,
+        "met": false
+      }
+    ],
+    "insights": [
+      {
+        "level": "poor",
+        "title": "Product page: LCP is over its 2.00 s target",
+        "detail": "p75 is 3.23 s, 61% over.",
+        "metric": "lcp"
+      },
+      {
+        "level": "poor",
+        "title": "22% of page views can't use the full-page cache",
+        "detail": "Their TTFB p75 is 961 ms, against 205 ms on cacheable pages. Look for cacheable=\"false\" in their layout XML.",
+        "metric": "ttfb"
+      }
+    ],
+    "open_notices": [
+      {
+        "kind": "budget",
+        "level": "needs_improvement",
+        "title": "/ on mobile is over budget: LCP 2.70 s, limit 2.50 s",
+        "detail": "The latest lab test, 2026-12-21 21:28:47 UTC. Budgets are set in the site’s settings.",
+        "since": "2026-12-21T21:28:47+00:00",
+        "url": "https://perfwatch.example.com/sites/3/lab"
+      }
+    ],
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop?range=28d",
+    "lab": {
+      "mobile_score": 71,
+      "desktop_score": 93,
+      "pages": 2,
+      "last_run": "2026-12-19T19:49:33Z"
+    },
+    "uptime": {
+      "state": "up",
+      "since": "2026-12-20T21:33:47+00:00",
+      "availability_30d_pct": 99.838
+    },
+    "accessibility": {
+      "grade": "C",
+      "score": 85.5,
+      "standard": "2.2-AA",
+      "failing_criteria": 2,
+      "scanned_at": "2026-12-22T21:28:47Z"
+    }
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:27:07+00:00"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "field_period": "Last 7 days",
+    "pages": [
+      {
+        "url": "https://demo-shop.example/products/runner-1",
+        "page": "/products/runner-1",
+        "device": "desktop",
+        "last_run": "2026-12-19T19:49:33Z",
+        "runs_total": 15,
+        "chosen": "listed by an admin",
+        "picked_as_busiest_of_page_type": null,
+        "error": null,
+        "throttling": "simulated",
+        "score": 93,
+        "lcp_ms": 1480,
+        "tbt_ms": 180,
+        "cls": 0.04,
+        "fcp_ms": 700,
+        "ttfb_ms": 320,
+        "page_weight_kb": 1434,
+        "requests": 18,
+        "weight_kb_by_type": {
+          "html": 41,
+          "js": 596,
+          "css": 86,
+          "img": 631,
+          "font": 68,
+          "media": 0,
+          "other": 12
+        },
+        "lcp_element": "img.product-hero",
+        "budgets": [],
+        "top_opportunities": [
+          {
+            "title": "Render-blocking requests",
+            "savings_ms": null
+          }
+        ],
+        "psi_score": null,
+        "field": {
+          "views": 410,
+          "lcp_p75_ms": 1836,
+          "inp_p75_ms": 272,
+          "cls_p75": 0.117,
+          "ttfb_p75_ms": 355
+        },
+        "score_history": [
+          {
+            "at": "2026-12-14T17:08:00Z",
+            "score": 84,
+            "throttling": "simulated"
+          },
+          {
+            "at": "2026-12-15T17:08:00Z",
+            "score": 84,
+            "throttling": "simulated"
+          }
+        ],
+        "debug_url": "https://perfwatch.example.com/sites/3-demo-shop/lab/runs/4d49074e-8081-4115-b859-9283ab8fa84a"
+      },
+      {
+        "url": "https://demo-shop.example/products/runner-1",
+        "page": "/products/runner-1",
+        "device": "mobile",
+        "last_run": "2026-12-19T19:49:33Z",
+        "runs_total": 15,
+        "chosen": "listed by an admin",
+        "picked_as_busiest_of_page_type": null,
+        "error": null,
+        "throttling": "simulated",
+        "score": 71,
+        "lcp_ms": 3110,
+        "tbt_ms": 180,
+        "cls": 0.04,
+        "fcp_ms": 1800,
+        "ttfb_ms": 320,
+        "page_weight_kb": 1445,
+        "requests": 18,
+        "weight_kb_by_type": {
+          "html": 41,
+          "js": 596,
+          "css": 86,
+          "img": 642,
+          "font": 68,
+          "media": 0,
+          "other": 12
+        },
+        "lcp_element": "img.product-hero",
+        "budgets": [],
+        "top_opportunities": [
+          {
+            "title": "Render-blocking requests",
+            "savings_ms": null
+          }
+        ],
+        "psi_score": null,
+        "field": {
+          "views": 596,
+          "lcp_p75_ms": 2897,
+          "inp_p75_ms": 595,
+          "cls_p75": 0.13,
+          "ttfb_p75_ms": 313
+        },
+        "score_history": [
+          {
+            "at": "2026-12-14T17:08:00Z",
+            "score": 58,
+            "throttling": "simulated"
+          },
+          {
+            "at": "2026-12-15T17:08:00Z",
+            "score": 58,
+            "throttling": "simulated"
+          }
+        ],
+        "debug_url": "https://perfwatch.example.com/sites/3-demo-shop/lab/runs/fc210887-fe90-4c2a-929f-2bcb56a017c0"
+      }
+    ],
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/lab"
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:27:07+00:00"
+  }
+}

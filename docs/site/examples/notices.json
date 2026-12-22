@@ -1,0 +1,22 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "notices": [
+      {
+        "kind": "budget",
+        "level": "needs_improvement",
+        "title": "/ on mobile is over budget: LCP 2.70 s, limit 2.50 s",
+        "detail": "The latest lab test, 2026-12-21 21:28:47 UTC. Budgets are set in the site’s settings.",
+        "since": "2026-12-21T21:28:47+00:00",
+        "url": "https://perfwatch.example.com/sites/3/lab"
+      }
+    ],
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop"
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:28:47+00:00"
+  }
+}

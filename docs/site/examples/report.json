@@ -1,0 +1,127 @@
+{
+  "data": {
+    "site": {
+      "id": 3,
+      "name": "Demo shop"
+    },
+    "month": "2026-12",
+    "month_label": "December 2026 (so far)",
+    "highlights": [
+      "Doesn’t yet pass Google’s Core Web Vitals assessment on mobile: LCP and INP and CLS need work.",
+      "The site answered 99.87% of uptime checks: 2 outages, 35 minutes in all."
+    ],
+    "core_web_vitals_mobile": {
+      "metrics": {
+        "lcp": "needs_improvement",
+        "inp": "poor",
+        "cls": "needs_improvement"
+      },
+      "passed": false,
+      "known": true
+    },
+    "page_views": 66752,
+    "page_views_month_before": 79956,
+    "page_views_by_device": {
+      "mobile": 39711,
+      "desktop": 27041
+    },
+    "metrics": {
+      "lcp": {
+        "p75": 2749,
+        "month_before": 2526,
+        "change_pct": 8.8,
+        "rating": "needs_improvement",
+        "good_pct": 69.7,
+        "poor_pct": 6.7,
+        "samples": 66752
+      },
+      "inp": {
+        "p75": 482,
+        "month_before": 479,
+        "change_pct": 0.7,
+        "rating": "needs_improvement",
+        "good_pct": 33.7,
+        "poor_pct": 23.6,
+        "samples": 43950
+      },
+      "cls": {
+        "p75": 0.112,
+        "month_before": 0.113,
+        "change_pct": -0.5,
+        "rating": "needs_improvement",
+        "good_pct": 73.9,
+        "poor_pct": 13,
+        "samples": 66752
+      },
+      "fcp": {
+        "p75": 1484,
+        "month_before": 1506,
+        "change_pct": -1.5,
+        "rating": "good",
+        "good_pct": 88.2,
+        "poor_pct": 0.1,
+        "samples": 65651
+      },
+      "ttfb": {
+        "p75": 475,
+        "month_before": 535,
+        "change_pct": -11.2,
+        "rating": "good",
+        "good_pct": 85.7,
+        "poor_pct": 0,
+        "samples": 66752
+      }
+    },
+    "busiest_pages": [
+      {
+        "page": "/c/women",
+        "page_type": "/c/*",
+        "views": 6632,
+        "lcp_p75_ms": 2232,
+        "inp_p75_ms": 469,
+        "cls_p75": 0.123
+      },
+      {
+        "page": "/blog/2026/speed",
+        "page_type": "/blog/*",
+        "views": 6627,
+        "lcp_p75_ms": 2227,
+        "inp_p75_ms": 477,
+        "cls_p75": 0.106
+      }
+    ],
+    "releases": [
+      {
+        "release": "v2.3.0",
+        "date": "2026-12-06",
+        "verdict": "worse",
+        "reviewed": false
+      },
+      {
+        "release": "v2.3.1",
+        "date": "2026-12-14",
+        "verdict": "better",
+        "reviewed": false
+      }
+    ],
+    "staging_checks": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "accessibility": null,
+    "lab_budgets_missed": 0,
+    "top_lab_fixes": [],
+    "uptime": {
+      "availability_pct": 99.871,
+      "checks": 5433,
+      "outages": 2,
+      "down": "35 minutes",
+      "median_response_ms": 260
+    },
+    "dashboard_url": "https://perfwatch.example.com/sites/3-demo-shop/report?month=2026-12"
+  },
+  "meta": {
+    "generated_at": "2026-12-22T21:27:07+00:00"
+  }
+}

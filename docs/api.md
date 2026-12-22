@@ -2,6 +2,8 @@
 
 Read PerfWatch's figures from another system, such as a company dashboard that shows every client's site on one page. It's a read-only JSON API at `APP_URL/api/v1`, on every PerfWatch install.
 
+This guide is also [a web page](https://getperfwatch.github.io/perfwatch/), with every field and an example answer for each address.
+
 - [Get started](#get-started)
 - [Keep the token safe](#keep-the-token-safe)
 - [Addresses](#addresses)
@@ -221,4 +223,4 @@ The examples don't follow redirects. The API never sends one, so a redirect mean
 
 Within `v1`, fields and addresses are only ever added, so ignore any you don't know. Values such as `code` and `kind` can gain new ones too. Anything that would break a caller gets a new version next to this one.
 
-For contributors: an address needs a route in `src/routes/api.php`, an entry in `src/resources/api/v1.json` and a line on this page. The tests fail if one is missing, if an answer has a field that isn't described, or if a route can be read without a token. They try every route with every kind of bad token and hostile input, so a new one is covered from the start.
+For contributors: an address needs a route in `src/routes/api.php`, an entry in `src/resources/api/v1.json`, a line on this page and an example answer in `docs/site/examples`. The tests fail if one is missing, if an answer has a field that isn't described, or if a route can be read without a token. They try every route with every kind of bad token and hostile input, so a new one is covered from the start.
