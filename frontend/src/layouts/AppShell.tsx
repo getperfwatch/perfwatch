@@ -548,6 +548,9 @@ export function UserMenu({ auth, nav }: { auth: NonNullable<SharedProps["auth"]>
                 <DropdownMenuItem onSelect={go(nav.users)}>
                   <Users /> Users
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={go(nav.apiTokens)}>
+                  <Plug /> API access
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={go(nav.appSettings)}>
                   <Settings /> Settings
                 </DropdownMenuItem>

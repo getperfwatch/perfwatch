@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Head, usePage } from "@inertiajs/react";
-import { ArrowUpCircle, LayoutDashboard, Plus, ScrollText, Settings, UserRound, Users } from "lucide-react";
+import { ArrowUpCircle, LayoutDashboard, Plug, Plus, ScrollText, Settings, UserRound, Users } from "lucide-react";
 import { AppLink } from "@/components/app-link";
 import { Flash, IngestWarning } from "@/components/flash";
 import { HealthLink, UpdateLink, VersionNote } from "@/components/health";
@@ -33,7 +33,7 @@ export function PlainShell({
   title: string;
   intro?: ReactNode;
   actions?: ReactNode;
-  section: "sites" | "new" | "users" | "account" | "settings" | "status" | "audit" | "upgrade";
+  section: "sites" | "new" | "users" | "account" | "settings" | "status" | "audit" | "api" | "upgrade";
   back?: { href: string; label: string };
   children: ReactNode;
 }) {
@@ -45,6 +45,7 @@ export function PlainShell({
           ? [
               { key: "new", label: "Add a site", href: nav.newSite, icon: Plus },
               { key: "users", label: "Users", href: nav.users, icon: Users },
+              { key: "api", label: "API access", href: nav.apiTokens, icon: Plug },
               { key: "settings", label: "Settings", href: nav.appSettings, icon: Settings },
               { key: "audit", label: "Audit log", href: nav.audit, icon: ScrollText },
               { key: "upgrade", label: "Upgrade", href: nav.upgrade, icon: ArrowUpCircle },

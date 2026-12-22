@@ -45,6 +45,7 @@ class HandleInertiaRequests extends Middleware
                 'users' => route('users', [], false),
                 'appSettings' => route('settings', [], false),
                 'audit' => route('audit', [], false),
+                'apiTokens' => route('api-tokens', [], false),
                 'upgrade' => route('upgrade', [], false),
                 'newSite' => route('site.create', [], false),
                 'logout' => route('logout', [], false),

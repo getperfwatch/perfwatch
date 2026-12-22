@@ -1,0 +1,4659 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PerfWatch API",
+    "version": "1",
+    "description": "Read-only figures for other systems. New fields and addresses can be added at any time, so ignore any you don't know. Anything that would break a caller gets a new version. Guide: https://github.com/getperfwatch/perfwatch/blob/main/docs/api.md",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "{perfwatch}/api/v1",
+      "variables": {
+        "perfwatch": {
+          "default": "https://perfwatch.example.com",
+          "description": "Your PerfWatch address."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "integrationToken": []
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "index",
+        "summary": "Check the token: what it can read, and until when",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Index"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openapi",
+        "summary": "This description",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          }
+        }
+      }
+    },
+    "/sites": {
+      "get": {
+        "operationId": "sites",
+        "summary": "Every site the token can read, with its main figures",
+        "description": "One request for a view across all sites. Sorted by name.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/range"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Sites"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}": {
+      "get": {
+        "operationId": "site",
+        "summary": "One site's figures from real visitors",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "$ref": "#/components/parameters/range"
+          },
+          {
+            "$ref": "#/components/parameters/from"
+          },
+          {
+            "$ref": "#/components/parameters/to"
+          },
+          {
+            "$ref": "#/components/parameters/device"
+          },
+          {
+            "$ref": "#/components/parameters/page_type"
+          },
+          {
+            "$ref": "#/components/parameters/browser"
+          },
+          {
+            "$ref": "#/components/parameters/country"
+          },
+          {
+            "$ref": "#/components/parameters/connection"
+          },
+          {
+            "$ref": "#/components/parameters/navigation"
+          },
+          {
+            "$ref": "#/components/parameters/release"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SiteOverview"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/metrics/{metric}": {
+      "get": {
+        "operationId": "metric",
+        "summary": "One metric over time, and split by something",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "name": "metric",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lcp",
+                "inp",
+                "cls",
+                "fcp",
+                "ttfb"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/range"
+          },
+          {
+            "$ref": "#/components/parameters/from"
+          },
+          {
+            "$ref": "#/components/parameters/to"
+          },
+          {
+            "$ref": "#/components/parameters/device"
+          },
+          {
+            "$ref": "#/components/parameters/page_type"
+          },
+          {
+            "$ref": "#/components/parameters/browser"
+          },
+          {
+            "$ref": "#/components/parameters/country"
+          },
+          {
+            "$ref": "#/components/parameters/connection"
+          },
+          {
+            "$ref": "#/components/parameters/navigation"
+          },
+          {
+            "$ref": "#/components/parameters/release"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "description": "Also split by this. interaction_type and page_state are for inp only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "page_type",
+                "device",
+                "browser",
+                "country",
+                "connection",
+                "navigation",
+                "page",
+                "interaction_type",
+                "page_state",
+                "custom_dimension"
+              ]
+            }
+          },
+          {
+            "name": "dimension",
+            "in": "query",
+            "description": "For by=custom_dimension: its name.",
+            "schema": {
+              "type": "string",
+              "maxLength": 32
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/MetricDetail"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/lab": {
+      "get": {
+        "operationId": "lab",
+        "summary": "The latest lab test of each page",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Only this page, as a path.",
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Only this device.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mobile",
+                "desktop"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Lab"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/crux": {
+      "get": {
+        "operationId": "crux",
+        "summary": "Google's own figures (Chrome UX Report)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Only this device.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mobile",
+                "desktop"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Crux"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/uptime": {
+      "get": {
+        "operationId": "uptime",
+        "summary": "Availability, outages and certificate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Uptime"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/accessibility": {
+      "get": {
+        "operationId": "accessibility",
+        "summary": "The latest accessibility scan",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "name": "standard",
+            "in": "query",
+            "description": "Grade against this instead of the site's own standard.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2.0-A",
+                "2.0-AA",
+                "2.0-AAA",
+                "2.1-A",
+                "2.1-AA",
+                "2.1-AAA",
+                "2.2-A",
+                "2.2-AA",
+                "2.2-AAA"
+              ]
+            }
+          },
+          {
+            "name": "include_review",
+            "in": "query",
+            "description": "1 to include issues that need a person to check.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "0"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Accessibility"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/releases": {
+      "get": {
+        "operationId": "releases",
+        "summary": "Releases, and whether each made the site faster or slower",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Releases, notes or both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "release",
+                "note",
+                "all"
+              ],
+              "default": "release"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Releases"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/notices": {
+      "get": {
+        "operationId": "notices",
+        "summary": "What needs attention now",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Notices"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/conversions": {
+      "get": {
+        "operationId": "conversions",
+        "summary": "Conversion rate and value",
+        "description": "Needs a token that can read conversions. Others get 403 with conversions_not_allowed.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "$ref": "#/components/parameters/range"
+          },
+          {
+            "$ref": "#/components/parameters/from"
+          },
+          {
+            "$ref": "#/components/parameters/to"
+          },
+          {
+            "$ref": "#/components/parameters/device"
+          },
+          {
+            "$ref": "#/components/parameters/page_type"
+          },
+          {
+            "$ref": "#/components/parameters/browser"
+          },
+          {
+            "$ref": "#/components/parameters/country"
+          },
+          {
+            "$ref": "#/components/parameters/connection"
+          },
+          {
+            "$ref": "#/components/parameters/navigation"
+          },
+          {
+            "$ref": "#/components/parameters/release"
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Conversions"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/reports": {
+      "get": {
+        "operationId": "reports",
+        "summary": "Months with a report",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ReportMonths"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/sites/{site}/reports/{month}": {
+      "get": {
+        "operationId": "report",
+        "summary": "The figures in a monthly client report",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/site"
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "description": "YYYY-MM, from /reports.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "description": "Requests a minute this token may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "description": "Requests left in this minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Report"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "integrationToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Made by an admin under API access. Starts with pwi_. Use it from a server, never in a web page or app."
+      }
+    },
+    "parameters": {
+      "site": {
+        "name": "site",
+        "in": "path",
+        "required": true,
+        "description": "Site id, from /sites.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "range": {
+        "name": "range",
+        "in": "query",
+        "description": "Up to now. Can't be combined with from and to.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "1h",
+            "2h",
+            "6h",
+            "12h",
+            "24h",
+            "3d",
+            "7d",
+            "14d",
+            "28d",
+            "30d",
+            "90d"
+          ],
+          "default": "7d"
+        }
+      },
+      "from": {
+        "name": "from",
+        "in": "query",
+        "description": "Start, in UTC: a date, or a time such as 2026-12-01T09:00. Needs to.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "to": {
+        "name": "to",
+        "in": "query",
+        "description": "End, in UTC. At most 90 days after from.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "device": {
+        "name": "device",
+        "in": "query",
+        "description": "Only this kind of device.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "mobile",
+            "desktop",
+            "tablet"
+          ]
+        }
+      },
+      "page_type": {
+        "name": "page_type",
+        "in": "query",
+        "description": "Only this page type, such as Product page.",
+        "schema": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "browser": {
+        "name": "browser",
+        "in": "query",
+        "description": "Only this browser, such as Chrome.",
+        "schema": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "country": {
+        "name": "country",
+        "in": "query",
+        "description": "Only this country: two capital letters, such as GB.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      },
+      "connection": {
+        "name": "connection",
+        "in": "query",
+        "description": "Only this connection type, such as 4g.",
+        "schema": {
+          "type": "string",
+          "maxLength": 20
+        }
+      },
+      "navigation": {
+        "name": "navigation",
+        "in": "query",
+        "description": "Only this kind of navigation, such as navigate or back_forward.",
+        "schema": {
+          "type": "string",
+          "maxLength": 30
+        }
+      },
+      "release": {
+        "name": "release",
+        "in": "query",
+        "description": "Only page views from this release.",
+        "schema": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "page": {
+        "name": "page",
+        "in": "query",
+        "description": "Only this page, as a path such as /basket.",
+        "schema": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "responses": {
+      "E401": {
+        "description": "No valid integration token: unauthorized, token_expired or wrong_token_type.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "ip_not_allowed or conversions_not_allowed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "not_found: no such address, or the token can't read this site.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E422": {
+        "description": "invalid_parameters: a parameter has a wrong value, or isn't known.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E429": {
+        "description": "rate_limited: wait for the number of seconds in Retry-After.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E500": {
+        "description": "server_error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "unavailable: PerfWatch can't reach its database.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Site": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MetricLCP": {
+        "type": "object",
+        "properties": {
+          "lcp_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "needs_improvement",
+              "poor",
+              "no_data"
+            ]
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Page views with this metric."
+          },
+          "good_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "poor_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "change_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Change from the period before. Positive is slower (worse). Null when either period has too little data."
+          },
+          "lcp_previous_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lcp_p75_ms",
+          "rating",
+          "samples",
+          "good_pct",
+          "poor_pct",
+          "change_pct",
+          "lcp_previous_p75_ms"
+        ]
+      },
+      "MetricINP": {
+        "type": "object",
+        "properties": {
+          "inp_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "needs_improvement",
+              "poor",
+              "no_data"
+            ]
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Page views with this metric."
+          },
+          "good_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "poor_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "change_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Change from the period before. Positive is slower (worse). Null when either period has too little data."
+          },
+          "inp_previous_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "inp_p75_ms",
+          "rating",
+          "samples",
+          "good_pct",
+          "poor_pct",
+          "change_pct",
+          "inp_previous_p75_ms"
+        ]
+      },
+      "MetricCLS": {
+        "type": "object",
+        "properties": {
+          "cls_p75": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "needs_improvement",
+              "poor",
+              "no_data"
+            ]
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Page views with this metric."
+          },
+          "good_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "poor_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "change_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Change from the period before. Positive is slower (worse). Null when either period has too little data."
+          },
+          "cls_previous_p75": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "cls_p75",
+          "rating",
+          "samples",
+          "good_pct",
+          "poor_pct",
+          "change_pct",
+          "cls_previous_p75"
+        ]
+      },
+      "MetricFCP": {
+        "type": "object",
+        "properties": {
+          "fcp_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "needs_improvement",
+              "poor",
+              "no_data"
+            ]
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Page views with this metric."
+          },
+          "good_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "poor_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "change_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Change from the period before. Positive is slower (worse). Null when either period has too little data."
+          },
+          "fcp_previous_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "fcp_p75_ms",
+          "rating",
+          "samples",
+          "good_pct",
+          "poor_pct",
+          "change_pct",
+          "fcp_previous_p75_ms"
+        ]
+      },
+      "MetricTTFB": {
+        "type": "object",
+        "properties": {
+          "ttfb_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "needs_improvement",
+              "poor",
+              "no_data"
+            ]
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Page views with this metric."
+          },
+          "good_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "poor_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "change_pct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Change from the period before. Positive is slower (worse). Null when either period has too little data."
+          },
+          "ttfb_previous_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ttfb_p75_ms",
+          "rating",
+          "samples",
+          "good_pct",
+          "poor_pct",
+          "change_pct",
+          "ttfb_previous_p75_ms"
+        ]
+      },
+      "CoreMetrics": {
+        "type": "object",
+        "properties": {
+          "lcp": {
+            "$ref": "#/components/schemas/MetricLCP"
+          },
+          "inp": {
+            "$ref": "#/components/schemas/MetricINP"
+          },
+          "cls": {
+            "$ref": "#/components/schemas/MetricCLS"
+          }
+        },
+        "required": [
+          "lcp",
+          "inp",
+          "cls"
+        ]
+      },
+      "AllMetrics": {
+        "type": "object",
+        "properties": {
+          "lcp": {
+            "$ref": "#/components/schemas/MetricLCP"
+          },
+          "inp": {
+            "$ref": "#/components/schemas/MetricINP"
+          },
+          "cls": {
+            "$ref": "#/components/schemas/MetricCLS"
+          },
+          "fcp": {
+            "$ref": "#/components/schemas/MetricFCP"
+          },
+          "ttfb": {
+            "$ref": "#/components/schemas/MetricTTFB"
+          }
+        },
+        "required": [
+          "lcp",
+          "inp",
+          "cls",
+          "fcp",
+          "ttfb"
+        ]
+      },
+      "LabHeadline": {
+        "type": "object",
+        "description": "Average of each page's latest Lighthouse performance score, 0 to 100.",
+        "properties": {
+          "mobile_score": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "desktop_score": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Pages tested in the last 30 days."
+          },
+          "last_run": {
+            "type": "string",
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "mobile_score",
+          "desktop_score",
+          "pages",
+          "last_run"
+        ]
+      },
+      "UptimeHeadline": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "not_checked_yet"
+            ]
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "availability_30d_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "since",
+          "availability_30d_pct"
+        ]
+      },
+      "AccessibilityHeadline": {
+        "type": "object",
+        "description": "Automated checks only: guidance, not legal advice.",
+        "properties": {
+          "grade": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "F"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "standard": {
+            "type": "string",
+            "description": "Such as 2.2-AA."
+          },
+          "failing_criteria": {
+            "type": "integer"
+          },
+          "scanned_at": {
+            "type": "string",
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "grade",
+          "score",
+          "standard",
+          "failing_criteria",
+          "scanned_at"
+        ]
+      },
+      "Notice": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "description": "good, needs_improvement, poor or info."
+          },
+          "title": {
+            "type": "string",
+            "description": "Comes from the measured website, so escape it before showing it in a page."
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Comes from the measured website, so escape it before showing it in a page."
+          },
+          "since": {
+            "type": "string",
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "kind",
+          "level",
+          "title",
+          "detail",
+          "since",
+          "url"
+        ]
+      },
+      "SiteSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "format": "uri"
+          },
+          "views": {
+            "type": "integer",
+            "description": "Page views in the period."
+          },
+          "cwv_assessment": {
+            "type": "string",
+            "description": "Google's Core Web Vitals assessment: passed when LCP, INP and CLS are all good at the 75th percentile.",
+            "enum": [
+              "passed",
+              "failed",
+              "not_enough_data"
+            ]
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/CoreMetrics"
+          },
+          "lab": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LabHeadline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uptime": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UptimeHeadline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accessibility": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityHeadline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_notices": {
+            "type": "integer"
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "origin",
+          "views",
+          "cwv_assessment",
+          "metrics",
+          "lab",
+          "uptime",
+          "accessibility",
+          "open_notices",
+          "dashboard_url"
+        ]
+      },
+      "Token": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "rate_limit_per_minute": {
+            "type": "integer"
+          },
+          "all_sites": {
+            "type": "boolean"
+          },
+          "sites": {
+            "type": "integer",
+            "description": "How many sites it can read now."
+          },
+          "conversions": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "expires_at",
+          "rate_limit_per_minute",
+          "all_sites",
+          "sites",
+          "conversions"
+        ]
+      },
+      "Index": {
+        "type": "object",
+        "properties": {
+          "api": {
+            "type": "string"
+          },
+          "perfwatch_version": {
+            "type": "string"
+          },
+          "token": {
+            "$ref": "#/components/schemas/Token"
+          }
+        },
+        "required": [
+          "api",
+          "perfwatch_version",
+          "token"
+        ]
+      },
+      "Sites": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "In words, for a heading."
+          },
+          "range": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The range asked for. Null for from and to."
+          },
+          "filters": {
+            "type": "object",
+            "description": "The filters in effect. Left out when there are none.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteSummary"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "range",
+          "sites"
+        ]
+      },
+      "SiteOverview": {
+        "type": "object",
+        "properties": {
+          "too_few_views": {
+            "type": "boolean",
+            "description": "True when a filter or a short period leaves fewer than 10 page views. Figures are then left empty, so one visitor can't be picked out."
+          },
+          "site": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "origin"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "description": "In words, for a heading."
+          },
+          "range": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The range asked for. Null for from and to."
+          },
+          "filters": {
+            "type": "object",
+            "description": "The filters in effect. Left out when there are none.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "views": {
+            "type": "integer"
+          },
+          "estimated_views": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Page views allowing for sampling."
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Different pages seen."
+          },
+          "cwv_assessment": {
+            "type": "string",
+            "description": "Google's Core Web Vitals assessment: passed when LCP, INP and CLS are all good at the 75th percentile.",
+            "enum": [
+              "passed",
+              "failed",
+              "not_enough_data"
+            ]
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/AllMetrics"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "page_type": {
+                  "type": "string"
+                },
+                "metric": {
+                  "type": "string",
+                  "enum": [
+                    "lcp",
+                    "inp",
+                    "cls",
+                    "fcp",
+                    "ttfb"
+                  ]
+                },
+                "lcp_target_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "lcp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "inp_target_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "inp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "cls_target": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "cls_p75": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fcp_target_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "fcp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "ttfb_target_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "ttfb_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "met": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "page_type",
+                "metric",
+                "met"
+              ]
+            },
+            "description": "Targets set in Site settings."
+          },
+          "insights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "type": "string",
+                  "description": "good, needs_improvement, poor or info."
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Comes from the measured website, so escape it before showing it in a page."
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Comes from the measured website, so escape it before showing it in a page."
+                },
+                "metric": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "level",
+                "title",
+                "detail",
+                "metric"
+              ]
+            },
+            "description": "What stands out in the period."
+          },
+          "open_notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            }
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          },
+          "lab": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LabHeadline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uptime": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UptimeHeadline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accessibility": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityHeadline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "too_few_views",
+          "site",
+          "period",
+          "range",
+          "views",
+          "estimated_views",
+          "pages",
+          "cwv_assessment",
+          "metrics",
+          "targets",
+          "insights",
+          "open_notices",
+          "dashboard_url",
+          "lab",
+          "uptime",
+          "accessibility"
+        ]
+      },
+      "MetricRow": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "Comes from the measured website, so escape it before showing it in a page."
+          },
+          "views": {
+            "type": "integer"
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          },
+          "lcp_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "inp_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cls_p75": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fcp_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ttfb_p75_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "good",
+              "needs_improvement",
+              "poor",
+              "no_data"
+            ]
+          },
+          "samples": {
+            "type": "integer"
+          },
+          "good_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "poor_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "views",
+          "rating",
+          "samples",
+          "good_pct",
+          "poor_pct"
+        ]
+      },
+      "MetricDetail": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "too_few_views": {
+            "type": "boolean",
+            "description": "True when a filter or a short period leaves fewer than 10 page views. Figures are then left empty, so one visitor can't be picked out."
+          },
+          "period": {
+            "type": "string",
+            "description": "In words, for a heading."
+          },
+          "range": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The range asked for. Null for from and to."
+          },
+          "filters": {
+            "type": "object",
+            "description": "The filters in effect. Left out when there are none.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "lcp",
+              "inp",
+              "cls",
+              "fcp",
+              "ttfb"
+            ]
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "lcp_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "lcp_previous_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "inp_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "inp_previous_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "cls_p75": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cls_previous_p75": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "fcp_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "fcp_previous_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "ttfb_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "ttfb_previous_p75_ms": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "rating": {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "needs_improvement",
+                  "poor",
+                  "no_data"
+                ]
+              },
+              "samples": {
+                "type": "integer"
+              },
+              "good_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "poor_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "change_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "rating",
+              "samples",
+              "good_pct",
+              "poor_pct",
+              "change_pct"
+            ]
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "description": "Start of the slot, UTC: a date for daily slots, or ISO 8601 for shorter ones."
+                },
+                "views": {
+                  "type": "integer"
+                },
+                "lcp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "inp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "cls_p75": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fcp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "ttfb_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "rating": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "needs_improvement",
+                    "poor",
+                    "no_data"
+                  ]
+                },
+                "samples": {
+                  "type": "integer"
+                },
+                "good_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "poor_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "views",
+                "rating",
+                "samples"
+              ]
+            },
+            "description": "Every slot in the period, including empty ones."
+          },
+          "breakdown": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "dimension": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MetricRow"
+                    },
+                    "description": "Up to 50, most page views first."
+                  },
+                  "rows_left_out": {
+                    "type": "integer",
+                    "description": "Rows with fewer than 10 page views."
+                  }
+                },
+                "required": [
+                  "by",
+                  "dimension",
+                  "rows",
+                  "rows_left_out"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "too_few_views",
+          "period",
+          "range",
+          "metric",
+          "summary",
+          "trend",
+          "breakdown",
+          "dashboard_url"
+        ]
+      },
+      "LabPage": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "page": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "mobile",
+              "desktop"
+            ]
+          },
+          "last_run": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "runs_total": {
+            "type": "integer"
+          },
+          "chosen": {
+            "type": "string"
+          },
+          "picked_as_busiest_of_page_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "throttling": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Scores made in different ways can't be compared.",
+            "enum": [
+              "simulated",
+              "applied",
+              null
+            ]
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lcp_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tbt_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cls": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fcp_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ttfb_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "page_weight_kb": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "requests": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "weight_kb_by_type": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "lcp_element": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Comes from the measured website, so escape it before showing it in a page."
+          },
+          "budgets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "metric": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "number"
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "passed": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "metric",
+                "limit",
+                "value",
+                "passed",
+                "text"
+              ]
+            }
+          },
+          "top_opportunities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "savings_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "title",
+                "savings_ms"
+              ]
+            }
+          },
+          "psi_score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Latest PageSpeed Insights score, if that's turned on."
+          },
+          "field": {
+            "oneOf": [
+              {
+                "type": "object",
+                "description": "What real visitors had on this page over field_period.",
+                "properties": {
+                  "views": {
+                    "type": "integer"
+                  },
+                  "lcp_p75_ms": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "inp_p75_ms": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "cls_p75": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "ttfb_p75_ms": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "views",
+                  "lcp_p75_ms",
+                  "inp_p75_ms",
+                  "cls_p75",
+                  "ttfb_p75_ms"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "description": "UTC, ISO 8601.",
+                  "format": "date-time"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "throttling": {
+                  "type": "string",
+                  "enum": [
+                    "simulated",
+                    "applied"
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "score",
+                "throttling"
+              ]
+            }
+          },
+          "debug_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "url",
+          "page",
+          "device",
+          "last_run",
+          "runs_total",
+          "chosen",
+          "picked_as_busiest_of_page_type",
+          "error",
+          "throttling",
+          "score",
+          "lcp_ms",
+          "tbt_ms",
+          "cls",
+          "fcp_ms",
+          "ttfb_ms",
+          "page_weight_kb",
+          "requests",
+          "weight_kb_by_type",
+          "lcp_element",
+          "budgets",
+          "top_opportunities",
+          "psi_score",
+          "field",
+          "score_history",
+          "debug_url"
+        ]
+      },
+      "Lab": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "field_period": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabPage"
+            }
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "field_period",
+          "pages",
+          "dashboard_url"
+        ]
+      },
+      "Crux": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "api_key_configured": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "description": "An origin, or one page."
+                },
+                "competitor": {
+                  "type": "boolean"
+                },
+                "device": {
+                  "type": "string",
+                  "enum": [
+                    "mobile",
+                    "desktop"
+                  ]
+                },
+                "period_end": {
+                  "type": "string",
+                  "description": "Last day of the 28-day period."
+                },
+                "lcp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "lcp_rating": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "needs_improvement",
+                    "poor",
+                    "no_data"
+                  ]
+                },
+                "lcp_good_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "inp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "inp_rating": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "needs_improvement",
+                    "poor",
+                    "no_data"
+                  ]
+                },
+                "inp_good_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "cls_p75": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "cls_rating": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "needs_improvement",
+                    "poor",
+                    "no_data"
+                  ]
+                },
+                "cls_good_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fcp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "fcp_rating": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "needs_improvement",
+                    "poor",
+                    "no_data"
+                  ]
+                },
+                "fcp_good_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "ttfb_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "ttfb_rating": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "needs_improvement",
+                    "poor",
+                    "no_data"
+                  ]
+                },
+                "ttfb_good_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "target",
+                "competitor",
+                "device",
+                "period_end"
+              ]
+            }
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "api_key_configured",
+          "rows",
+          "dashboard_url"
+        ]
+      },
+      "Uptime": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "certificate": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "expires": {
+                    "type": "string",
+                    "description": "UTC, ISO 8601.",
+                    "format": "date-time"
+                  },
+                  "days_left": {
+                    "type": "integer"
+                  },
+                  "issuer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "expires",
+                  "days_left",
+                  "issuer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          },
+          "state": {
+            "type": "string",
+            "description": "off when checks have never run. See enabled for whether they run now.",
+            "enum": [
+              "up",
+              "down",
+              "not_checked_yet",
+              "off"
+            ]
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "last_check": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "interval_minutes": {
+            "type": "integer"
+          },
+          "availability_pct": {
+            "type": "object",
+            "properties": {
+              "24h": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "7d": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "30d": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "24h",
+              "7d",
+              "30d"
+            ]
+          },
+          "median_response_ms_24h": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "outages_30d_total": {
+            "type": "integer"
+          },
+          "outages_30d": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "description": "UTC, ISO 8601.",
+                  "format": "date-time"
+                },
+                "end": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "UTC, ISO 8601.",
+                  "format": "date-time"
+                },
+                "length": {
+                  "type": "string"
+                },
+                "seconds": {
+                  "type": "integer"
+                },
+                "failed_checks": {
+                  "type": "integer"
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "length",
+                "seconds",
+                "failed_checks",
+                "error"
+              ]
+            },
+            "description": "Newest first, up to 50."
+          }
+        },
+        "required": [
+          "site",
+          "enabled",
+          "url",
+          "certificate",
+          "dashboard_url",
+          "state",
+          "since",
+          "last_check",
+          "last_error",
+          "interval_minutes",
+          "availability_pct",
+          "median_response_ms_24h",
+          "outages_30d_total",
+          "outages_30d"
+        ]
+      },
+      "Accessibility": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "target": {
+            "type": "string",
+            "description": "The site's own standard, such as 2.2-AA."
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          },
+          "note": {
+            "type": "string"
+          },
+          "running_scan": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "task_id": {
+                    "type": "string"
+                  },
+                  "started": {
+                    "type": "string",
+                    "description": "UTC, ISO 8601.",
+                    "format": "date-time"
+                  },
+                  "done": {
+                    "type": "integer"
+                  },
+                  "expected": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "task_id",
+                  "started",
+                  "done",
+                  "expected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scan": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "task_id": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "done",
+                      "timed_out"
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "description": "UTC, ISO 8601.",
+                    "format": "date-time"
+                  },
+                  "pages": {
+                    "type": "integer"
+                  },
+                  "page_types": {
+                    "type": "integer"
+                  },
+                  "failed_page_loads": {
+                    "type": "integer"
+                  },
+                  "page_scans_with_unfinished_checks": {
+                    "type": "integer"
+                  },
+                  "axe_version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "task_id",
+                  "status",
+                  "at",
+                  "pages",
+                  "page_types",
+                  "failed_page_loads",
+                  "page_scans_with_unfinished_checks",
+                  "axe_version"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until a scan has finished."
+          },
+          "showing": {
+            "type": "string",
+            "description": "The standard these figures are for."
+          },
+          "grade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "F",
+              null
+            ]
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "counts": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Criteria by result.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "coverage": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "path_to_A": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "name": {
+                  "type": "string"
+                },
+                "impact": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "score": {
+                  "type": "number"
+                },
+                "grade": {
+                  "type": "string"
+                },
+                "gain": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "ids",
+                "name",
+                "impact",
+                "score",
+                "grade",
+                "gain"
+              ]
+            },
+            "description": "What to fix first, and the grade after each step."
+          },
+          "all_grades": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "By standard, such as 2.1-AA.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "grade": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "failing_criteria": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "grade",
+                "score",
+                "failing_criteria"
+              ]
+            }
+          },
+          "laws": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "jurisdiction": {
+                  "type": "string"
+                },
+                "checked_against": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "grade": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "upcoming": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "standard": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "wcag": {
+                        "type": "string"
+                      },
+                      "from": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "status": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "extra_criteria": {
+                        "type": "integer"
+                      },
+                      "extra_failing_now": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "grade": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "standard",
+                      "wcag",
+                      "from",
+                      "status",
+                      "extra_criteria",
+                      "extra_failing_now",
+                      "grade"
+                    ]
+                  }
+                },
+                "deadlines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "date": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "date",
+                      "label"
+                    ]
+                  }
+                },
+                "verified": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "jurisdiction",
+                "checked_against",
+                "grade",
+                "upcoming",
+                "deadlines",
+                "verified"
+              ]
+            }
+          },
+          "questions_left_for_a_person": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "not_on_pages_scanned": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "why"
+              ]
+            }
+          },
+          "failing_criteria": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "string"
+                },
+                "worst_impact": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "elements": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "level",
+                "worst_impact",
+                "elements"
+              ]
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "issue_id": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "fails",
+                    "needs_a_check"
+                  ]
+                },
+                "impact": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "what": {
+                  "type": "string",
+                  "description": "Comes from the measured website, so escape it before showing it in a page."
+                },
+                "wcag": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "pages": {
+                  "type": "integer"
+                },
+                "elements": {
+                  "type": "integer"
+                },
+                "page_types": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "found_by_hand": {
+                  "type": "boolean"
+                },
+                "example_selector": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Comes from the measured website, so escape it before showing it in a page."
+                },
+                "example_html": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Comes from the measured website, so escape it before showing it in a page."
+                },
+                "example_page": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "since_last_scan": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "new, still or back."
+                },
+                "how_to_fix": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "issue_id",
+                "result",
+                "impact",
+                "rule",
+                "what",
+                "wcag",
+                "pages",
+                "elements",
+                "page_types",
+                "found_by_hand",
+                "example_selector",
+                "example_html",
+                "example_page",
+                "since_last_scan",
+                "how_to_fix"
+              ]
+            },
+            "description": "Up to 100, worst first."
+          },
+          "issues_total": {
+            "type": "integer"
+          },
+          "csv_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "target",
+          "dashboard_url",
+          "note",
+          "running_scan",
+          "scan",
+          "showing",
+          "grade",
+          "score",
+          "counts",
+          "coverage",
+          "path_to_A",
+          "all_grades",
+          "laws",
+          "questions_left_for_a_person",
+          "not_on_pages_scanned",
+          "failing_criteria",
+          "issues",
+          "issues_total",
+          "csv_url"
+        ]
+      },
+      "Release": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "release",
+              "note"
+            ]
+          },
+          "release": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "verdict": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How real visitors' speed changed after it. collecting means there isn't enough data yet.",
+            "enum": [
+              "better",
+              "worse",
+              "same",
+              "collecting",
+              null
+            ]
+          },
+          "page_views_deleted": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "verdict": {
+                  "type": "string"
+                },
+                "change_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "verdict",
+                "change_pct"
+              ]
+            }
+          },
+          "page_types_flagged": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "window_closed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "signed_off_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "release",
+          "note",
+          "at",
+          "verdict",
+          "page_views_deleted",
+          "metrics",
+          "page_types_flagged",
+          "window_closed",
+          "signed_off_at",
+          "dashboard_url"
+        ]
+      },
+      "Releases": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "markers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Release"
+            },
+            "description": "Last 90 days, newest first, up to 50."
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "markers",
+          "dashboard_url"
+        ]
+      },
+      "Notices": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            }
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "notices",
+          "dashboard_url"
+        ]
+      },
+      "Conversions": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "too_few_views": {
+            "type": "boolean",
+            "description": "True when a filter or a short period leaves fewer than 10 page views. Figures are then left empty, so one visitor can't be picked out."
+          },
+          "period": {
+            "type": "string",
+            "description": "In words, for a heading."
+          },
+          "range": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The range asked for. Null for from and to."
+          },
+          "filters": {
+            "type": "object",
+            "description": "The filters in effect. Left out when there are none.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the site records conversions."
+          },
+          "visits": {
+            "type": "integer"
+          },
+          "converted_visits": {
+            "type": "integer"
+          },
+          "conversion_rate_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                },
+                "conversions": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "currency",
+                "value",
+                "conversions"
+              ]
+            },
+            "description": "Never added up across currencies."
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Comes from the measured website, so escape it before showing it in a page."
+                },
+                "count": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "name",
+                "count"
+              ]
+            }
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "too_few_views",
+          "period",
+          "range",
+          "enabled",
+          "visits",
+          "converted_visits",
+          "conversion_rate_pct",
+          "values",
+          "names",
+          "dashboard_url"
+        ]
+      },
+      "ReportMonths": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "description": "YYYY-MM"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "month",
+                "label"
+              ]
+            },
+            "description": "Newest first."
+          }
+        },
+        "required": [
+          "site",
+          "months"
+        ]
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "month": {
+            "type": "string",
+            "description": "YYYY-MM"
+          },
+          "month_label": {
+            "type": "string"
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Comes from the measured website, so escape it before showing it in a page."
+            }
+          },
+          "core_web_vitals_mobile": {
+            "type": "object",
+            "properties": {
+              "metrics": {
+                "type": "object",
+                "properties": {
+                  "lcp": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "needs_improvement",
+                      "poor",
+                      "no_data"
+                    ]
+                  },
+                  "inp": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "needs_improvement",
+                      "poor",
+                      "no_data"
+                    ]
+                  },
+                  "cls": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "needs_improvement",
+                      "poor",
+                      "no_data"
+                    ]
+                  }
+                },
+                "required": [
+                  "lcp",
+                  "inp",
+                  "cls"
+                ]
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "known": {
+                "type": "boolean",
+                "description": "False when there were no page views."
+              }
+            },
+            "required": [
+              "metrics",
+              "passed",
+              "known"
+            ]
+          },
+          "page_views": {
+            "type": "integer"
+          },
+          "page_views_month_before": {
+            "type": "integer"
+          },
+          "page_views_by_device": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "metrics": {
+            "type": "object",
+            "description": "By metric: lcp, inp, cls, fcp and ttfb.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "p75": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Milliseconds, except CLS."
+                },
+                "month_before": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "change_pct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "rating": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "needs_improvement",
+                    "poor",
+                    "no_data"
+                  ]
+                },
+                "good_pct": {
+                  "type": "number"
+                },
+                "poor_pct": {
+                  "type": "number"
+                },
+                "samples": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "p75",
+                "month_before",
+                "change_pct",
+                "rating",
+                "good_pct",
+                "poor_pct",
+                "samples"
+              ]
+            }
+          },
+          "busiest_pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "type": "string",
+                  "description": "Comes from the measured website, so escape it before showing it in a page."
+                },
+                "page_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "views": {
+                  "type": "integer"
+                },
+                "lcp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "inp_p75_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "cls_p75": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "page",
+                "page_type",
+                "views",
+                "lcp_p75_ms",
+                "inp_p75_ms",
+                "cls_p75"
+              ]
+            }
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "release": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "date": {
+                  "type": "string"
+                },
+                "verdict": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reviewed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "release",
+                "date",
+                "verdict",
+                "reviewed"
+              ]
+            }
+          },
+          "staging_checks": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "passed": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "passed",
+              "failed"
+            ]
+          },
+          "accessibility": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "scanned": {
+                    "type": "string"
+                  },
+                  "pages": {
+                    "type": "integer"
+                  },
+                  "standard": {
+                    "type": "string"
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "score": {
+                    "type": "number"
+                  },
+                  "grade_before": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "failing_criteria": {
+                    "type": "integer"
+                  },
+                  "issues": {
+                    "type": "integer"
+                  },
+                  "new_issues": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "fixed": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "laws": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "grade": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "grade"
+                      ]
+                    }
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scanned",
+                  "pages",
+                  "standard",
+                  "grade",
+                  "score",
+                  "grade_before",
+                  "failing_criteria",
+                  "issues",
+                  "new_issues",
+                  "fixed",
+                  "laws",
+                  "note"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lab_budgets_missed": {
+            "type": "integer"
+          },
+          "top_lab_fixes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "savings_ms": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "pages": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "title",
+                "savings_ms",
+                "pages"
+              ]
+            }
+          },
+          "uptime": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "availability_pct": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "checks": {
+                    "type": "integer"
+                  },
+                  "outages": {
+                    "type": "integer"
+                  },
+                  "down": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "In words. Null when it never was."
+                  },
+                  "median_response_ms": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "availability_pct",
+                  "checks",
+                  "outages",
+                  "down",
+                  "median_response_ms"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dashboard_url": {
+            "type": "string",
+            "description": "The same figures in the dashboard. Opening it needs a PerfWatch login.",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "site",
+          "month",
+          "month_label",
+          "highlights",
+          "core_web_vitals_mobile",
+          "page_views",
+          "page_views_month_before",
+          "page_views_by_device",
+          "metrics",
+          "busiest_pages",
+          "releases",
+          "staging_checks",
+          "accessibility",
+          "lab_budgets_missed",
+          "top_lab_fixes",
+          "uptime",
+          "dashboard_url"
+        ]
+      },
+      "Meta": {
+        "type": "object",
+        "description": "Answers are reused for up to a minute.",
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "description": "UTC, ISO 8601.",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "generated_at"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable, for your code to check."
+              },
+              "message": {
+                "type": "string",
+                "description": "For a person. The wording can change."
+              },
+              "fields": {
+                "type": "object",
+                "description": "For invalid_parameters: what is wrong with each one.",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}

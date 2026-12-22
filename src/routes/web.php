@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccessibilityController;
 use App\Http\Controllers\AccountTwoFactorController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -106,6 +107,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/sites/{site}/shares/{link}', [ShareController::class, 'destroy'])->name('share.destroy');
 
         Route::get('/audit', [AuditController::class, 'index'])->name('audit');
+        Route::get('/api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens');
+        Route::post('/api-tokens', [ApiTokenController::class, 'store'])->middleware('throttle:20,1')->name('api-tokens.store');
+        Route::put('/api-tokens/{token}', [ApiTokenController::class, 'update'])->whereNumber('token')->name('api-tokens.update');
+        Route::delete('/api-tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('api-tokens.destroy');
         Route::get('/users', [UserController::class, 'index'])->name('users');
         Route::post('/users', [UserController::class, 'store'])->name('user.store');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('user.update');

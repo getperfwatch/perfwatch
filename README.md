@@ -183,10 +183,11 @@ There are three roles. Only an admin can add people or change anyone's role, and
 | Download PDF reports and accessibility statements | ✓ | ✓ | ✓ |
 | Add release notes, review releases and dismiss notices | ✓ | ✓ | ✓ |
 | Delete release notes | Their own | Their own | Any |
-| Own account: password, two-factor, weekly email, alerts, API and MCP tokens | ✓ | ✓ | ✓ |
+| Own account: password, two-factor, weekly email, alerts, tokens for AI assistants | ✓ | ✓ | ✓ |
 | Record accessibility results by hand, add screenshot evidence, mark issues | – | ✓ | ✓ |
 | Add, change or delete sites, page templates, targets, budgets, flows, staging and scan URLs | – | – | ✓ |
 | Share links, public status pages, webhooks and monthly report emails | – | – | ✓ |
+| API access for other systems (integration tokens) | – | – | ✓ |
 | Users and roles, install settings, email, backups, audit log and system status | – | – | ✓ |
 
 For someone who should only look, such as a client, a read-only **share link** to one site (Site settings) needs no account at all.
@@ -265,6 +266,10 @@ Custom dimensions label page views (`PerfWatch.dimension('plan', 'pro')` or `<me
 PerfWatch is an MCP server at `APP_URL/mcp`, so Claude and other assistants can answer questions like "why is checkout slow on mobile?" or write up a month for a client. Create a personal token on the **Account** page (it expires after 90 days unless you pick 30, 365 or never) and add it to the assistant as an `Authorization` header (the Help page has the steps for the Claude app and Claude Code). Tokens only read by default. Tick **Can run lab tests** to also let the assistant start lab tests, staging checks and experiments, up to 20 an hour. An assistant sees only the sites its user can see, and never changes settings, sites or users.
 
 Tools: `list-sites`, `site-overview`, `metric-breakdown`, `diagnose-metric`, `releases`, `release-review`, `lab-results`, `crux`, `uptime`, `monthly-report`, and for tokens allowed to run lab work `run-lab-test`, `start-staging-check`, `start-experiment` and `get-task-result`.
+
+## API for other systems
+
+Other systems, such as an agency's own dashboard, can read the figures as JSON from `APP_URL/api/v1`. An admin creates a token for each system under **API access**, and picks the sites it can read. Tokens can only read, expire after a year unless you pick another time, and can be limited to certain IP addresses. See the [API guide](docs/api.md).
 
 ## How it fits together
 

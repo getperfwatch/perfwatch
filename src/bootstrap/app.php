@@ -38,4 +38,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // The MCP endpoint answers in JSON (a 401 without a token), never with a redirect to the login page.
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('mcp') || $request->expectsJson());
+        // The API's own errors: always JSON, and never anything from the exception itself.
+        $exceptions->render(fn (\Throwable $e, \Illuminate\Http\Request $request) => $request->is('api/v1', 'api/v1/*') ? \App\Support\ApiError::from($e) : null);
     })->create();

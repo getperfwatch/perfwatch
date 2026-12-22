@@ -53,6 +53,7 @@ export type Nav = {
   users: string;
   appSettings: string;
   audit: string;
+  apiTokens: string;
   upgrade: string;
   newSite: string;
   logout: string;

@@ -7,3 +7,4 @@ rum/dist
 backups
 frontend/node_modules
 frontend/dist
+!docs/api.md
