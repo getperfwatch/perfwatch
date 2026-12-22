@@ -197,6 +197,17 @@ class Filters
             .$this->dimensionSql();
     }
 
+    /** A where() or previousWhere() clause without its site, for a query over several sites. */
+    public function siteless(string $where): string
+    {
+        $site = 'site_id = {site:UInt32} AND ';
+        if (! str_starts_with($where, $site)) {
+            throw new \LogicException('Expected the clause to start with the site.');
+        }
+
+        return substr($where, strlen($site));
+    }
+
     /** " AND device = ..." for the active dimension filters, for queries with their own time window. */
     public function dimensionSql(?string $skip = null): string
     {

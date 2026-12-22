@@ -259,6 +259,7 @@ Useful extras:
 | Variable | What it does |
 | --- | --- |
 | `APP_PORT` | The published port, default `8080`. Use `127.0.0.1:8081` when a proxy on the same server forwards to it. |
+| `CLICKHOUSE_QUERY_MEMORY_MB` | The most memory one dashboard query may use, default `2048`. A query that needs more fails instead of slowing the server down. |
 | `BACKUP_PATH` | Where nightly backups go. An absolute folder on the server, e.g. `/srv/perfwatch-backups`. |
 | `APP_NAME` | Renames the app (see [Your own name, logo and colours](#your-own-name-logo-and-colours)). |
 | `PERFWATCH_VERSION` | Prebuilt images only: the release to run, e.g. `1.2.0`. Default `latest`. |

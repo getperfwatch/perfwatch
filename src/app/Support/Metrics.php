@@ -41,7 +41,7 @@ class Metrics
     }
 
     /** p75 plus good / needs improvement / poor counts for each metric. */
-    private function ratingColumns(array $metrics = self::METRICS): string
+    public static function ratingColumns(array $metrics = self::METRICS): string
     {
         $cols = [];
         foreach ($metrics as $m) {

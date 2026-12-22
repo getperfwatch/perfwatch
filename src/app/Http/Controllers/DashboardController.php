@@ -19,6 +19,7 @@ use App\Support\HeatShots;
 use App\Support\Metrics;
 use App\Support\Psi;
 use App\Support\SiteData;
+use App\Support\SiteSummaries;
 use App\Support\SystemStatus;
 use App\Support\Uptime;
 use App\Support\Notices;
@@ -43,11 +44,7 @@ class DashboardController extends Controller
         $summaries = [];
         $error = null;
         try {
-            $ch = ClickHouse::make();
-            $f = new Filters;
-            foreach ($sites as $site) {
-                $summaries[$site->id] = (new Metrics($ch, $site, $f))->summary();
-            }
+            $summaries = SiteSummaries::current(ClickHouse::make(), $sites, new Filters);
         } catch (Throwable $e) {
             $error = $e->getMessage();
         }

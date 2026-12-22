@@ -7,6 +7,7 @@ use App\Support\ClickHouse;
 use App\Support\Filters;
 use App\Support\Metrics;
 use App\Support\Notices;
+use App\Support\SiteSummaries;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -24,11 +25,12 @@ class ListSites extends PerfWatchTool
     {
         $user = $this->user($request);
         $f = new Filters;
-        $ch = ClickHouse::make();
         $notices = Notices::counts();
         $sites = [];
-        foreach (Site::visibleTo($user)->orderBy('name')->get() as $site) {
-            $s = (new Metrics($ch, $site, $f))->summary();
+        $visible = Site::visibleTo($user)->orderBy('name')->get();
+        $summaries = SiteSummaries::current(ClickHouse::make(), $visible, $f);
+        foreach ($visible as $site) {
+            $s = $summaries[$site->id];
             $row = ['id' => $site->id, 'name' => $site->name, 'origin' => $site->origin, 'views_7d' => (int) ($s['views'] ?? 0),
                 'cwv_assessment' => self::assessment($s)];
             foreach (Metrics::CORE as $m) {
