@@ -2,6 +2,12 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.1](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.1) - 2026-12-22
+
+- Changelog for 1.9.1
+- The API's list of monthly reports has a link to each report
+- A documentation page for the API, built from the guide and the API's own description and published with GitHub Pages
+
 ## [1.9.0](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.0) - 2026-12-22
 
 - Changelog for 1.9.0

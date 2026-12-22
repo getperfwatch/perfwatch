@@ -132,7 +132,7 @@ A parameter that isn't known, or has a wrong value, gets an error. A misspelt fi
 
 The figures are the same as on the dashboard. Each answer has a `dashboard_url` to link to. Opening it needs a PerfWatch login.
 
-To link staff to the monthly client reports, use `/sites/{site}/reports`: each month has its own `dashboard_url` (in versions after 1.9.0). Someone who isn't signed in is asked to, then taken to the report. The links don't work for clients without a login.
+To link staff to the monthly client reports, use `/sites/{site}/reports`: each month has its own `dashboard_url` (from version 1.9.1). Someone who isn't signed in is asked to, then taken to the report. The links don't work for clients without a login.
 
 ### Fewer than 10 page views
 
