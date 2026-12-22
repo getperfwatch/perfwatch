@@ -22,12 +22,13 @@ RUN npm run build
 FROM dunglas/frankenphp:1-php8.3-bookworm AS app
 
 # pg_dump matching the Postgres 17 server (from the PostgreSQL apt repository), for backups.
+# redis is pinned: install-php-extensions can't build 6.4.0, which asks a question it doesn't know.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip postgresql-common ca-certificates \
     && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
     && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
-    && install-php-extensions pdo_pgsql redis pcntl intl zip opcache
+    && install-php-extensions pdo_pgsql redis-6.3.0 pcntl intl zip opcache
 # Don't announce the PHP version in every response (X-Powered-By). Let uploads
 # reach the app's own limit: sitemap files may be up to 20 MB, and PHP's
 # defaults (2 MB a file, 8 MB a request) turned bigger ones away first.
