@@ -2,6 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.8](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.8) - 2026-12-23
+
+- Changelog for 1.9.8
+- Clearer wording on the report cover, and Google's bars show poor visits in red (fixes #53)
+
 ## [1.9.7](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.7) - 2026-12-23
 
 - Changelog for 1.9.7
