@@ -271,6 +271,16 @@ Tools: `list-sites`, `site-overview`, `metric-breakdown`, `diagnose-metric`, `re
 
 Other systems, such as an agency's own dashboard, can read the figures as JSON from `APP_URL/api/v1`. An admin creates a token for each system under **API access**, and picks the sites it can read. Tokens can only read, expire after a year unless you pick another time, and can be limited to certain IP addresses. See the [API documentation](https://getperfwatch.github.io/perfwatch/), or the [guide on its own](docs/api.md).
 
+### Laravel package
+
+If the other system is a Laravel app, install [PerfWatch for Laravel](https://github.com/getperfwatch/perfwatch-laravel) in it instead of writing your own code against the API:
+
+```bash
+composer require getperfwatch/laravel
+```
+
+It adds ready-made pages for Blade, Livewire, Inertia (React or Vue) or Filament, and a PHP client for your own. Nobody sees any figures until you say who can. It needs PHP 8.2 or newer, Laravel 11.35, 12 or 13, and PerfWatch 1.9.0 or later. [Its README](https://github.com/getperfwatch/perfwatch-laravel#install) has the setup steps.
+
 ## How it fits together
 
 ```
