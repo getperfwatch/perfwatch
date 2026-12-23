@@ -75,6 +75,12 @@ class Report
         return [$start->getTimestamp(), min($end->getTimestamp(), time())];
     }
 
+    /** Whether a window() stops short of its month's end: the month isn't over. */
+    private static function isPartial(int $from, int $to): bool
+    {
+        return $to < Carbon::createFromTimestamp($from, 'UTC')->addMonth()->getTimestamp();
+    }
+
     private static function filters(int $from, int $to, array $active = []): Filters
     {
         $f = new Filters;
@@ -114,7 +120,7 @@ class Report
 
         // Mobile, as Google judges phones and desktops apart; every device only when there were no mobile views.
         $mobile = ($devices['mobile']['now']['views'] ?? 0) > 0;
-        $assess = self::assessment($mobile ? $devices['mobile']['now'] : $summary, $mobile ? 'mobile' : 'all');
+        $assess = self::assessment($mobile ? $devices['mobile']['now'] : $summary, $mobile ? 'mobile' : 'all', self::isPartial($from, $to));
         // The month's own CrUX figures: an old report must not show today's.
         $crux = $m->cruxLatest([$from, $to]);
         $originCrux = array_values(array_filter($crux, fn ($c) => ! $c['competitor'] && $c['target'] === $site->origin));
@@ -136,7 +142,7 @@ class Report
             'brand' => self::brand(),
             'month' => $month,
             'monthLabel' => Carbon::createFromTimestamp($from, 'UTC')->format('F Y'),
-            'partial' => $to < Carbon::createFromTimestamp($from, 'UTC')->addMonth()->getTimestamp(),
+            'partial' => self::isPartial($from, $to),
             'period' => [Carbon::createFromTimestamp($from, 'UTC')->format('j M'), Carbon::createFromTimestamp($to - 1, 'UTC')->format('j M Y')],
             'generated' => now()->utc()->format('j F Y'),
             'summary' => $summary,
@@ -151,6 +157,8 @@ class Report
             'lab' => $lab,
             'crux' => $originCrux,
             'googleResult' => self::googleResult($originCrux),
+            // Without a key PerfWatch never asked Google, which isn't the same as Google having no figures.
+            'googleConnected' => $originCrux || Crux::keyFor($site) !== null,
             'competitors' => array_values(array_filter($crux, fn ($c) => $c['competitor'])),
             'releases' => $releases,
             'notices' => self::notices($site, $from, $to),
@@ -218,16 +226,18 @@ class Report
      * The Core Web Vitals verdict from PerfWatch's own visitors: 'good' when all three p75s are good, 'none'
      * when any has no measurements (as on the overview and in the weekly email), else 'poor'. A metric measured
      * on fewer than CWV_MIN_VISITS visits can't pass or fail a site: a miss on enough visits still means 'poor',
-     * otherwise the result is 'none', with the thin metrics in 'few'.
-     * $device says whose figures they are: 'mobile', or 'all' for every device.
+     * otherwise the result is 'none', with the thin metrics in 'few' and which way they point in 'leaning'.
+     * The overview decides it the same way (Overview.tsx).
+     * $device says whose figures they are: 'mobile', or 'all' for every device. $partial: the month isn't over.
      */
-    public static function assessment(array $row, string $device = 'mobile'): array
+    public static function assessment(array $row, string $device = 'mobile', bool $partial = false): array
     {
-        $metrics = $few = [];
+        $metrics = $few = $visits = [];
         foreach (['lcp', 'inp', 'cls'] as $k) {
             $metrics[$k] = ($row[$k.'_n'] ?? 1) ? Fmt::rating($k, $row[$k] ?? null) : 'none';
             if (isset($row[$k.'_n']) && $row[$k.'_n'] < self::CWV_MIN_VISITS) {
                 $few[] = $k;
+                $visits[$k] = (int) $row[$k.'_n'];
             }
         }
         $missed = array_values(array_diff(array_keys(array_diff($metrics, ['good'])), $few));
@@ -237,14 +247,19 @@ class Report
             $few !== [] => 'none',
             default => 'good',
         };
+        $thin = $result === 'none' && ! in_array('none', $metrics, true);
+        $work = array_keys(array_diff($metrics, ['good']));
 
         return [
             'passed' => $result === 'good',
             'result' => $result,
-            // What needs work, when the result is 'poor'.
-            'missed' => $result === 'poor' ? $missed : [],
-            // Why there's no verdict, when every metric was measured but some on too few visits.
-            'few' => $result === 'none' && ! in_array('none', $metrics, true) ? $few : [],
+            // What needs work, when the result is 'poor' or leans that way.
+            'missed' => $result === 'poor' ? $missed : ($thin ? $work : []),
+            // Every metric was measured, but these on too few visits for a verdict: how many, and which way it points.
+            'few' => $thin ? $few : [],
+            'visits' => $thin ? $visits : [],
+            'leaning' => $thin ? ($work ? 'poor' : 'good') : null,
+            'partial' => $partial,
             'device' => $device,
             'metrics' => $metrics,
             'known' => ($row['views'] ?? 0) > 0,
@@ -269,10 +284,24 @@ class Report
         return null;
     }
 
-    /** "fewer than 50 visits measured INP". */
+    /** "Passed", "Not passed yet", "Not enough data"; on too few visits, "Passing so far", or "Passing, on few visits" once the month is over. */
+    public static function verdict(array $assess): string
+    {
+        if ($assess['leaning']) {
+            return ($assess['leaning'] === 'good' ? 'Passing' : 'Needs work').($assess['partial'] ? ' so far' : ', on few visits');
+        }
+
+        return ['good' => 'Passed', 'poor' => 'Not passed yet', 'none' => 'Not enough data'][$assess['result']];
+    }
+
+    /** "based on 12 visits, too few to be sure", or "only 5 visits measured INP, too few to be sure". */
     public static function fewVisits(array $assess): string
     {
-        return 'fewer than '.self::CWV_MIN_VISITS.' visits measured '.self::labels($assess['few']);
+        $n = min($assess['visits']);
+        $visits = $n.($n === 1 ? ' visit' : ' visits');
+        $fewest = array_keys($assess['visits'], $n, true);
+
+        return (count($fewest) === count($assess['metrics']) ? "based on $visits" : "only $visits measured ".self::labels($fewest)).', too few to be sure';
     }
 
     /** "LCP, INP and CLS". */
@@ -551,8 +580,11 @@ class Report
             $work = $assess['missed'];
             $out[] = match ($assess['result']) {
                 'good' => ['tone' => 'good', 'text' => "Core Web Vitals passed for real visitors $who: LCP, INP and CLS are all good for at least 75% of visits."],
-                'none' => ['tone' => 'neutral', 'text' => "Not enough data to judge Core Web Vitals $who: "
-                    .($assess['few'] ? self::fewVisits($assess) : 'no visits measured '.self::labels($rated(['none']))).'.'],
+                'none' => ['tone' => 'neutral', 'text' => match ($assess['leaning']) {
+                    'good' => "Core Web Vitals look good $who: ".self::fewVisits($assess).'.',
+                    'poor' => "Core Web Vitals look like they need work $who (".self::labels($work).'): '.self::fewVisits($assess).'.',
+                    default => "Not enough data to judge Core Web Vitals $who: no visits measured ".self::labels($rated(['none'])).'.',
+                }],
                 default => ['tone' => 'poor', 'text' => "Core Web Vitals not passed yet for real visitors $who: ".self::labels($work).(count($work) === 1 ? ' needs' : ' need').' work.'],
             };
         }

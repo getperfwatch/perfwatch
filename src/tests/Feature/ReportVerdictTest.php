@@ -55,6 +55,7 @@ class ReportVerdictTest extends TestCase
 
     public function test_all_three_good_on_mobile_passes(): void
     {
+        config(['perf.crux_key' => 'test-key']);
         $site = $this->site();
         $this->views($site, self::GOOD);
         $this->views($site, ['lcp' => 9000, 'inp' => 900, 'cls' => 0.9], 'desktop', 60);
@@ -64,7 +65,7 @@ class ReportVerdictTest extends TestCase
         $this->assertSame('Core Web Vitals passed for real visitors on mobile: LCP, INP and CLS are all good for at least 75% of visits.', $r['highlights'][0]['text']);
         $text = $this->text($r);
         // The cover: a pass on mobile must not read as a pass everywhere (desktop fails here).
-        $this->assertStringContainsString('Core Web Vitals on mobile: passed', $text);
+        $this->assertStringContainsString('Core Web Vitals, your visitors on mobile: passed', $text);
         $this->assertStringContainsString('Largest Contentful Paint, all devices', $text);
         $this->assertStringContainsString('for real visitors on mobile, across the whole site.', $text);
         $this->assertStringContainsString('In PageSpeed Insights, compare with Origin, not This URL.', $text);
@@ -81,7 +82,7 @@ class ReportVerdictTest extends TestCase
         $this->assertSame('poor', $r['assessment']['result']);
         $this->assertSame('Core Web Vitals not passed yet for real visitors on mobile: LCP and INP need work.', $r['highlights'][0]['text']);
         $this->assertStringContainsString('Not passed yet', $this->text($r));
-        $this->assertStringContainsString('Core Web Vitals on mobile: not passed yet', $this->text($r));
+        $this->assertStringContainsString('Core Web Vitals, your visitors on mobile: not passed yet', $this->text($r));
     }
 
     public function test_a_metric_with_no_measurements_is_not_a_failure(): void
@@ -93,7 +94,7 @@ class ReportVerdictTest extends TestCase
         $this->assertSame(['none', false], [$r['assessment']['result'], $r['assessment']['passed']]);
         $this->assertSame(['tone' => 'neutral', 'text' => 'Not enough data to judge Core Web Vitals on mobile: no visits measured INP.'], $r['highlights'][0]);
         $text = $this->text($r);
-        $this->assertStringContainsString('Core Web Vitals on mobile: not enough data', $text);
+        $this->assertStringContainsString('Core Web Vitals, your visitors on mobile: not enough data', $text);
         $this->assertStringNotContainsString('ot passed yet', $text);
 
         $api = SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile'];
@@ -111,7 +112,7 @@ class ReportVerdictTest extends TestCase
         $this->assertStringContainsString('for real visitors across all devices', $r['highlights'][0]['text']);
         $text = $this->text($r);
         $this->assertStringContainsString('No mobile visits measured.', $text);
-        $this->assertStringContainsString('Core Web Vitals on all devices: passed', $text);
+        $this->assertStringContainsString('Core Web Vitals, your visitors on all devices: passed', $text);
         $this->assertStringNotContainsString('for real visitors on mobile', $text);
         $this->assertSame('all', SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile']['device']);
     }
@@ -123,10 +124,10 @@ class ReportVerdictTest extends TestCase
         $r = Report::build($site, $this->month());
 
         $this->assertSame(['none', false, true, ['lcp', 'inp', 'cls']], [$r['assessment']['result'], $r['assessment']['passed'], $r['assessment']['known'], $r['assessment']['few']]);
-        $this->assertSame(['tone' => 'neutral', 'text' => 'Not enough data to judge Core Web Vitals on mobile: fewer than 50 visits measured LCP, INP and CLS.'], $r['highlights'][0]);
+        $this->assertSame(['tone' => 'neutral', 'text' => 'Core Web Vitals look good on mobile: based on 49 visits, too few to be sure.'], $r['highlights'][0]);
         $text = $this->text($r);
-        $this->assertStringContainsString('Core Web Vitals on mobile: not enough data', $text);
-        $this->assertStringContainsString('Fewer than 50 visits measured LCP, INP and CLS on mobile.', $text);
+        $this->assertStringContainsString('Core Web Vitals, your visitors on mobile: passing, on few visits', $text);
+        $this->assertStringContainsString('Passing, on few visitsOn mobile: based on 49 visits, too few to be sure.', $text);
         $this->assertStringNotContainsString('passed', strtolower(str_replace('Not passed', '', $text)));
         $this->assertSame('not_enough_data', SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile']['cwv_assessment']);
 
@@ -140,11 +141,61 @@ class ReportVerdictTest extends TestCase
         $of = fn (array $p75, int $inpViews = 49) => array_intersect_key(Report::assessment($row($p75, $inpViews)), ['result' => 1, 'missed' => 1, 'few' => 1]);
 
         $this->assertSame(['result' => 'none', 'missed' => [], 'few' => ['inp']], $of(self::GOOD));
-        $this->assertSame(['result' => 'none', 'missed' => [], 'few' => ['inp']], $of(['inp' => 900] + self::GOOD));
+        $this->assertSame(['result' => 'none', 'missed' => ['inp'], 'few' => ['inp']], $of(['inp' => 900] + self::GOOD));
         // A slow LCP on plenty of visits is a miss whatever INP says, and INP isn't blamed for it.
         $this->assertSame(['result' => 'poor', 'missed' => ['lcp'], 'few' => []], $of(['lcp' => 5000, 'inp' => 900] + self::GOOD));
         $this->assertSame(['result' => 'poor', 'missed' => ['lcp', 'inp'], 'few' => []], $of(['lcp' => 5000, 'inp' => 900] + self::GOOD, 50));
         $this->assertSame(['result' => 'none', 'missed' => [], 'few' => []], $of(['inp' => null] + self::GOOD, 0));
+    }
+
+    public function test_few_visits_say_which_way_they_point(): void
+    {
+        $say = function (array $p75, array $n, bool $partial = false): array {
+            $a = Report::assessment($p75 + self::GOOD + ['views' => 500, 'lcp_n' => $n[0], 'inp_n' => $n[1], 'cls_n' => $n[2]], 'mobile', $partial);
+
+            return [Report::verdict($a), $a['leaning'] ? Report::fewVisits($a) : null];
+        };
+
+        $this->assertSame(['Passing so far', 'based on 12 visits, too few to be sure'], $say([], [12, 12, 12], true));
+        $this->assertSame(['Passing, on few visits', 'only 5 visits measured INP, too few to be sure'], $say([], [60, 5, 60]));
+        $this->assertSame(['Needs work so far', 'only 1 visit measured LCP and INP, too few to be sure'], $say(['lcp' => 5000], [1, 1, 9], true));
+        $this->assertSame(['Needs work, on few visits', 'based on 12 visits, too few to be sure'], $say(['inp' => 900], [12, 12, 12]));
+        $this->assertSame(['Not passed yet', null], $say(['lcp' => 5000], [50, 5, 50], true));
+        $this->assertSame(['Not enough data', null], $say(['inp' => null], [12, 0, 12], true));
+        $this->assertSame(['Passed', null], $say([], [50, 50, 50], true));
+    }
+
+    public function test_few_visits_that_miss_name_the_metric(): void
+    {
+        $site = $this->site();
+        $this->views($site, ['lcp' => 5000] + self::GOOD, count: 12);
+        $r = Report::build($site, $this->month());
+
+        $this->assertSame(['tone' => 'neutral', 'text' => 'Core Web Vitals look like they need work on mobile (LCP): based on 12 visits, too few to be sure.'], $r['highlights'][0]);
+        $this->assertStringContainsString('<div class="seal unsure"', view('perf.report', ['r' => $r])->render());
+    }
+
+    public function test_googles_result_sits_beside_ours_and_a_difference_is_explained(): void
+    {
+        config(['perf.crux_key' => null]);
+        $site = $this->site();
+        $this->views($site, self::GOOD, count: 12);
+        $quiet = $this->text(Report::build($site, $this->month()));
+        $this->assertStringContainsString('Google’s own result isn’t connected to PerfWatch', $quiet);
+        $this->assertStringContainsString('Google’s figures aren’t connected to PerfWatch', $quiet);
+        $this->assertStringNotContainsString('Smaller sites often', $quiet);
+
+        $this->crux($site, $this->month().'-28', self::GOOD);
+        $text = $this->text(Report::build($site, $this->month()));
+        $this->assertStringContainsString('your visitors on mobile: passing, on few visits Core Web Vitals, Google’s mobile result: passed', $text);
+        $this->assertStringContainsString('With this little measured here, go by Google’s.', $text);
+        $this->assertStringNotContainsString('connected to PerfWatch', $text);
+
+        $this->views($site, self::GOOD);
+        $r = Report::build($site, $this->month());
+        $this->assertStringContainsString('compare with Origin, not This URL. Google’s figures cover', $this->text($r));
+        $r['googleResult']['passed'] = false;
+        $this->assertStringContainsString('The two results can differ:', $this->text($r));
     }
 
     public function test_one_page_view_is_singular(): void
@@ -156,7 +207,7 @@ class ReportVerdictTest extends TestCase
         $this->assertSame('1 page view measured.', $r['highlights'][1]['text']);
         $text = $this->text($r);
         $this->assertMatchesRegularExpression('/\b1 ?page view measured/', $text);
-        $this->assertStringContainsString('Fewer than 50 visits measured LCP, INP and CLS. No mobile visits measured.', $text);
+        $this->assertStringContainsString('No mobile visits. All devices: based on 1 visit, too few to be sure.', $text);
         $this->assertStringNotContainsString('1 page views', $text);
 
         $this->views($site, self::GOOD, 'desktop', 1);
@@ -202,6 +253,7 @@ class ReportVerdictTest extends TestCase
 
     public function test_googles_figures_come_from_the_reports_own_month(): void
     {
+        config(['perf.crux_key' => 'test-key']);
         $site = $this->site();
         $this->views($site, self::GOOD);
         $last = $this->month();

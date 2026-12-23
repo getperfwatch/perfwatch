@@ -13,7 +13,22 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ALL, CORE, LABELS, NAMES, PLAIN, delta, int, isLow, num, rating, split, value, views } from "@/lib/fmt";
+import {
+  ALL,
+  CORE,
+  LABELS,
+  NAMES,
+  PLAIN,
+  delta,
+  int,
+  isLow,
+  num,
+  rating,
+  split,
+  value,
+  views,
+  pageViews,
+} from "@/lib/fmt";
 import { metricPath, withFilters } from "@/lib/filters";
 import type { Metric, Notice, Rating, Row, SharedProps, ShellProps } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -188,11 +203,16 @@ function Dashboard(props: Props) {
   const r = (m: string, v: unknown) => rating(thresholds, m, v);
 
   const ratings = CORE.map((m) => (num(summary[`${m}_n`]) ? r(m, summary[m]) : "none"));
-  const assessment = ratings.includes("none") ? "none" : ratings.every((x) => x === "good") ? "good" : "poor";
-  const failing = CORE.filter((_, i) => ratings[i] !== "good").map((m) => LABELS[m]);
+  // Decided as in the client report (Report::assessment): a metric measured on few views can't pass or fail the site,
+  // so without a miss on enough views the verdict only leans one way, "so far".
+  const missing = ratings.includes("none");
+  const misses = CORE.filter((_, i) => ratings[i] !== "good");
+  const sureMisses = misses.filter((m) => !isLow(summary[`${m}_n`]));
   // The verdict rests on its thinnest metric: INP needs an interaction, so it often has fewest views.
   const fewest = Math.min(...CORE.map((m) => num(summary[`${m}_n`])));
-  const lowVerdict = assessment !== "none" && isLow(fewest);
+  const soFar = !missing && !sureMisses.length && isLow(fewest);
+  const assessment = missing ? "none" : misses.length ? "poor" : "good";
+  const failing = (soFar ? misses : sureMisses).map((m) => LABELS[m]);
   const v = views(summary);
 
   const [showPrev, setShowPrev] = useState(() => {
@@ -211,7 +231,24 @@ function Dashboard(props: Props) {
     }
   };
 
-  const verdictText = assessment === "good" ? "Passed" : assessment === "poor" ? "Failed" : "Not enough data yet";
+  const verdictText = missing
+    ? "Not enough data yet"
+    : soFar
+      ? assessment === "good"
+        ? "Passing so far"
+        : "Needs work so far"
+      : assessment === "good"
+        ? "Passed"
+        : "Not passed yet";
+  // Whose visits, and when: the client report judges mobile over a calendar month, so the two can differ.
+  const others = Object.keys(filters.active).some((k) => k !== "device");
+  const scope = `${filters.active.device ? `${filters.active.device} visitors` : "visitors on all devices"}${others ? " matching your filters" : ""}, ${filters.label.replace(/^Last/, "last")}`;
+  const thinnest = CORE.filter((m) => num(summary[`${m}_n`]) === fewest);
+  const thin =
+    thinnest.length === CORE.length
+      ? `Based on ${pageViews(fewest)}`
+      : `Only ${pageViews(fewest)} measured ${listJoin(thinnest.map((m) => LABELS[m]))}`;
+  const unmeasured = CORE.filter((_, i) => ratings[i] === "none").map((m) => LABELS[m]);
   const missed = targets.filter((t) => t.met !== true);
   const attention = notices.length + insights.length;
   const [allAttention, setAllAttention] = useState(false);
@@ -240,15 +277,18 @@ function Dashboard(props: Props) {
       {/* 1. The answer: pass or fail, and the five numbers behind it. */}
       <section aria-labelledby="cwv-verdict" className="grid gap-3">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <StateIcon state={assessment} className="mt-0 size-5" />
+          <StateIcon state={soFar ? "none" : assessment} className="mt-0 size-5" />
           <h2 id="cwv-verdict" className="text-base font-semibold">
-            Core Web Vitals: <span className={cn(assessment !== "none" && TEXT[assessment])}>{verdictText}</span>
+            Core Web Vitals:{" "}
+            <span className={cn(assessment !== "none" && !soFar && TEXT[assessment])}>{verdictText}</span>
           </h2>
-          {lowVerdict && <LowSample n={fewest} />}
           <span className="text-sm text-muted-foreground">
-            {assessment === "good" && "LCP, INP and CLS are all good."}
-            {assessment === "poor" && `${listJoin(failing)} ${failing.length === 1 ? "needs" : "need"} work.`}
-            {assessment === "none" && (
+            {assessment === "good" && "LCP, INP and CLS are all good. "}
+            {assessment === "poor" && `${listJoin(failing)} ${failing.length === 1 ? "needs" : "need"} work. `}
+            {soFar && `${thin}, too few to be sure. `}
+            {!missing && `Your ${scope}.`}
+            {missing && num(summary.views) > 0 && `No visits measured ${listJoin(unmeasured)} for your ${scope}.`}
+            {missing && !num(summary.views) && (
               <>
                 Install the snippet and visit a few pages.{" "}
                 <AppLink className="text-primary underline underline-offset-2" href={routes.install}>
@@ -262,8 +302,10 @@ function Dashboard(props: Props) {
             each. FCP and TTFB don't count towards it, but they often explain a slow LCP. The verdict covers the whole
             site, or whatever you've filtered to. To compare it with PageSpeed Insights, select Origin there rather than
             This URL, and compare the same device. Google's figures may still differ slightly: they cover Chrome users
-            over a rolling 28 days.
-            {lowVerdict && " There are too few page views to rely on this yet, so it could easily change."}
+            over a rolling 28 days. The client report judges mobile visitors over a calendar month, so its verdict can
+            differ too.
+            {soFar &&
+              " “So far” means fewer than 50 page views measured at least one of the three, so it could easily change."}
           </InfoTip>
         </div>
         {/* Three core cards to a row, then the two supporting ones: no card left on its own at any width. */}

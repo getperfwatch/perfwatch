@@ -2,6 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.6](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.6) - 2026-12-23
+
+- Changelog for 1.9.6
+- The monthly report and the overview say which way a quiet site's Core Web Vitals point, and the report shows Google's result beside them or says it isn't connected
+
 ## [1.9.5](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.5) - 2026-12-23
 
 - Changelog for 1.9.5

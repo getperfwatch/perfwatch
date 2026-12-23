@@ -8,11 +8,13 @@
     // Ticks and crosses are drawn, not typed: the lab worker that prints the PDF has no font with them.
     $mark = fn (string $kind) => '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path d="'.($kind === 'tick' ? 'M3 8.5l3.4 3.4L13 4.6' : 'M4 4l8 8M12 4l-8 8').'"/></svg>';
     // The verdict in the report's own words, with its color and mark.
+    $a = $r['assessment'];
+    $lean = $a['leaning'] ?? $a['result'];
     $verdict = [
-        'good' => ['Passed', C::GOOD, $mark('tick'), 'passed'],
-        'poor' => ['Not passed yet', C::POOR, $mark('cross'), 'not passed yet'],
-        'none' => ['Not enough data', C::MUTED, '–', 'not enough data'],
-    ][$r['assessment']['result']];
+        'text' => \App\Support\Report::verdict($a),
+        'color' => ['good' => C::GOOD, 'poor' => C::POOR, 'none' => C::MUTED][$lean],
+        'mark' => ['good' => $mark('tick'), 'poor' => $mark('cross'), 'none' => '–'][$lean],
+    ];
     $onMobile = $r['assessment']['device'] === 'mobile';
     $day = fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('j M Y');
     // $short drops "vs last month" for tight cards, which say it on a line of their own.
@@ -141,6 +143,7 @@ th.r, td.r { text-align: right; }
 .hl .good i { background: var(--good); } .hl .poor i { background: var(--poor); } .hl .neutral i { background: var(--accent); }
 .assessbox { display: flex; align-items: center; gap: 4mm; }
 .assessbox .seal { width: 13mm; height: 13mm; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13pt; font-weight: 700; color: #fff; flex: none; }
+.assessbox .seal.unsure { background: #fff; border: 0.6mm dashed currentColor; }
 
 /* Lab */
 .labcard { display: grid; grid-template-columns: 43mm 1fr; align-items: start; gap: 6mm; padding: 4.5mm; border: 0.6pt solid var(--line); border-radius: 3mm; margin-bottom: 4mm; }
@@ -193,7 +196,10 @@ th.r, td.r { text-align: right; }
         <div class="big"><b class="tnum">{{ Fmt::value('lcp', $r['metrics']['lcp']['p75']) }}</b>Largest Contentful Paint, all devices</div>
       @endif
       @if ($r['assessment']['known'])
-        <div class="assess"><span class="dot" style="background: {{ $verdict[1] }}"></span>Core Web Vitals on {{ $onMobile ? 'mobile' : 'all devices' }}: {{ $verdict[3] }}</div>
+        <div class="assess"><span class="dot" style="background: {{ $verdict['color'] }}"></span>Core Web Vitals, your visitors on {{ $onMobile ? 'mobile' : 'all devices' }}: {{ lcfirst($verdict['text']) }}</div>
+      @endif
+      @if ($g = $r['googleResult'])
+        <div class="assess"><span class="dot" style="background: {{ $g['passed'] ? C::GOOD : C::POOR }}"></span>Core Web Vitals, Google’s mobile result: {{ $g['passed'] ? 'passed' : 'not passed' }}</div>
       @endif
     </div>
     <div class="meta">
@@ -225,8 +231,8 @@ th.r, td.r { text-align: right; }
       <h3>Core Web Vitals</h3>
       @if ($r['assessment']['known'])
         <div class="assessbox" style="margin: 1mm 0 3mm">
-          <div class="seal" style="background: {{ $verdict[1] }}">{!! $verdict[2] !!}</div>
-          <div><b style="font-size: 12pt">{{ $verdict[0] }}</b><div class="muted small">{{ $r['assessment']['few'] ? ucfirst(\App\Support\Report::fewVisits($r['assessment'])).($onMobile ? ' on mobile.' : '. No mobile visits measured.') : ($onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. No mobile visits measured.') }}</div></div>
+          <div class="seal{{ $a['leaning'] ? ' unsure' : '' }}" style="{{ $a['leaning'] ? 'color' : 'background' }}: {{ $verdict['color'] }}">{!! $verdict['mark'] !!}</div>
+          <div><b style="font-size: 12pt">{{ $verdict['text'] }}</b><div class="muted small">{{ $a['leaning'] ? ($onMobile ? 'On mobile: ' : 'No mobile visits. All devices: ').\App\Support\Report::fewVisits($a).'.' : ($onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. No mobile visits measured.') }}</div></div>
         </div>
         @foreach (['lcp', 'inp', 'cls'] as $k)
           <div class="cwvrow">
@@ -243,7 +249,7 @@ th.r, td.r { text-align: right; }
           <span class="pill {{ $g['passed'] ? 'good' : 'poor' }}">{{ $g['passed'] ? 'Passed' : 'Not passed' }}</span>
         </div>
       @endif
-      <p class="muted" style="font-size: 7.5pt; margin-top: 2mm">In PageSpeed Insights, compare with Origin, not This URL. Google’s figures cover Chrome users over a rolling 28 days, so may differ slightly.</p>
+      <p class="muted" style="font-size: 7.5pt; margin-top: 2mm">@if ($g && ($a['leaning'] || $a['result'] === 'none'))Google’s result covers its Chrome users over 28 days. With this little measured here, go by Google’s.@elseif ($g && $g['passed'] !== $a['passed'])The two results can differ: Google’s covers Chrome users over 28 days, and ours every browser over the month.@elseif (! $r['googleConnected'])Google’s own result isn’t connected to PerfWatch, so it isn’t shown. PageSpeed Insights has it: look under Origin, not This URL.@else In PageSpeed Insights, compare with Origin, not This URL. Google’s figures cover Chrome users over a rolling 28 days, so may differ slightly.@endif</p>
     </div>
   </div>
 
@@ -451,7 +457,7 @@ th.r, td.r { text-align: right; }
         @endforeach
       </div>
     @empty
-      <div class="card soft" style="grid-column: span 2"><p class="muted">PerfWatch has no CrUX figures for this site from a 28-day period that ended in {{ $r['monthLabel'] }}. Smaller sites often don’t have enough Chrome traffic for it.</p></div>
+      <div class="card soft" style="grid-column: span 2"><p class="muted">@if ($r['googleConnected'])PerfWatch has no CrUX figures for this site from a 28-day period that ended in {{ $r['monthLabel'] }}. Smaller sites often don’t have enough Chrome traffic for it.@else Google’s figures aren’t connected to PerfWatch, so this report can’t say what Google sees. PageSpeed Insights shows them for any site with enough Chrome traffic.@endif</p></div>
     @endforelse
   </div>
 

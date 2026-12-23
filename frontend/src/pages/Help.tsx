@@ -112,7 +112,7 @@ function content(t: Thresholds): Group[] {
           link: (r) => r.overview,
           linkLabel: "Overview",
           body: [
-            "The overview starts with Google’s Core Web Vitals assessment: the site passes when LCP, INP and CLS are all good at the 75th percentile.",
+            "The overview starts with Google’s Core Web Vitals assessment: the site passes when LCP, INP and CLS are all good at the 75th percentile. With fewer than 50 page views behind any of them it says “Passing so far” or “Needs work so far”. It covers all devices over the dates you’ve picked; the client report judges mobile over a calendar month.",
             "Below it is a card for each metric, experiences over time with release markers, and page types.",
             "“What needs attention” lists notices PerfWatch raised by itself: a metric that got clearly worse, a page type that fell behind, a missed target or budget, a lab regression, or a release that made things slower. Each one links to the view that explains it. Dismiss a notice once it’s handled; it comes back if the problem returns.",
           ],
@@ -435,7 +435,7 @@ function content(t: Thresholds): Group[] {
           linkLabel: "Client report",
           body: [
             "Pick a month to see a preview, then download it as a PDF. It covers real-visitor results against the month before, daily trends with releases, the busiest pages and page types, lab tests with screenshots and filmstrips, budgets, CrUX, releases and their verdicts, staging checks, experiments and flows, and the biggest fixes Lighthouse found. A page on clicks and scrolling is added if an admin turns that on in Site settings.",
-            "The Core Web Vitals verdict needs enough visits to mean something: a metric measured on fewer than 50 visits can’t pass or fail the site, so a quiet month says “Not enough data”.",
+            "The Core Web Vitals verdict needs enough visits to mean something: a metric measured on fewer than 50 visits can’t pass or fail the site. A quiet month says “Passing, on few visits” or “Needs work, on few visits” instead (“so far” while the month is still running), and “Not enough data” when LCP, INP or CLS wasn’t measured at all. The verdict is for mobile visitors, as Google judges them, or all devices when there were no mobile visits. With a CrUX API key, Google’s own mobile result is shown beside it.",
             "Admins set the agency name, accent colour, logo, contact line and introduction under Branding on the same page. Branding applies to every site’s report.",
             "The PDF is printed by the lab worker’s browser, so it may wait behind a lab test that’s already running, usually for less than a minute.",
             "To have it sent automatically, an admin adds addresses under Monthly report by email in Site settings. On the 1st of each month, from 07:00 UTC, last month’s PDF is emailed to each address separately. The first one goes out the month after it’s set up; “Send last month’s report now” sends one straight away to check it arrives. A report that can’t be printed is tried three times, then Site settings says what went wrong. It needs email set up in Settings.",
