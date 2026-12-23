@@ -63,7 +63,9 @@ class ReportVerdictTest extends TestCase
         $this->assertSame(['good', 'mobile', true], [$r['assessment']['result'], $r['assessment']['device'], $r['assessment']['passed']]);
         $this->assertSame('Core Web Vitals passed for real visitors on mobile: LCP, INP and CLS are all good for at least 75% of visits.', $r['highlights'][0]['text']);
         $text = $this->text($r);
-        $this->assertStringContainsString('Core Web Vitals passed', $text);
+        // The cover: a pass on mobile must not read as a pass everywhere (desktop fails here).
+        $this->assertStringContainsString('Core Web Vitals on mobile: passed', $text);
+        $this->assertStringContainsString('Largest Contentful Paint, all devices', $text);
         $this->assertStringContainsString('for real visitors on mobile, across the whole site.', $text);
         $this->assertStringContainsString('In PageSpeed Insights, compare with Origin, not This URL.', $text);
         $this->assertStringContainsString('isn’t part of the Core Web Vitals pass or fail', $text);
@@ -79,6 +81,7 @@ class ReportVerdictTest extends TestCase
         $this->assertSame('poor', $r['assessment']['result']);
         $this->assertSame('Core Web Vitals not passed yet for real visitors on mobile: LCP and INP need work.', $r['highlights'][0]['text']);
         $this->assertStringContainsString('Not passed yet', $this->text($r));
+        $this->assertStringContainsString('Core Web Vitals on mobile: not passed yet', $this->text($r));
     }
 
     public function test_a_metric_with_no_measurements_is_not_a_failure(): void
@@ -90,7 +93,7 @@ class ReportVerdictTest extends TestCase
         $this->assertSame(['none', false], [$r['assessment']['result'], $r['assessment']['passed']]);
         $this->assertSame(['tone' => 'neutral', 'text' => 'Not enough data to judge Core Web Vitals on mobile: no visits measured INP.'], $r['highlights'][0]);
         $text = $this->text($r);
-        $this->assertStringContainsString('Core Web Vitals not enough data', $text);
+        $this->assertStringContainsString('Core Web Vitals on mobile: not enough data', $text);
         $this->assertStringNotContainsString('ot passed yet', $text);
 
         $api = SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile'];
@@ -108,6 +111,7 @@ class ReportVerdictTest extends TestCase
         $this->assertStringContainsString('for real visitors across all devices', $r['highlights'][0]['text']);
         $text = $this->text($r);
         $this->assertStringContainsString('No mobile visits measured.', $text);
+        $this->assertStringContainsString('Core Web Vitals on all devices: passed', $text);
         $this->assertStringNotContainsString('for real visitors on mobile', $text);
         $this->assertSame('all', SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile']['device']);
     }

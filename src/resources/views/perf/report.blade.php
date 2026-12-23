@@ -187,10 +187,10 @@ th.r, td.r { text-align: right; }
     <div class="verdict">
       @if ($hasRum)
         <div class="big"><b class="tnum">{{ number_format((int) ($r['summary']['est_views'] ?? $r['summary']['views'])) }}</b>page views measured</div>
-        <div class="big"><b class="tnum">{{ Fmt::value('lcp', $r['metrics']['lcp']['p75']) }}</b>Largest Contentful Paint</div>
+        <div class="big"><b class="tnum">{{ Fmt::value('lcp', $r['metrics']['lcp']['p75']) }}</b>Largest Contentful Paint, all devices</div>
       @endif
       @if ($r['assessment']['known'])
-        <div class="assess"><span class="dot" style="background: {{ $verdict[1] }}"></span>Core Web Vitals {{ $verdict[3] }}</div>
+        <div class="assess"><span class="dot" style="background: {{ $verdict[1] }}"></span>Core Web Vitals on {{ $onMobile ? 'mobile' : 'all devices' }}: {{ $verdict[3] }}</div>
       @endif
     </div>
     <div class="meta">
