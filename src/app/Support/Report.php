@@ -118,9 +118,7 @@ class Report
             ];
         }
 
-        // Mobile, as Google judges phones and desktops apart; every device only when there were no mobile views.
-        $mobile = ($devices['mobile']['now']['views'] ?? 0) > 0;
-        $assess = self::assessment($mobile ? $devices['mobile']['now'] : $summary, $mobile ? 'mobile' : 'all', self::isPartial($from, $to));
+        $assess = self::judge($devices['mobile']['now'] ?? [], $summary, self::isPartial($from, $to));
         // The month's own CrUX figures: an old report must not show today's.
         $crux = $m->cruxLatest([$from, $to]);
         $originCrux = array_values(array_filter($crux, fn ($c) => ! $c['competitor'] && $c['target'] === $site->origin));
@@ -220,6 +218,32 @@ class Report
         $figures = ReportMonth::where('site_id', $site->id)->where('month', $month)->value('figures');
 
         return is_array($figures) ? $figures : null;
+    }
+
+    /**
+     * The verdict for mobile, as Google judges phones and desktops apart. Every device instead when there were no
+     * mobile views, or when they didn't measure all three metrics and every device together did: one mobile
+     * visit without an interaction must not hide a verdict the overview gives. 'unmeasured' is what mobile lacked.
+     */
+    public static function judge(array $mobile, array $all, bool $partial = false): array
+    {
+        $everyone = self::assessment($all, 'all', $partial) + ['unmeasured' => []];
+        if (($mobile['views'] ?? 0) <= 0) {
+            return $everyone;
+        }
+        $phones = self::assessment($mobile, 'mobile', $partial) + ['unmeasured' => []];
+        $unmeasured = array_keys($phones['metrics'], 'none', true);
+        if (! $unmeasured || in_array('none', $everyone['metrics'], true)) {
+            return $phones;
+        }
+
+        return ['unmeasured' => $unmeasured] + $everyone;
+    }
+
+    /** Why an assessment covers every device: "No mobile visits measured", or "No mobile visits measured INP". */
+    public static function whyAllDevices(array $assess): string
+    {
+        return rtrim('No mobile visits measured '.self::labels($assess['unmeasured']));
     }
 
     /**

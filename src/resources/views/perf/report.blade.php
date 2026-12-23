@@ -232,7 +232,7 @@ th.r, td.r { text-align: right; }
       @if ($r['assessment']['known'])
         <div class="assessbox" style="margin: 1mm 0 3mm">
           <div class="seal{{ $a['leaning'] ? ' unsure' : '' }}" style="{{ $a['leaning'] ? 'color' : 'background' }}: {{ $verdict['color'] }}">{!! $verdict['mark'] !!}</div>
-          <div><b style="font-size: 12pt">{{ $verdict['text'] }}</b><div class="muted small">{{ $a['leaning'] ? ($onMobile ? 'On mobile: ' : 'No mobile visits. All devices: ').\App\Support\Report::fewVisits($a).'.' : ($onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. No mobile visits measured.') }}</div></div>
+          <div><b style="font-size: 12pt">{{ $verdict['text'] }}</b><div class="muted small">{{ $a['leaning'] ? ($onMobile ? 'On mobile: ' : 'All devices: ').\App\Support\Report::fewVisits($a).'.'.($onMobile ? '' : ' '.\App\Support\Report::whyAllDevices($a).'.') : ($onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. '.\App\Support\Report::whyAllDevices($a).'.') }}</div></div>
         </div>
         @foreach (['lcp', 'inp', 'cls'] as $k)
           <div class="cwvrow">
@@ -249,7 +249,7 @@ th.r, td.r { text-align: right; }
           <span class="pill {{ $g['passed'] ? 'good' : 'poor' }}">{{ $g['passed'] ? 'Passed' : 'Not passed' }}</span>
         </div>
       @endif
-      <p class="muted" style="font-size: 7.5pt; margin-top: 2mm">@if ($g && ($a['leaning'] || $a['result'] === 'none'))Google’s result covers its Chrome users over 28 days. With this little measured here, go by Google’s.@elseif ($g && $g['passed'] !== $a['passed'])The two results can differ: Google’s covers Chrome users over 28 days, and ours every browser over the month.@elseif (! $r['googleConnected'])Google’s own result isn’t connected to PerfWatch, so it isn’t shown. PageSpeed Insights has it: look under Origin, not This URL.@else In PageSpeed Insights, compare with Origin, not This URL. Google’s figures cover Chrome users over a rolling 28 days, so may differ slightly.@endif</p>
+      <p class="muted" style="font-size: 7.5pt; margin-top: 2mm">@if ($g && ($a['leaning'] || $a['result'] === 'none'))With this little measured here, go by Google’s result, from its Chrome users.@elseif ($g && $g['passed'] !== $a['passed'])The two results can differ: Google’s covers Chrome users over 28 days, and ours every browser over the month.@elseif (! $r['googleConnected'])Google’s own result isn’t connected to PerfWatch, so it isn’t shown. PageSpeed Insights has it: look under Origin, not This URL.@else In PageSpeed Insights, compare with Origin, not This URL. Google’s figures cover Chrome users over a rolling 28 days, so may differ slightly.@endif</p>
     </div>
   </div>
 

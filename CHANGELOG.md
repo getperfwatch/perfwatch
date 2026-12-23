@@ -2,6 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.7](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.7) - 2026-12-23
+
+- Changelog for 1.9.7
+- The monthly report judges all devices when mobile visits didn't measure LCP, INP and CLS, so one mobile visit can't hide the verdict
+
 ## [1.9.6](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.6) - 2026-12-23
 
 - Changelog for 1.9.6

@@ -4256,7 +4256,7 @@
               },
               "device": {
                 "type": "string",
-                "description": "Whose figures these are: mobile, or all (every device) when the month had no mobile page views.",
+                "description": "Whose figures these are: mobile, or all (every device) when the month had no mobile page views or, from version 1.9.7, when they didn't measure all of LCP, INP and CLS but every device together did.",
                 "enum": [
                   "mobile",
                   "all"

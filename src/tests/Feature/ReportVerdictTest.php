@@ -117,6 +117,31 @@ class ReportVerdictTest extends TestCase
         $this->assertSame('all', SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile']['device']);
     }
 
+    public function test_a_mobile_visit_that_measured_little_does_not_hide_the_verdict(): void
+    {
+        $site = $this->site();
+        $this->views($site, ['lcp' => 9000, 'cls' => 0.02], 'mobile', 1); // no interaction, so no INP
+        $this->views($site, self::GOOD, 'desktop', 10);
+        $r = Report::build($site, $this->month());
+        $this->assertSame(['good', 'all', ['inp']], [$r['assessment']['leaning'], $r['assessment']['device'], $r['assessment']['unmeasured']]);
+        $this->assertSame('Core Web Vitals look good across all devices: only 10 visits measured INP, too few to be sure.', $r['highlights'][0]['text']);
+        $text = $this->text($r);
+        $this->assertStringContainsString('your visitors on all devices: passing, on few visits', $text);
+        $this->assertStringContainsString('All devices: only 10 visits measured INP, too few to be sure. No mobile visits measured INP.', $text);
+
+        $this->views($site, self::GOOD, 'desktop', 50);
+        $r = Report::build($site, $this->month());
+        $this->assertSame(['good', 'all'], [$r['assessment']['result'], $r['assessment']['device']]);
+        $this->assertStringContainsString('for real visitors on all devices, across the whole site. No mobile visits measured INP.', $this->text($r));
+
+        // Mobile that measured all three is judged on its own, however few visits; and when no device
+        // measured a metric, the verdict stays with mobile.
+        $row = fn (array $p75, int $n) => $p75 + ['views' => $n, 'lcp_n' => $n, 'inp_n' => isset($p75['inp']) ? $n : 0, 'cls_n' => $n];
+        $this->assertSame('mobile', Report::judge($row(self::GOOD, 1), $row(self::GOOD, 90))['device']);
+        $none = Report::judge($row(['lcp' => 1500, 'cls' => 0.02], 1), $row(['lcp' => 1500, 'cls' => 0.02], 90));
+        $this->assertSame(['mobile', 'none'], [$none['device'], $none['result']]);
+    }
+
     public function test_a_verdict_needs_fifty_visits_for_each_metric(): void
     {
         $site = $this->site();
@@ -188,7 +213,7 @@ class ReportVerdictTest extends TestCase
         $this->crux($site, $this->month().'-28', self::GOOD);
         $text = $this->text(Report::build($site, $this->month()));
         $this->assertStringContainsString('your visitors on mobile: passing, on few visits Core Web Vitals, Google’s mobile result: passed', $text);
-        $this->assertStringContainsString('With this little measured here, go by Google’s.', $text);
+        $this->assertStringContainsString('With this little measured here, go by Google’s result', $text);
         $this->assertStringNotContainsString('connected to PerfWatch', $text);
 
         $this->views($site, self::GOOD);
@@ -207,7 +232,7 @@ class ReportVerdictTest extends TestCase
         $this->assertSame('1 page view measured.', $r['highlights'][1]['text']);
         $text = $this->text($r);
         $this->assertMatchesRegularExpression('/\b1 ?page view measured/', $text);
-        $this->assertStringContainsString('No mobile visits. All devices: based on 1 visit, too few to be sure.', $text);
+        $this->assertStringContainsString('All devices: based on 1 visit, too few to be sure. No mobile visits measured.', $text);
         $this->assertStringNotContainsString('1 page views', $text);
 
         $this->views($site, self::GOOD, 'desktop', 1);
