@@ -2,6 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.3](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.3) - 2026-12-23
+
+- Changelog for 1.9.3
+- The monthly report's cover says whether its Core Web Vitals verdict is for mobile or all devices
+
 ## [1.9.2](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.2) - 2026-12-23
 
 - Changelog for 1.9.2
