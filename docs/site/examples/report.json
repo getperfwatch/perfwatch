@@ -7,7 +7,7 @@
     "month": "2026-12",
     "month_label": "December 2026 (so far)",
     "highlights": [
-      "Doesn’t yet pass Google’s Core Web Vitals assessment on mobile: LCP and INP and CLS need work.",
+      "Core Web Vitals not passed yet for real visitors on mobile: LCP, INP and CLS need work.",
       "The site answered 99.87% of uptime checks: 2 outages, 35 minutes in all."
     ],
     "core_web_vitals_mobile": {
@@ -16,6 +16,8 @@
         "inp": "poor",
         "cls": "needs_improvement"
       },
+      "cwv_assessment": "failed",
+      "device": "mobile",
       "passed": false,
       "known": true
     },

@@ -1193,16 +1193,21 @@ class Metrics
         return array_map('array_values', $out);
     }
 
-    /** Latest CrUX 28-day p75 for the origin, lab URLs and competitors. */
-    public function cruxLatest(): array
+    /**
+     * Latest CrUX 28-day p75 for the origin, lab URLs and competitors.
+     * With $within ([start, end) timestamps), only from 28-day periods that ended in that time.
+     */
+    public function cruxLatest(?array $within = null): array
     {
+        $ended = $within ? 'AND period_end BETWEEN {ended_from:Date} AND {ended_to:Date}' : '';
+        $range = $within ? ['ended_from' => gmdate('Y-m-d', $within[0]), 'ended_to' => gmdate('Y-m-d', $within[1] - 1)] : [];
         $rows = $this->ch->select("
             SELECT target, is_competitor, form_factor, metric,
                 argMax(p75, period_end) AS p75, argMax(good, period_end) AS good, max(period_end) AS period_end
             FROM crux FINAL
-            WHERE site_id = {site:UInt32} AND p75 IS NOT NULL
+            WHERE site_id = {site:UInt32} AND p75 IS NOT NULL $ended
             GROUP BY target, is_competitor, form_factor, metric
-        ", $this->p);
+        ", $this->p + $range);
 
         $out = [];
         foreach ($rows as $r) {

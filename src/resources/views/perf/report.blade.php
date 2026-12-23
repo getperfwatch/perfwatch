@@ -5,6 +5,14 @@
     $accent = preg_match('/^#[0-9a-f]{6}$/i', $b['accent'] ?? '') ? $b['accent'] : '#2563eb';
     $agency = trim($b['agency'] ?? '') ?: \App\Support\Brand::name();
     $ratingWord = ['good' => 'Good', 'ni' => 'Needs improvement', 'poor' => 'Poor', 'none' => 'No data'];
+    // The verdict in the report's own words, with its color and mark.
+    $verdict = [
+        'good' => ['Passed', C::GOOD, '✓', 'passed'],
+        'poor' => ['Not passed yet', C::POOR, '✕', 'not passed yet'],
+        'none' => ['Not enough data', C::MUTED, '–', 'not enough data'],
+    ][$r['assessment']['result']];
+    $onMobile = $r['assessment']['device'] === 'mobile';
+    $day = fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('j M Y');
     // $short drops "vs last month" for tight cards, which say it on a line of their own.
     $chg = function ($c, $lowerBetter = true, $short = false) {
         $vs = $short ? '' : ' vs last month';
@@ -182,7 +190,7 @@ th.r, td.r { text-align: right; }
         <div class="big"><b class="tnum">{{ Fmt::value('lcp', $r['metrics']['lcp']['p75']) }}</b>Largest Contentful Paint</div>
       @endif
       @if ($r['assessment']['known'])
-        <div class="assess"><span class="dot" style="background: {{ $r['assessment']['passed'] ? C::GOOD : C::POOR }}"></span>Core Web Vitals {{ $r['assessment']['passed'] ? 'passed' : 'not passed yet' }}</div>
+        <div class="assess"><span class="dot" style="background: {{ $verdict[1] }}"></span>Core Web Vitals {{ $verdict[3] }}</div>
       @endif
     </div>
     <div class="meta">
@@ -199,7 +207,7 @@ th.r, td.r { text-align: right; }
   <h2>How fast the site felt to real visitors</h2>
   <p class="lede">{{ trim($b['intro'] ?? '') ?: 'Measured in the browsers of real visitors on '.$r['site']['host'].', from '.$r['period'][0].' to '.$r['period'][1].'. Each figure is the 75th percentile: three in four visits were at least this fast, which is how Google judges a site.' }}</p>
 
-  <div class="grid g2" style="grid-template-columns: 1.35fr 1fr; margin-bottom: 6mm;">
+  <div class="grid g2" style="grid-template-columns: 1.35fr 1fr; margin-bottom: 5mm;">
     <div class="card">
       <h3>Highlights</h3>
       <div class="hl">
@@ -211,11 +219,11 @@ th.r, td.r { text-align: right; }
       </div>
     </div>
     <div class="card soft">
-      <h3>Google’s Core Web Vitals</h3>
+      <h3>Core Web Vitals</h3>
       @if ($r['assessment']['known'])
-        <div class="assessbox" style="margin: 2mm 0 4mm">
-          <div class="seal" style="background: {{ $r['assessment']['passed'] ? C::GOOD : C::POOR }}">{{ $r['assessment']['passed'] ? '✓' : '✕' }}</div>
-          <div><b style="font-size: 12pt">{{ $r['assessment']['passed'] ? 'Passed' : 'Not passed yet' }}</b><div class="muted small">on mobile, where most visits are slowest. Google uses this in search ranking.</div></div>
+        <div class="assessbox" style="margin: 1mm 0 3mm">
+          <div class="seal" style="background: {{ $verdict[1] }}">{{ $verdict[2] }}</div>
+          <div><b style="font-size: 12pt">{{ $verdict[0] }}</b><div class="muted small">{{ $onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. No mobile visits measured.' }}</div></div>
         </div>
         @foreach (['lcp', 'inp', 'cls'] as $k)
           <div class="cwvrow">
@@ -226,10 +234,17 @@ th.r, td.r { text-align: right; }
       @else
         <p class="muted">No visitor data for this month yet.</p>
       @endif
+      @if ($g = $r['googleResult'])
+        <div class="cwvrow">
+          <span>Google’s own mobile result <span class="muted">(28 days to {{ $day($g['period_end']) }})</span></span>
+          <span class="pill {{ $g['passed'] ? 'good' : 'poor' }}">{{ $g['passed'] ? 'Passed' : 'Not passed' }}</span>
+        </div>
+      @endif
+      <p class="muted" style="font-size: 7.5pt; margin-top: 2mm">In PageSpeed Insights, compare with Origin, not This URL. Google’s figures cover Chrome users over a rolling 28 days, so may differ slightly.</p>
     </div>
   </div>
 
-  <div class="grid g5" style="margin-bottom: 6mm">
+  <div class="grid g5" style="margin-bottom: 5mm">
     @foreach ($r['metrics'] as $k => $mt)
       <div class="card metric">
         <div class="label">{{ Fmt::LABELS[$k] }}</div>
@@ -416,11 +431,11 @@ th.r, td.r { text-align: right; }
   @include('perf.report-head', ['title' => 'Google data and releases'])
   <div class="eyebrow">Second opinions and changes</div>
   <h2>Google’s view, and what changed</h2>
-  <p class="lede">Google’s Chrome UX Report (CrUX) is what Google itself sees for this site over the last 28 days, from Chrome users who share statistics. It moves slowly but it’s the number search uses.</p>
+  <p class="lede">Google’s Chrome UX Report (CrUX) is what Google itself sees for this site over 28 days, from Chrome users who share statistics. It moves slowly but it’s the number search uses.</p>
   <div class="grid g2" style="margin-bottom: 6mm">
     @forelse (array_slice($r['crux'], 0, 2) as $c)
       <div class="card">
-        <h3 style="text-transform: capitalize">{{ strtolower($c['device']) === 'phone' ? 'Mobile' : ucfirst(strtolower($c['device'])) }} <span class="muted small" style="font-weight: 500">· 28 days to {{ \Illuminate\Support\Carbon::parse($c['period_end'])->format('j M') }}</span></h3>
+        <h3 style="text-transform: capitalize">{{ strtolower($c['device']) === 'phone' ? 'Mobile' : ucfirst(strtolower($c['device'])) }} <span class="muted small" style="font-weight: 500">· 28 days to {{ $day($c['period_end']) }}</span></h3>
         @foreach (['lcp', 'inp', 'cls', 'ttfb'] as $k)
           @if (isset($c[$k]))
             @php $rt = Fmt::rating($k, $c[$k]); $good = isset($c[$k.'_good']) ? (float) $c[$k.'_good'] * ($c[$k.'_good'] <= 1 ? 100 : 1) : null; @endphp
@@ -433,7 +448,7 @@ th.r, td.r { text-align: right; }
         @endforeach
       </div>
     @empty
-      <div class="card soft" style="grid-column: span 2"><p class="muted">Google has no CrUX data for this site yet, or the CrUX API key isn’t set up. Smaller sites often don’t have enough Chrome traffic for it.</p></div>
+      <div class="card soft" style="grid-column: span 2"><p class="muted">PerfWatch has no CrUX figures for this site from a 28-day period that ended in {{ $r['monthLabel'] }}. Smaller sites often don’t have enough Chrome traffic for it.</p></div>
     @endforelse
   </div>
 
@@ -656,7 +671,7 @@ th.r, td.r { text-align: right; }
       <div><b>CLS, Cumulative Layout Shift.</b> How much the page jumps about. Good is under 0.1.</div>
       <div><b>TTFB, Time to First Byte.</b> How long the server takes to start answering. Good is under 800 ms.</div>
       <div><b>75th percentile.</b> Three in four visits were at least this fast. Google uses the same measure.</div>
-      <div><b>Lab score.</b> Lighthouse’s 0–100 score from a controlled test. 90+ is good; it isn’t what visitors felt.</div>
+      <div><b>Lab score.</b> Lighthouse’s 0–100 score from a controlled test. 90+ is good. It isn’t what visitors felt, and isn’t part of the Core Web Vitals pass or fail.</div>
     </div>
   </div>
   @include('perf.report-foot', ['n' => $pageNo('fixes')])

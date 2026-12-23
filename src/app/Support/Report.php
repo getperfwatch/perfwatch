@@ -109,7 +109,12 @@ class Report
             ];
         }
 
-        $assess = self::assessment($devices['mobile']['now']['views'] ?? 0 ? $devices['mobile']['now'] : $summary);
+        // Mobile, as Google judges phones and desktops apart; every device only when there were no mobile views.
+        $mobile = ($devices['mobile']['now']['views'] ?? 0) > 0;
+        $assess = self::assessment($mobile ? $devices['mobile']['now'] : $summary, $mobile ? 'mobile' : 'all');
+        // The month's own CrUX figures: an old report must not show today's.
+        $crux = $m->cruxLatest([$from, $to]);
+        $originCrux = array_values(array_filter($crux, fn ($c) => ! $c['competitor'] && $c['target'] === $site->origin));
         try {
             $uptime = Uptime::period($site, $from, $to, $ch);
         } catch (\Throwable) {
@@ -141,8 +146,9 @@ class Report
             'pages' => $pages,
             'types' => $parts['types'],
             'lab' => $lab,
-            'crux' => array_values(array_filter($m->cruxLatest(), fn ($c) => ! $c['competitor'] && $c['target'] === $site->origin)),
-            'competitors' => array_values(array_filter($m->cruxLatest(), fn ($c) => $c['competitor'])),
+            'crux' => $originCrux,
+            'googleResult' => self::googleResult($originCrux),
+            'competitors' => array_values(array_filter($crux, fn ($c) => $c['competitor'])),
             'releases' => $releases,
             'notices' => self::notices($site, $from, $to),
             'checks' => self::checks($site, $from, $to),
@@ -205,20 +211,53 @@ class Report
         return is_array($figures) ? $figures : null;
     }
 
-    /** Google's Core Web Vitals assessment: all three p75s good. */
-    public static function assessment(array $row): array
+    /**
+     * The Core Web Vitals verdict from PerfWatch's own visitors: 'good' when all three p75s are good, 'none'
+     * when any has no measurements (as on the overview and in the weekly email), else 'poor'.
+     * $device says whose figures they are: 'mobile', or 'all' for every device.
+     */
+    public static function assessment(array $row, string $device = 'mobile'): array
     {
-        $out = ['passed' => true, 'metrics' => []];
+        $metrics = [];
         foreach (['lcp', 'inp', 'cls'] as $k) {
-            $r = Fmt::rating($k, $row[$k] ?? null);
-            $out['metrics'][$k] = $r;
-            if ($r !== 'good') {
-                $out['passed'] = false;
-            }
+            $metrics[$k] = ($row[$k.'_n'] ?? 1) ? Fmt::rating($k, $row[$k] ?? null) : 'none';
         }
-        $out['known'] = ($row['views'] ?? 0) > 0;
+        $passed = array_unique(array_values($metrics)) === ['good'];
 
-        return $out;
+        return [
+            'passed' => $passed,
+            'result' => in_array('none', $metrics, true) ? 'none' : ($passed ? 'good' : 'poor'),
+            'device' => $device,
+            'metrics' => $metrics,
+            'known' => ($row['views'] ?? 0) > 0,
+        ];
+    }
+
+    /**
+     * Google's own whole-site mobile verdict, from the site's CrUX rows, by Google's rule: LCP and CLS must both be
+     * there, and INP counts only when Google has enough of it. Null when Google can't assess the site.
+     */
+    public static function googleResult(array $crux): ?array
+    {
+        foreach ($crux as $c) {
+            if ($c['device'] !== 'mobile' || ! isset($c['lcp'], $c['cls'])) {
+                continue;
+            }
+            $ratings = array_map(fn ($k) => Fmt::rating($k, $c[$k] ?? null), ['lcp', 'cls', 'inp']);
+
+            return ['passed' => ! array_diff($ratings, ['good', 'none']), 'period_end' => $c['period_end']];
+        }
+
+        return null;
+    }
+
+    /** "LCP, INP and CLS". */
+    private static function labels(array $metrics): string
+    {
+        $names = array_map(fn ($k) => Fmt::LABELS[$k], $metrics);
+        $last = array_pop($names);
+
+        return $names ? implode(', ', $names).' and '.$last : (string) $last;
     }
 
     /**
@@ -483,9 +522,14 @@ class Report
     {
         $out = [];
         if ($assess['known']) {
-            $out[] = $assess['passed']
-                ? ['tone' => 'good', 'text' => 'Passes Google’s Core Web Vitals assessment on mobile: LCP, INP and CLS are all good for at least 75% of visits.']
-                : ['tone' => 'poor', 'text' => 'Doesn’t yet pass Google’s Core Web Vitals assessment on mobile: '.implode(' and ', array_map(fn ($k) => Fmt::LABELS[$k], array_keys(array_filter($assess['metrics'], fn ($r) => $r !== 'good')))).' '.(count(array_filter($assess['metrics'], fn ($r) => $r !== 'good')) === 1 ? 'needs' : 'need').' work.'];
+            $who = $assess['device'] === 'mobile' ? 'on mobile' : 'across all devices';
+            $rated = fn (array $ratings) => array_keys(array_filter($assess['metrics'], fn ($r) => in_array($r, $ratings, true)));
+            $work = $rated(['ni', 'poor']);
+            $out[] = match ($assess['result']) {
+                'good' => ['tone' => 'good', 'text' => "Core Web Vitals passed for real visitors $who: LCP, INP and CLS are all good for at least 75% of visits."],
+                'none' => ['tone' => 'neutral', 'text' => "Not enough data to judge Core Web Vitals $who: no visits measured ".self::labels($rated(['none'])).'.'],
+                default => ['tone' => 'poor', 'text' => "Core Web Vitals not passed yet for real visitors $who: ".self::labels($work).(count($work) === 1 ? ' needs' : ' need').' work.'],
+            };
         }
         $moves = [];
         foreach (['lcp', 'inp', 'cls'] as $k) {
