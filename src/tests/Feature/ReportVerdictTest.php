@@ -27,7 +27,7 @@ class ReportVerdictTest extends TestCase
         return now()->utc()->startOfMonth()->subMonths($back)->format('Y-m');
     }
 
-    private function views(Site $site, array $metrics, string $device = 'mobile', int $count = 20): void
+    private function views(Site $site, array $metrics, string $device = 'mobile', int $count = 50): void
     {
         $start = strtotime($this->month().'-10 12:00:00 UTC');
         $rows = [];
@@ -114,6 +114,53 @@ class ReportVerdictTest extends TestCase
         $this->assertStringContainsString('Core Web Vitals on all devices: passed', $text);
         $this->assertStringNotContainsString('for real visitors on mobile', $text);
         $this->assertSame('all', SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile']['device']);
+    }
+
+    public function test_a_verdict_needs_fifty_visits_for_each_metric(): void
+    {
+        $site = $this->site();
+        $this->views($site, self::GOOD, count: 49);
+        $r = Report::build($site, $this->month());
+
+        $this->assertSame(['none', false, true, ['lcp', 'inp', 'cls']], [$r['assessment']['result'], $r['assessment']['passed'], $r['assessment']['known'], $r['assessment']['few']]);
+        $this->assertSame(['tone' => 'neutral', 'text' => 'Not enough data to judge Core Web Vitals on mobile: fewer than 50 visits measured LCP, INP and CLS.'], $r['highlights'][0]);
+        $text = $this->text($r);
+        $this->assertStringContainsString('Core Web Vitals on mobile: not enough data', $text);
+        $this->assertStringContainsString('Fewer than 50 visits measured LCP, INP and CLS on mobile.', $text);
+        $this->assertStringNotContainsString('passed', strtolower(str_replace('Not passed', '', $text)));
+        $this->assertSame('not_enough_data', SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile']['cwv_assessment']);
+
+        $this->views($site, self::GOOD, count: 1); // the fiftieth
+        $this->assertSame('good', Report::build($site, $this->month())['assessment']['result']);
+    }
+
+    public function test_few_interactions_neither_pass_nor_fail_a_month(): void
+    {
+        $row = fn (array $p75, int $inpViews) => $p75 + ['views' => 500, 'lcp_n' => 500, 'inp_n' => $inpViews, 'cls_n' => 500];
+        $of = fn (array $p75, int $inpViews = 49) => array_intersect_key(Report::assessment($row($p75, $inpViews)), ['result' => 1, 'missed' => 1, 'few' => 1]);
+
+        $this->assertSame(['result' => 'none', 'missed' => [], 'few' => ['inp']], $of(self::GOOD));
+        $this->assertSame(['result' => 'none', 'missed' => [], 'few' => ['inp']], $of(['inp' => 900] + self::GOOD));
+        // A slow LCP on plenty of visits is a miss whatever INP says, and INP isn't blamed for it.
+        $this->assertSame(['result' => 'poor', 'missed' => ['lcp'], 'few' => []], $of(['lcp' => 5000, 'inp' => 900] + self::GOOD));
+        $this->assertSame(['result' => 'poor', 'missed' => ['lcp', 'inp'], 'few' => []], $of(['lcp' => 5000, 'inp' => 900] + self::GOOD, 50));
+        $this->assertSame(['result' => 'none', 'missed' => [], 'few' => []], $of(['inp' => null] + self::GOOD, 0));
+    }
+
+    public function test_one_page_view_is_singular(): void
+    {
+        $site = $this->site();
+        $this->views($site, self::GOOD, 'desktop', 1);
+        $r = Report::build($site, $this->month());
+
+        $this->assertSame('1 page view measured.', $r['highlights'][1]['text']);
+        $text = $this->text($r);
+        $this->assertMatchesRegularExpression('/\b1 ?page view measured/', $text);
+        $this->assertStringContainsString('Fewer than 50 visits measured LCP, INP and CLS. No mobile visits measured.', $text);
+        $this->assertStringNotContainsString('1 page views', $text);
+
+        $this->views($site, self::GOOD, 'desktop', 1);
+        $this->assertSame('2 page views measured, 100% of them with a good LCP.', Report::build($site, $this->month())['highlights'][1]['text']);
     }
 
     /** The lab worker's fonts have no tick or cross, so a typed one prints as an empty box in the PDF. */

@@ -13,7 +13,7 @@
     @php $a = \App\Mail\WeeklyDigest::assessment($s['summary']); @endphp
     <div style="background:#fff;border:1px solid #e4e4df;border-radius:10px;padding:18px 20px;margin-bottom:16px">
       <p style="margin:0 0 2px;font-size:17px;font-weight:700"><a href="{{ $s['url'] }}" style="color:#1d1d1b">{{ $s['site']->name }}</a></p>
-      <p style="margin:0 0 12px;color:#6f6f69">{{ number_format($s['summary']['est_views'] ?? $s['summary']['views'] ?? 0) }} page views</p>
+      <p style="margin:0 0 12px;color:#6f6f69">{{ \App\Support\Fmt::pageViews((int) ($s['summary']['est_views'] ?? $s['summary']['views'] ?? 0)) }}</p>
       <p style="margin:0 0 12px;padding:8px 12px;border-radius:8px;background:{{ $bg[$a === 'good' ? 'good' : ($a === 'poor' ? 'poor' : 'none')] }};font-weight:600">
         @if ($a === 'good') ✓ Passes Core Web Vitals @elseif ($a === 'poor') ✕ Fails Core Web Vitals @else Not enough data yet @endif
       </p>

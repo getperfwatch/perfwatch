@@ -435,6 +435,7 @@ function content(t: Thresholds): Group[] {
           linkLabel: "Client report",
           body: [
             "Pick a month to see a preview, then download it as a PDF. It covers real-visitor results against the month before, daily trends with releases, the busiest pages and page types, lab tests with screenshots and filmstrips, budgets, CrUX, releases and their verdicts, staging checks, experiments and flows, and the biggest fixes Lighthouse found. A page on clicks and scrolling is added if an admin turns that on in Site settings.",
+            "The Core Web Vitals verdict needs enough visits to mean something: a metric measured on fewer than 50 visits can’t pass or fail the site, so a quiet month says “Not enough data”.",
             "Admins set the agency name, accent colour, logo, contact line and introduction under Branding on the same page. Branding applies to every site’s report.",
             "The PDF is printed by the lab worker’s browser, so it may wait behind a lab test that’s already running, usually for less than a minute.",
             "To have it sent automatically, an admin adds addresses under Monthly report by email in Site settings. On the 1st of each month, from 07:00 UTC, last month’s PDF is emailed to each address separately. The first one goes out the month after it’s set up; “Send last month’s report now” sends one straight away to check it arrives. A report that can’t be printed is tried three times, then Site settings says what went wrong. It needs email set up in Settings.",

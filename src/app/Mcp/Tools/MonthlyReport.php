@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Support\Fmt;
 use App\Support\Report;
 use App\Support\ReportMail;
 use App\Support\SiteFigures;
@@ -46,7 +47,7 @@ class MonthlyReport extends PerfWatchTool
         $data = SiteFigures::report($site, $month, self::ROWS);
         $u = $data['uptime'];
 
-        $text = "{$site->name}, {$data['month_label']}: ".number_format($data['page_views']).' page views.'
+        $text = "{$site->name}, {$data['month_label']}: ".Fmt::pageViews($data['page_views']).'.'
             .($data['highlights'] ? "\n- ".implode("\n- ", $data['highlights']) : "\nNo real-visitor data for this month.")
             .($u ? "\nUptime: ".Uptime::pct($u['availability_pct']).' of checks answered.' : '');
 

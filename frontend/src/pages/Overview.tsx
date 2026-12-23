@@ -226,8 +226,8 @@ function Dashboard(props: Props) {
       title="Overview"
       intro={
         <>
-          <span title={v.title}>{v.text}</span> page views across {int(num(summary.pages))} pages,{" "}
-          {filters.label.toLowerCase()}.{" "}
+          <span title={v.title}>{v.text}</span> page {v.text === "1" ? "view" : "views"} across{" "}
+          {int(num(summary.pages))} {num(summary.pages) === 1 ? "page" : "pages"}, {filters.label.toLowerCase()}.{" "}
           <InfoTip label="How these numbers work">
             Every value is the 75th percentile (p75): three quarters of page views were this fast or faster. It's the
             same measure Google uses for Core Web Vitals, and it comes from your real visitors, not a test browser.

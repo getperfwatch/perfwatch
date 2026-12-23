@@ -2,6 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.5](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.5) - 2026-12-23
+
+- Changelog for 1.9.5
+- The monthly report needs 50 visits for each Core Web Vital before it gives a verdict, and one visit reads "1 page view"
+
 ## [1.9.4](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.4) - 2026-12-23
 
 - Changelog for 1.9.4

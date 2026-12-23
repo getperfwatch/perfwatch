@@ -39,7 +39,7 @@ class SiteOverview extends PerfWatchTool
                 .($x['change_pct'] !== null ? sprintf(', %+.0f%%', $x['change_pct']) : '');
         }
         $text = "{$site->name}, {$out['period']}: Core Web Vitals ".str_replace('_', ' ', $out['cwv_assessment']).'. '
-            .implode('; ', $parts).'. '.number_format($out['views']).' page views. '
+            .implode('; ', $parts).'. '.Fmt::pageViews((int) $out['views']).'. '
             .count($out['insights']).' insights, '.count($out['open_notices']).' open notices.';
 
         return $this->answer($text, $out);
