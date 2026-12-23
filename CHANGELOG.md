@@ -2,6 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.9](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.9) - 2026-12-23
+
+- Changelog for 1.9.9
+- The monthly report says when measuring began, if that was partway through the month (fixes #55)
+
 ## [1.9.8](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.8) - 2026-12-23
 
 - Changelog for 1.9.8
