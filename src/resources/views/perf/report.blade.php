@@ -185,7 +185,7 @@ th.r, td.r { text-align: right; }
     <div class="title">
       <div class="kicker">Website performance report</div>
       <h1>{{ $r['site']['name'] }}</h1>
-      <div class="sub">{{ $r['monthLabel'] }}{{ $r['partial'] ? ', to '.$r['period'][1] : '' }} · {{ $r['site']['host'] }}</div>
+      <div class="sub">{{ $r['monthLabel'] }}{{ $r['began'] ? ', from '.$r['began'] : ($r['partial'] ? ',' : '') }}{{ $r['partial'] ? ' to '.$r['period'][1] : '' }} · {{ $r['site']['host'] }}</div>
     </div>
     @if ($hero)
       <div class="shot"><img src="{{ $hero['screenshot'] }}" alt=""></div>
@@ -214,7 +214,7 @@ th.r, td.r { text-align: right; }
   @include('perf.report-head', ['title' => 'Summary'])
   <div class="eyebrow">The month at a glance</div>
   <h2>How fast the site felt to real visitors</h2>
-  <p class="lede">{{ trim($b['intro'] ?? '') ?: 'Measured in the browsers of real visitors on '.$r['site']['host'].', from '.$r['period'][0].' to '.$r['period'][1].'. Each figure is the 75th percentile: three in four visits were at least this fast, which is how Google judges a site.' }}</p>
+  <p class="lede">{{ trim($b['intro'] ?? '') ?: 'Measured in the browsers of real visitors on '.$r['site']['host'].', from '.$r['period'][0].($r['began'] ? ', when measuring began,' : '').' to '.$r['period'][1].'. Each figure is the 75th percentile: three in four visits were at least this fast, which is how Google judges a site.' }}</p>
 
   <div class="grid g2" style="grid-template-columns: 1.35fr 1fr; margin-bottom: 5mm;">
     <div class="card">

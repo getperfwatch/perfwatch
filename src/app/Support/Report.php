@@ -81,6 +81,28 @@ class Report
         return $to < Carbon::createFromTimestamp($from, 'UTC')->addMonth()->getTimestamp();
     }
 
+    /**
+     * The first day with page views, when that's after the 1st and the site had none before this month. Null for a
+     * site already being measured, however quiet its first days were. Page views are deleted after a while, so
+     * earlier months' saved figures count too.
+     */
+    private static function measuringBegan(Site $site, array $parts, int $from, ClickHouse $ch): ?Carbon
+    {
+        $first = collect($parts['trend'])->first(fn ($t) => (int) ($t['views'] ?? 0) > 0);
+        $day = $first ? Carbon::parse($first['t'], 'UTC')->startOfDay() : null;
+        if (! $day || $day->day === 1 || ($parts['previous']['views'] ?? 0) > 0) {
+            return null;
+        }
+        $saved = ReportMonth::where('site_id', $site->id)->where('month', '<', gmdate('Y-m', $from))->get()
+            ->contains(fn ($m) => ($m->figures['summary']['views'] ?? 0) > 0);
+        if ($saved || $ch->select('SELECT 1 AS found FROM pageviews WHERE site_id = {site:UInt32} AND started_at < toDateTime({from:UInt32}) LIMIT 1',
+            ['site' => $site->id, 'from' => $from])) {
+            return null;
+        }
+
+        return $day;
+    }
+
     private static function filters(int $from, int $to, array $active = []): Filters
     {
         $f = new Filters;
@@ -134,6 +156,7 @@ class Report
             $highlights = array_slice($highlights, 0, 6);
         }
         $months = self::months($site, 24);
+        $began = self::measuringBegan($site, $parts, $from, $ch);
 
         return [
             'site' => ['name' => $site->name, 'origin' => $site->origin, 'host' => $site->host()],
@@ -141,7 +164,9 @@ class Report
             'month' => $month,
             'monthLabel' => Carbon::createFromTimestamp($from, 'UTC')->format('F Y'),
             'partial' => self::isPartial($from, $to),
-            'period' => [Carbon::createFromTimestamp($from, 'UTC')->format('j M'), Carbon::createFromTimestamp($to - 1, 'UTC')->format('j M Y')],
+            // The day measuring began, when that was partway through this month: the figures don't cover the days before it.
+            'began' => $began?->format('j M'),
+            'period' => [($began ?? Carbon::createFromTimestamp($from, 'UTC'))->format('j M'), Carbon::createFromTimestamp($to - 1, 'UTC')->format('j M Y')],
             'generated' => now()->utc()->format('j F Y'),
             'summary' => $summary,
             'previous' => $previous,

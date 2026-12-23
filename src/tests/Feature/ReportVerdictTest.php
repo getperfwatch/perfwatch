@@ -27,9 +27,9 @@ class ReportVerdictTest extends TestCase
         return now()->utc()->startOfMonth()->subMonths($back)->format('Y-m');
     }
 
-    private function views(Site $site, array $metrics, string $device = 'mobile', int $count = 50): void
+    private function views(Site $site, array $metrics, string $device = 'mobile', int $count = 50, ?string $day = null): void
     {
-        $start = strtotime($this->month().'-10 12:00:00 UTC');
+        $start = strtotime(($day ?? $this->month().'-10').' 12:00:00 UTC');
         $rows = [];
         for ($i = 0; $i < $count; $i++) {
             $ms = ($start + $i * 60) * 1000;
@@ -247,6 +247,52 @@ class ReportVerdictTest extends TestCase
         preg_match_all('/<rect x=[^>]+>/', \App\Support\ReportCharts::split(40, 25, 35, 200, 6), $bars);
         $this->assertCount(3, $bars[0]);
         $this->assertStringContainsString(implode('', $bars[0]), view('perf.report', ['r' => $r])->render());
+    }
+
+    /** Issue 55: the figures don't cover the days before measuring began. */
+    public function test_the_first_report_starts_on_the_day_measuring_began(): void
+    {
+        $site = $this->site();
+        $this->views($site, self::GOOD);
+        $r = Report::build($site, $this->month());
+        $short = \Illuminate\Support\Carbon::parse($this->month().'-10')->format('j M');
+        $this->assertSame($short, $r['began']);
+        $text = $this->text($r);
+        $this->assertStringContainsString("from $short, when measuring began, to {$r['period'][1]}.", $text);
+        $this->assertStringContainsString("{$r['monthLabel']}, from $short · ".self::HOST, $text);
+
+        // The same in a month that isn't over.
+        $text = $this->text(['partial' => true] + $r);
+        $this->assertStringContainsString("{$r['monthLabel']}, from $short to {$r['period'][1]} · ".self::HOST, $text);
+    }
+
+    public function test_a_site_already_measured_keeps_the_whole_month(): void
+    {
+        $whole = function (Site $site) {
+            $r = Report::build($site, $this->month());
+            $this->assertNull($r['began']);
+            $this->assertStringStartsWith('1 ', $r['period'][0]);
+            $text = $this->text($r);
+            $this->assertStringNotContainsString('when measuring began', $text);
+            $this->assertStringContainsString("{$r['monthLabel']} · ".self::HOST, $text);
+        };
+
+        // Visits long before, then nothing until the 10th, the month before included.
+        $site = $this->site();
+        $this->views($site, self::GOOD);
+        $this->views($site, self::GOOD, day: $this->month(3).'-05');
+        $whole($site);
+
+        // Those page views were deleted: the saved figures still know.
+        $saved = $this->site();
+        $this->views($saved, self::GOOD);
+        \App\Models\ReportMonth::create(['site_id' => $saved->id, 'month' => $this->month(3), 'figures' => ['summary' => ['views' => 50]]]);
+        $whole($saved);
+
+        // Measuring began on the 1st.
+        $first = $this->site();
+        $this->views($first, self::GOOD, day: $this->month().'-01');
+        $whole($first);
     }
 
     public function test_one_page_view_is_singular(): void
