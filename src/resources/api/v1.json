@@ -4247,7 +4247,7 @@
               },
               "cwv_assessment": {
                 "type": "string",
-                "description": "Passed when LCP, INP and CLS are all good at the 75th percentile, from real visitors across the whole site. Not enough data when any of the three wasn't measured.",
+                "description": "Passed when LCP, INP and CLS are all good at the 75th percentile, from real visitors across the whole site. Not enough data when any of the three wasn't measured, or when fewer than 50 visits measured one of them, unless another missed on 50 or more (from version 1.9.5).",
                 "enum": [
                   "passed",
                   "failed",

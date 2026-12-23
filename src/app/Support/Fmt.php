@@ -52,6 +52,12 @@ class Fmt
         return '<span title="Estimated from a sample: '.number_format($views).' collected">~'.number_format($est).'</span>';
     }
 
+    /** "1 page view", "1,234 page views". */
+    public static function pageViews(int $n): string
+    {
+        return number_format($n).($n === 1 ? ' page view' : ' page views');
+    }
+
     public static function delta(array $now, array $before, string $m): ?float
     {
         $n = (int) ($now[$m.'_n'] ?? 0);

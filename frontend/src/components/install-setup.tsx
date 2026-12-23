@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Code, CopyBlock, Hint } from "@/components/kit";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { int, num } from "@/lib/fmt";
+import { int, num, pageViews } from "@/lib/fmt";
 import { cn } from "@/lib/utils";
 
 /** Shared by the install page and a new site's Overview: live status, the snippet and per-platform steps. */
@@ -63,8 +63,8 @@ export function InstallStatus({ status, host, className }: { status: Status; hos
       <div>
         {receiving ? (
           <>
-            <strong>Receiving data.</strong> {int(num(status.views_24h))} page views from {int(num(status.pages_24h))}{" "}
-            pages in the last 24 hours.
+            <strong>Receiving data.</strong> {pageViews(num(status.views_24h))} from {int(num(status.pages_24h))}{" "}
+            {num(status.pages_24h) === 1 ? "page" : "pages"} in the last 24 hours.
             {status.last_seen && ` Last one ${status.ago ?? ago(status.last_seen)}.`}
           </>
         ) : (

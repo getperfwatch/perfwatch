@@ -76,6 +76,9 @@ export function delta(now: Row, before: Row, m: string): number | null {
   return ((a - b) / b) * 100;
 }
 
+/** "1 page view", "1,234 page views". */
+export const pageViews = (n: number) => `${int(n)} page ${Math.round(n) === 1 ? "view" : "views"}`;
+
 /** Views, or "~estimate" when the site samples. */
 export function views(row: Row): { text: string; title?: string } {
   const v = num(row.views);

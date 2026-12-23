@@ -189,7 +189,7 @@ th.r, td.r { text-align: right; }
     @endif
     <div class="verdict">
       @if ($hasRum)
-        <div class="big"><b class="tnum">{{ number_format((int) ($r['summary']['est_views'] ?? $r['summary']['views'])) }}</b>page views measured</div>
+        <div class="big"><b class="tnum">{{ number_format((int) ($r['summary']['est_views'] ?? $r['summary']['views'])) }}</b>{{ (int) ($r['summary']['est_views'] ?? $r['summary']['views']) === 1 ? 'page view' : 'page views' }} measured</div>
         <div class="big"><b class="tnum">{{ Fmt::value('lcp', $r['metrics']['lcp']['p75']) }}</b>Largest Contentful Paint, all devices</div>
       @endif
       @if ($r['assessment']['known'])
@@ -226,7 +226,7 @@ th.r, td.r { text-align: right; }
       @if ($r['assessment']['known'])
         <div class="assessbox" style="margin: 1mm 0 3mm">
           <div class="seal" style="background: {{ $verdict[1] }}">{!! $verdict[2] !!}</div>
-          <div><b style="font-size: 12pt">{{ $verdict[0] }}</b><div class="muted small">{{ $onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. No mobile visits measured.' }}</div></div>
+          <div><b style="font-size: 12pt">{{ $verdict[0] }}</b><div class="muted small">{{ $r['assessment']['few'] ? ucfirst(\App\Support\Report::fewVisits($r['assessment'])).($onMobile ? ' on mobile.' : '. No mobile visits measured.') : ($onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. No mobile visits measured.') }}</div></div>
         </div>
         @foreach (['lcp', 'inp', 'cls'] as $k)
           <div class="cwvrow">

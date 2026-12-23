@@ -35,6 +35,7 @@ import {
   split,
   value,
   type Thresholds,
+  pageViews,
 } from "@/lib/fmt";
 import { Lightbulb } from "lucide-react";
 import { metricPath, withFilters } from "@/lib/filters";
@@ -210,7 +211,7 @@ function Headline({
             <span>
               <span className="text-poor">{SHAPE.poor}</span> {Math.round(s.poor)}% poor
             </span>
-            <span>{int(s.n)} page views measured</span>
+            <span>{pageViews(s.n)} measured</span>
             {isLow(s.n) && <LowSample n={s.n} />}
           </div>
         </div>

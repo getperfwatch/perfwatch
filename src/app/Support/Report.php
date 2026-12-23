@@ -29,6 +29,9 @@ class Report
      */
     public const PAGE_MIN_VIEWS = 10;
 
+    /** Visits that must have measured a Core Web Vital before it counts in the verdict: the dashboard's "low sample" line (LOW_SAMPLE in fmt.ts). */
+    public const CWV_MIN_VISITS = 50;
+
     /** Days heat rows are kept (the TTL in init.sql). */
     private const HEAT_DAYS = 90;
 
@@ -213,20 +216,35 @@ class Report
 
     /**
      * The Core Web Vitals verdict from PerfWatch's own visitors: 'good' when all three p75s are good, 'none'
-     * when any has no measurements (as on the overview and in the weekly email), else 'poor'.
+     * when any has no measurements (as on the overview and in the weekly email), else 'poor'. A metric measured
+     * on fewer than CWV_MIN_VISITS visits can't pass or fail a site: a miss on enough visits still means 'poor',
+     * otherwise the result is 'none', with the thin metrics in 'few'.
      * $device says whose figures they are: 'mobile', or 'all' for every device.
      */
     public static function assessment(array $row, string $device = 'mobile'): array
     {
-        $metrics = [];
+        $metrics = $few = [];
         foreach (['lcp', 'inp', 'cls'] as $k) {
             $metrics[$k] = ($row[$k.'_n'] ?? 1) ? Fmt::rating($k, $row[$k] ?? null) : 'none';
+            if (isset($row[$k.'_n']) && $row[$k.'_n'] < self::CWV_MIN_VISITS) {
+                $few[] = $k;
+            }
         }
-        $passed = array_unique(array_values($metrics)) === ['good'];
+        $missed = array_values(array_diff(array_keys(array_diff($metrics, ['good'])), $few));
+        $result = match (true) {
+            in_array('none', $metrics, true) => 'none',
+            $missed !== [] => 'poor',
+            $few !== [] => 'none',
+            default => 'good',
+        };
 
         return [
-            'passed' => $passed,
-            'result' => in_array('none', $metrics, true) ? 'none' : ($passed ? 'good' : 'poor'),
+            'passed' => $result === 'good',
+            'result' => $result,
+            // What needs work, when the result is 'poor'.
+            'missed' => $result === 'poor' ? $missed : [],
+            // Why there's no verdict, when every metric was measured but some on too few visits.
+            'few' => $result === 'none' && ! in_array('none', $metrics, true) ? $few : [],
             'device' => $device,
             'metrics' => $metrics,
             'known' => ($row['views'] ?? 0) > 0,
@@ -249,6 +267,12 @@ class Report
         }
 
         return null;
+    }
+
+    /** "fewer than 50 visits measured INP". */
+    public static function fewVisits(array $assess): string
+    {
+        return 'fewer than '.self::CWV_MIN_VISITS.' visits measured '.self::labels($assess['few']);
     }
 
     /** "LCP, INP and CLS". */
@@ -524,10 +548,11 @@ class Report
         if ($assess['known']) {
             $who = $assess['device'] === 'mobile' ? 'on mobile' : 'across all devices';
             $rated = fn (array $ratings) => array_keys(array_filter($assess['metrics'], fn ($r) => in_array($r, $ratings, true)));
-            $work = $rated(['ni', 'poor']);
+            $work = $assess['missed'];
             $out[] = match ($assess['result']) {
                 'good' => ['tone' => 'good', 'text' => "Core Web Vitals passed for real visitors $who: LCP, INP and CLS are all good for at least 75% of visits."],
-                'none' => ['tone' => 'neutral', 'text' => "Not enough data to judge Core Web Vitals $who: no visits measured ".self::labels($rated(['none'])).'.'],
+                'none' => ['tone' => 'neutral', 'text' => "Not enough data to judge Core Web Vitals $who: "
+                    .($assess['few'] ? self::fewVisits($assess) : 'no visits measured '.self::labels($rated(['none']))).'.'],
                 default => ['tone' => 'poor', 'text' => "Core Web Vitals not passed yet for real visitors $who: ".self::labels($work).(count($work) === 1 ? ' needs' : ' need').' work.'],
             };
         }
@@ -548,7 +573,7 @@ class Report
         $views = (int) ($now['est_views'] ?? $now['views'] ?? 0);
         if ($views > 0) {
             $good = $metrics['lcp']['split']['n'] ? round($metrics['lcp']['split']['good']) : null;
-            $out[] = ['tone' => 'neutral', 'text' => number_format($views).' page views measured'.($good !== null ? ", $good% of them with a good LCP" : '').'.'];
+            $out[] = ['tone' => 'neutral', 'text' => Fmt::pageViews($views).' measured'.($good !== null && $views > 1 ? ", $good% of them with a good LCP" : '').'.'];
         }
         if ($releases) {
             $worse = count(array_filter($releases, fn ($r) => $r['verdict'] === 'worse'));

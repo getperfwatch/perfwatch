@@ -12,7 +12,7 @@ import { AppLink } from "@/components/app-link";
 import { ChartContainer, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LABELS, int, isLow, maybe, num, rating, value, type Thresholds } from "@/lib/fmt";
+import { LABELS, int, isLow, maybe, num, pageViews, rating, value, type Thresholds } from "@/lib/fmt";
 import type { Marker, Rating, Row, SharedProps, ShellProps } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BudgetChips, type BudgetCheck } from "@/components/lab-kit";
@@ -360,7 +360,7 @@ function LabCard({
                     <TableCell className="text-right text-muted-foreground">–</TableCell>
                     <TableCell className="text-right">{pill("inp", f?.inp)}</TableCell>
                     <TableCell className="text-right text-xs whitespace-nowrap text-muted-foreground">
-                      {f ? `${int(num(f.views))} page views` : "no visits yet"}
+                      {f ? pageViews(num(f.views)) : "no visits yet"}
                       {fewVisits && <LowSample n={num(f!.views)} className="ml-1.5" />}
                     </TableCell>
                   </TableRow>
