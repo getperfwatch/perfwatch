@@ -2,6 +2,12 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.2](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.2) - 2026-12-23
+
+- Changelog for 1.9.2
+- The monthly report explains its Core Web Vitals verdict, shows Google's own result beside it, and no longer counts missing data as a failure
+- README points to the Laravel package
+
 ## [1.9.1](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.1) - 2026-12-22
 
 - Changelog for 1.9.1

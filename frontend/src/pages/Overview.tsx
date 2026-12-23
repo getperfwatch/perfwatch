@@ -259,7 +259,10 @@ function Dashboard(props: Props) {
           </span>
           <InfoTip label="How the assessment works">
             A site passes when LCP, INP and CLS are all rated good, which means at least 75% of page views were good for
-            each. FCP and TTFB don't count towards it, but they often explain a slow LCP.
+            each. FCP and TTFB don't count towards it, but they often explain a slow LCP. The verdict covers the whole
+            site, or whatever you've filtered to. To compare it with PageSpeed Insights, select Origin there rather than
+            This URL, and compare the same device. Google's figures may still differ slightly: they cover Chrome users
+            over a rolling 28 days.
             {lowVerdict && " There are too few page views to rely on this yet, so it could easily change."}
           </InfoTip>
         </div>

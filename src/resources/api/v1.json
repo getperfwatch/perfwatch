@@ -4245,8 +4245,26 @@
                   "cls"
                 ]
               },
+              "cwv_assessment": {
+                "type": "string",
+                "description": "Passed when LCP, INP and CLS are all good at the 75th percentile, from real visitors across the whole site. Not enough data when any of the three wasn't measured.",
+                "enum": [
+                  "passed",
+                  "failed",
+                  "not_enough_data"
+                ]
+              },
+              "device": {
+                "type": "string",
+                "description": "Whose figures these are: mobile, or all (every device) when the month had no mobile page views.",
+                "enum": [
+                  "mobile",
+                  "all"
+                ]
+              },
               "passed": {
-                "type": "boolean"
+                "type": "boolean",
+                "description": "Also false when there isn't enough data: see cwv_assessment."
               },
               "known": {
                 "type": "boolean",
@@ -4255,6 +4273,8 @@
             },
             "required": [
               "metrics",
+              "cwv_assessment",
+              "device",
               "passed",
               "known"
             ]
