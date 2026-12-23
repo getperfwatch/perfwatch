@@ -2,6 +2,11 @@
 
 What changed in each PerfWatch release, newest first. Written by `deploy/changelog.sh` from the git history.
 
+## [1.9.4](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.4) - 2026-12-23
+
+- Changelog for 1.9.4
+- The monthly report's PDF prints its ticks and crosses, has no dark box on the cover, and keeps lab tests clear of the footer
+
 ## [1.9.3](https://github.com/getperfwatch/perfwatch/releases/tag/v1.9.3) - 2026-12-23
 
 - Changelog for 1.9.3

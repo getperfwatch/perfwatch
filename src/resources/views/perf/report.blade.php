@@ -5,10 +5,12 @@
     $accent = preg_match('/^#[0-9a-f]{6}$/i', $b['accent'] ?? '') ? $b['accent'] : '#2563eb';
     $agency = trim($b['agency'] ?? '') ?: \App\Support\Brand::name();
     $ratingWord = ['good' => 'Good', 'ni' => 'Needs improvement', 'poor' => 'Poor', 'none' => 'No data'];
+    // Ticks and crosses are drawn, not typed: the lab worker that prints the PDF has no font with them.
+    $mark = fn (string $kind) => '<svg class="mark" viewBox="0 0 16 16" aria-hidden="true"><path d="'.($kind === 'tick' ? 'M3 8.5l3.4 3.4L13 4.6' : 'M4 4l8 8M12 4l-8 8').'"/></svg>';
     // The verdict in the report's own words, with its color and mark.
     $verdict = [
-        'good' => ['Passed', C::GOOD, '✓', 'passed'],
-        'poor' => ['Not passed yet', C::POOR, '✕', 'not passed yet'],
+        'good' => ['Passed', C::GOOD, $mark('tick'), 'passed'],
+        'poor' => ['Not passed yet', C::POOR, $mark('cross'), 'not passed yet'],
         'none' => ['Not enough data', C::MUTED, '–', 'not enough data'],
     ][$r['assessment']['result']];
     $onMobile = $r['assessment']['device'] === 'mobile';
@@ -23,7 +25,7 @@
     };
     // Pack lab cards onto pages by estimated height (mm), so budgets or a long legend never push one into the footer.
     $labHeight = function ($l) {
-        $content = 42 + ($l['types'] ? 14 : 0) + ($l['frames'] ? 27 : 0) + ($l['budgets'] ? 3 + 5.5 * (int) ceil(count($l['budgets']) / 3) : 0);
+        $content = 42 + ($l['types'] ? 20 : 0) + ($l['frames'] ? 27 : 0) + ($l['budgets'] ? 3 + 5.5 * (int) ceil(count($l['budgets']) / 3) : 0);
         $shot = $l['screenshot'] ? ($l['device'] === 'desktop' ? 30 : 86) : 20;
         return max($content, $shot) + 9 + 4;
     };
@@ -122,7 +124,7 @@ th.r, td.r { text-align: right; }
 .cover .kicker { text-transform: uppercase; letter-spacing: .2em; font-size: 8pt; font-weight: 600; color: rgba(255,255,255,.7); margin-bottom: 5mm; }
 .cover h1 { font-size: 40pt; }
 .cover .sub { margin-top: 4mm; font-size: 13pt; color: rgba(255,255,255,.75); }
-.cover .shot { position: absolute; right: 18mm; top: 110mm; width: 52mm; max-height: 106mm; border-radius: 6mm; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); border: 2mm solid #1c1c22; background: #1c1c22; }
+.cover .shot { position: absolute; right: 18mm; top: 110mm; width: 52mm; max-height: 106mm; border-radius: 6mm; overflow: hidden; border: 2mm solid #1c1c22; background: #1c1c22; }
 .cover .shot img { width: 100%; display: block; border-radius: 4mm; }
 .cover .verdict { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6mm 9mm; align-items: flex-end; max-width: 112mm; }
 .cover .verdict .assess { flex-basis: auto; }
@@ -132,6 +134,7 @@ th.r, td.r { text-align: right; }
 .cover .meta { margin-top: 10mm; padding-top: 5mm; border-top: 0.6pt solid rgba(255,255,255,.18); display: flex; justify-content: space-between; font-size: 8pt; color: rgba(255,255,255,.6); }
 
 /* Summary */
+.mark { width: 1em; height: 1em; vertical-align: -.12em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hl { display: grid; gap: 2.5mm; }
 .hl div { display: flex; gap: 3mm; align-items: flex-start; font-size: 10pt; }
 .hl i { flex: none; width: 5mm; height: 5mm; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 7pt; font-weight: 700; color: #fff; margin-top: .3mm; }
@@ -212,7 +215,7 @@ th.r, td.r { text-align: right; }
       <h3>Highlights</h3>
       <div class="hl">
         @forelse ($r['highlights'] as $h)
-          <div class="{{ $h['tone'] }}"><i>{{ $h['tone'] === 'good' ? '✓' : ($h['tone'] === 'poor' ? '!' : '•') }}</i><span>{{ $h['text'] }}</span></div>
+          <div class="{{ $h['tone'] }}"><i>{!! $h['tone'] === 'good' ? $mark('tick') : ($h['tone'] === 'poor' ? '!' : '•') !!}</i><span>{{ $h['text'] }}</span></div>
         @empty
           <div class="neutral"><i>•</i><span>Not enough data this month for highlights yet.</span></div>
         @endforelse
@@ -222,7 +225,7 @@ th.r, td.r { text-align: right; }
       <h3>Core Web Vitals</h3>
       @if ($r['assessment']['known'])
         <div class="assessbox" style="margin: 1mm 0 3mm">
-          <div class="seal" style="background: {{ $verdict[1] }}">{{ $verdict[2] }}</div>
+          <div class="seal" style="background: {{ $verdict[1] }}">{!! $verdict[2] !!}</div>
           <div><b style="font-size: 12pt">{{ $verdict[0] }}</b><div class="muted small">{{ $onMobile ? 'for real visitors on mobile, across the whole site.' : 'for real visitors on all devices, across the whole site. No mobile visits measured.' }}</div></div>
         </div>
         @foreach (['lcp', 'inp', 'cls'] as $k)
@@ -415,7 +418,7 @@ th.r, td.r { text-align: right; }
         @if ($l['budgets'])
           <div class="chips">
             @foreach ($l['budgets'] as $bc)
-              <span class="pill {{ $bc['pass'] === false ? 'poor' : ($bc['pass'] ? 'good' : 'none') }}">{{ $bc['pass'] === false ? '✕' : ($bc['pass'] ? '✓' : '') }} {{ $bc['text'] }}</span>
+              <span class="pill {{ $bc['pass'] === false ? 'poor' : ($bc['pass'] ? 'good' : 'none') }}">{!! $bc['pass'] === false ? $mark('cross') : ($bc['pass'] ? $mark('tick') : '') !!} {{ $bc['text'] }}</span>
             @endforeach
           </div>
         @endif
@@ -464,7 +467,7 @@ th.r, td.r { text-align: right; }
             <td class="path" style="font-weight:600">{{ $rel['release'] }}</td>
             <td class="muted">{{ $rel['when'] }}</td>
             <td><span class="pill {{ $vw[0] }}">{{ $vw[1] }}</span></td>
-            <td class="small {{ $rel['reviewed'] ? '' : 'muted' }}">{{ $rel['reviewed'] ? '✓ '.($rel['note'] ?: 'Reviewed') : 'Not yet' }}</td>
+            <td class="small {{ $rel['reviewed'] ? '' : 'muted' }}">@if ($rel['reviewed']){!! $mark('tick') !!} {{ $rel['note'] ?: 'Reviewed' }}@else Not yet @endif</td>
           </tr>
         @endforeach
         </tbody>

@@ -116,6 +116,43 @@ class ReportVerdictTest extends TestCase
         $this->assertSame('all', SiteFigures::report($site, $this->month(), 5)['core_web_vitals_mobile']['device']);
     }
 
+    /** The lab worker's fonts have no tick or cross, so a typed one prints as an empty box in the PDF. */
+    public function test_ticks_and_crosses_are_drawn_not_typed(): void
+    {
+        $site = $this->site();
+        $this->views($site, self::GOOD);
+        $r = Report::build($site, $this->month());
+        $this->assertSame('good', $r['highlights'][0]['tone']);
+        $r['releases'] = [['release' => 'v1', 'when' => '1 Nov', 'verdict' => 'same', 'reviewed' => true, 'note' => 'Fine <b>now</b>'] + ($r['releases'][0] ?? [])];
+        $tick = 'M3 8.5l3.4 3.4L13 4.6';
+        $cross = 'M4 4l8 8M12 4l-8 8';
+
+        foreach (['good' => $tick, 'poor' => $cross] as $result => $path) {
+            $r['assessment']['result'] = $result;
+            $html = view('perf.report', ['r' => $r])->render();
+            $this->assertMatchesRegularExpression('#<div class="seal"[^>]*><svg class="mark"[^>]*><path d="'.preg_quote($path, '#').'"/></svg></div>#', $html);
+            $this->assertMatchesRegularExpression('#<div class="good"><i><svg class="mark"#', $html);
+            $this->assertMatchesRegularExpression('#</svg> Fine &lt;b&gt;now&lt;/b&gt;#', $html); // the note stays escaped
+            $this->assertDoesNotMatchRegularExpression('/[\x{2600}-\x{27BF}]/u', $html); // no symbols the fonts lack
+        }
+    }
+
+    /** Two full phone cards just fit under the first lab page's heading; a budget row on one must move the next to a new page. */
+    public function test_lab_cards_with_budgets_stay_clear_of_the_footer(): void
+    {
+        $r = Report::build($this->demoSite(), now()->utc()->format('Y-m'));
+        $cards = function (array $r): array {
+            $pages = explode('<section class="page', view('perf.report', ['r' => $r])->render());
+
+            return array_values(array_filter(array_map(fn ($p) => substr_count($p, '<div class="labcard">'), $pages)));
+        };
+        $r['lab'] = array_map(fn ($l) => ['budgets' => []] + $l, $r['lab']);
+        $this->assertSame([2, 2], $cards($r));
+
+        $r['lab'][0]['budgets'] = [['pass' => false, 'text' => 'JavaScript 596 KB, limit 500 KB']];
+        $this->assertSame([1, 2, 1], $cards($r));
+    }
+
     public function test_googles_figures_come_from_the_reports_own_month(): void
     {
         $site = $this->site();
