@@ -129,10 +129,10 @@ th.r, td.r { text-align: right; }
 .cover .shot { position: absolute; right: 18mm; top: 110mm; width: 52mm; max-height: 106mm; border-radius: 6mm; overflow: hidden; border: 2mm solid #1c1c22; background: #1c1c22; }
 .cover .shot img { width: 100%; display: block; border-radius: 4mm; }
 .cover .verdict { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6mm 9mm; align-items: flex-end; max-width: 112mm; }
-.cover .verdict .assess { flex-basis: auto; }
+.cover .assess + .assess { margin-top: -3.5mm; }
 .cover .big { font-size: 9pt; color: rgba(255,255,255,.65); }
 .cover .big b { display: block; font-size: 26pt; color: #fff; letter-spacing: -0.02em; font-weight: 700; line-height: 1.1; }
-.cover .assess { display: inline-flex; align-items: center; gap: 2mm; padding: 2mm 4mm; border-radius: 10mm; font-weight: 650; font-size: 9pt; background: rgba(255,255,255,.1); border: 0.6pt solid rgba(255,255,255,.2); }
+.cover .assess { flex: 0 0 100%; display: flex; align-items: baseline; gap: 2mm; font-weight: 650; font-size: 9.5pt; }
 .cover .meta { margin-top: 10mm; padding-top: 5mm; border-top: 0.6pt solid rgba(255,255,255,.18); display: flex; justify-content: space-between; font-size: 8pt; color: rgba(255,255,255,.6); }
 
 /* Summary */
@@ -192,14 +192,14 @@ th.r, td.r { text-align: right; }
     @endif
     <div class="verdict">
       @if ($hasRum)
-        <div class="big"><b class="tnum">{{ number_format((int) ($r['summary']['est_views'] ?? $r['summary']['views'])) }}</b>{{ (int) ($r['summary']['est_views'] ?? $r['summary']['views']) === 1 ? 'page view' : 'page views' }} measured</div>
-        <div class="big"><b class="tnum">{{ Fmt::value('lcp', $r['metrics']['lcp']['p75']) }}</b>Largest Contentful Paint, all devices</div>
+        <div class="big"><b class="tnum">{{ number_format((int) ($r['summary']['est_views'] ?? $r['summary']['views'])) }}</b>{{ (int) ($r['summary']['est_views'] ?? $r['summary']['views']) === 1 ? 'page view' : 'page views' }} measured, all devices</div>
+        <div class="big"><b class="tnum">{{ Fmt::value('lcp', $onMobile ? $r['devices']['mobile']['now']['lcp'] ?? null : $r['metrics']['lcp']['p75']) }}</b>to load the main content{{ $onMobile ? ' on mobile' : '' }}, target 2.5 s</div>
       @endif
       @if ($r['assessment']['known'])
-        <div class="assess"><span class="dot" style="background: {{ $verdict['color'] }}"></span>Core Web Vitals, your visitors on {{ $onMobile ? 'mobile' : 'all devices' }}: {{ lcfirst($verdict['text']) }}</div>
+        <div class="assess"><span class="dot" style="background: {{ $verdict['color'] }}"></span>Core Web Vitals on {{ $onMobile ? 'mobile' : 'all devices' }}: {{ lcfirst($verdict['text']) }}{{ \App\Support\Report::needsWork($a) }}</div>
       @endif
       @if ($g = $r['googleResult'])
-        <div class="assess"><span class="dot" style="background: {{ $g['passed'] ? C::GOOD : C::POOR }}"></span>Core Web Vitals, Google’s mobile result: {{ $g['passed'] ? 'passed' : 'not passed' }}</div>
+        <div class="assess"><span class="dot" style="background: {{ $g['passed'] ? C::GOOD : C::POOR }}"></span>Google’s own mobile result{{ $lean === 'none' ? '' : ($g['passed'] === ($lean === 'good') ? ' agrees' : ' differs') }}: {{ $g['passed'] ? 'passed' : 'not passed' }}</div>
       @endif
     </div>
     <div class="meta">
@@ -256,7 +256,7 @@ th.r, td.r { text-align: right; }
   <div class="grid g5" style="margin-bottom: 5mm">
     @foreach ($r['metrics'] as $k => $mt)
       <div class="card metric">
-        <div class="label">{{ Fmt::LABELS[$k] }}</div>
+        <div class="label">{{ Fmt::LABELS[$k] }}<span class="muted" style="font-weight: 500; letter-spacing: 0; text-transform: none">, all devices</span></div>
         <div class="v tnum {{ $mt['rating'] }}-t">{{ Fmt::value($k, $mt['p75']) }}</div>
         <span class="pill {{ $mt['rating'] }}">{{ $ratingWord[$mt['rating']] }}</span>
         <div class="bar">{!! C::split($mt['split']['good'], $mt['split']['ni'], $mt['split']['poor']) !!}</div>
@@ -447,10 +447,14 @@ th.r, td.r { text-align: right; }
         <h3 style="text-transform: capitalize">{{ strtolower($c['device']) === 'phone' ? 'Mobile' : ucfirst(strtolower($c['device'])) }} <span class="muted small" style="font-weight: 500">· 28 days to {{ $day($c['period_end']) }}</span></h3>
         @foreach (['lcp', 'inp', 'cls', 'ttfb'] as $k)
           @if (isset($c[$k]))
-            @php $rt = Fmt::rating($k, $c[$k]); $good = isset($c[$k.'_good']) ? (float) $c[$k.'_good'] * ($c[$k.'_good'] <= 1 ? 100 : 1) : null; @endphp
+            @php
+              $rt = Fmt::rating($k, $c[$k]);
+              $share = fn (string $part) => isset($c[$k.'_'.$part]) ? 100 * (float) $c[$k.'_'.$part] : null;
+              $good = $share('good');
+            @endphp
             <div style="display:grid; grid-template-columns: 12mm 1fr 18mm; gap: 3mm; align-items:center; padding: 1.4mm 0">
               <span class="small muted" style="font-weight:600">{{ Fmt::LABELS[$k] }}</span>
-              <span>@if ($good !== null){!! C::split($good, max(0, 100 - $good), 0, 200, 6) !!}@endif</span>
+              <span>@if ($good !== null){!! C::split($good, $share('ni') ?? 0, $share('poor') ?? 0, 200, 6) !!}@endif</span>
               <span class="r tnum {{ $rt }}-t" style="font-weight:600; text-align:right">{{ Fmt::value($k, $c[$k]) }}</span>
             </div>
           @endif
