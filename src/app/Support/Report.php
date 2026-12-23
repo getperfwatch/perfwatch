@@ -318,6 +318,18 @@ class Report
         return ['good' => 'Passed', 'poor' => 'Not passed yet', 'none' => 'Not enough data'][$assess['result']];
     }
 
+    /** What a cover's verdict adds in plain words: ", loading speed needs work", or ", 2 of 3 checks need work". */
+    public static function needsWork(array $assess): string
+    {
+        $work = $assess['result'] === 'poor' ? $assess['missed'] : [];
+
+        return match (count($work)) {
+            0 => '',
+            1 => ', '.['lcp' => 'loads too slowly', 'inp' => 'reacts too slowly', 'cls' => 'page jumps about'][$work[0]],
+            default => ', fails '.count($work).' of 3 checks',
+        };
+    }
+
     /** "based on 12 visits, too few to be sure", or "only 5 visits measured INP, too few to be sure". */
     public static function fewVisits(array $assess): string
     {

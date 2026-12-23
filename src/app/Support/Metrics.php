@@ -1203,7 +1203,8 @@ class Metrics
         $range = $within ? ['ended_from' => gmdate('Y-m-d', $within[0]), 'ended_to' => gmdate('Y-m-d', $within[1] - 1)] : [];
         $rows = $this->ch->select("
             SELECT target, is_competitor, form_factor, metric,
-                argMax(p75, period_end) AS p75, argMax(good, period_end) AS good, max(period_end) AS period_end
+                argMax(p75, period_end) AS p75, argMax(good, period_end) AS good,
+                argMax(needs_improvement, period_end) AS ni, argMax(poor, period_end) AS bad, max(period_end) AS period_end
             FROM crux FINAL
             WHERE site_id = {site:UInt32} AND p75 IS NOT NULL $ended
             GROUP BY target, is_competitor, form_factor, metric
@@ -1215,6 +1216,8 @@ class Metrics
             $out[$key] ??= ['target' => $r['target'], 'competitor' => (bool) $r['is_competitor'], 'device' => $r['form_factor'], 'period_end' => $r['period_end']];
             $out[$key][$r['metric']] = $r['p75'];
             $out[$key][$r['metric'].'_good'] = $r['good'];
+            $out[$key][$r['metric'].'_ni'] = $r['ni'];
+            $out[$key][$r['metric'].'_poor'] = $r['bad'];
         }
 
         usort($out, fn ($a, $b) => [$a['competitor'], $a['target'] !== $this->site->origin, $a['target'], $a['device']]
