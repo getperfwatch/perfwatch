@@ -122,7 +122,7 @@ A parameter that isn't known, or has a wrong value, gets an error. A misspelt fi
 - **p75** is the 75th percentile: three quarters of page views were this fast or faster. Google judges Core Web Vitals this way.
 - Times are in milliseconds, in fields ending in `_ms`. CLS has no unit.
 - **rating** is `good`, `needs_improvement`, `poor` or `no_data`.
-- **cwv_assessment** is `passed` when LCP, INP and CLS are all good, otherwise `failed`, or `not_enough_data`. In the monthly report, a metric measured on fewer than 50 visits can't pass or fail a site (from version 1.9.5).
+- **cwv_assessment** is `passed` when LCP, INP and CLS are all good, otherwise `failed`, or `not_enough_data`. In the monthly report, a metric measured on fewer than 50 visits can't pass or fail a site (from version 1.9.5). The report's own pages say which way such a month points, for example “Passing, on few visits”; the API keeps to `not_enough_data`.
 - **change_pct** compares with the period before. Above zero is slower, so worse. It's `null` when there's too little to compare.
 - **samples** is how many page views a figure comes from. Treat small numbers with care.
 - `null` means there's no figure. It never means zero.
